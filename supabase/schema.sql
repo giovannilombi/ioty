@@ -77,3 +77,17 @@ drop trigger if exists ioty_signup_allowlist on auth.users;
 create trigger ioty_signup_allowlist
   before insert on auth.users
   for each row execute function private.enforce_signup_allowlist();
+
+-- Realtime sync of the CMYK profile and export preferences, live updates to open browsers.
+alter table public.ioty_state add column if not exists cmyk_at timestamptz;
+alter table public.ioty_state add column if not exists prefs jsonb;
+alter table public.ioty_state add column if not exists prefs_at timestamptz;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'ioty_versions') then
+    alter publication supabase_realtime add table public.ioty_versions;
+  end if;
+  if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'ioty_state') then
+    alter publication supabase_realtime add table public.ioty_state;
+  end if;
+end $$;

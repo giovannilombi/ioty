@@ -2056,8 +2056,12 @@
         q('.ex-dims').innerHTML = `Pagina <strong>${w} × ${h} mm</strong> (taglio 400 × 500 mm${b ? `, +${b} mm di abbondanza per lato` : ''}) · <strong>${pw} × ${ph} px</strong>`;
         return { dpi, bleed: b };
       };
-      q('.ex-dpi').addEventListener('change', dims);
-      q('.ex-bleed').addEventListener('change', dims);
+      const pr = getPrefs();
+      q('.ex-dpi').value = String(pr.dpi); q('.ex-bleed').value = String(pr.bleed);
+      const onPref = () => { const d = dims(); setPrefs({ dpi: d.dpi, bleed: d.bleed, at: new Date().toISOString() }); };
+      q('.ex-dpi').addEventListener('change', onPref);
+      q('.ex-bleed').addEventListener('change', onPref);
+      q('.ex-dpi').addEventListener('prefs-sync', dims);
       dims();
       const status = q('.ex-status');
       const run = async (kind) => {
@@ -2104,6 +2108,18 @@
       q('.ex-pdf-cmyk').addEventListener('click', () => run('cmyk'));
     }
 
+    // Export preferences (DPI, bleed), shared by every export panel and synced to the cloud
+    function getPrefs() {
+      try { return { dpi: 300, bleed: 3, at: null, ...JSON.parse(localStorage.getItem('ioty-prefs') || '{}') }; } catch (e) { return { dpi: 300, bleed: 3, at: null }; }
+    }
+    function setPrefs(p, fromCloud) {
+      localStorage.setItem('ioty-prefs', JSON.stringify(p));
+      document.querySelectorAll('.ex-dpi').forEach(el => { el.value = String(p.dpi); });
+      document.querySelectorAll('.ex-bleed').forEach(el => { el.value = String(p.bleed); });
+      document.querySelectorAll('.ex-dpi').forEach(el => el.dispatchEvent(new Event('prefs-sync')));
+      if (!fromCloud && typeof cloudPushPrefs === 'function') cloudPushPrefs();
+    }
+
     function download(blob, filename) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2133,7 +2149,7 @@
           const bytes = new Uint8Array(await file.arrayBuffer());
           const info = await inspectIcc(bytes);
           if (info.space !== 'CMYK') throw new Error(`il profilo è ${info.space}, serve un profilo CMYK.`);
-          cmykProfile = { name: info.name, bytes };
+          cmykProfile = { name: info.name, bytes, at: new Date().toISOString() };
           await settingPut('cmykProfile', cmykProfile);
           cloudPushProfile();
           renderCmykBox();
@@ -2288,7 +2304,7 @@
         }
         let profileMsg = '';
         if (data.cmykProfile && !cmykProfile) {
-          cmykProfile = { name: data.cmykProfile.name, bytes: b64ToBytes(data.cmykProfile.bytes) };
+          cmykProfile = { name: data.cmykProfile.name, bytes: b64ToBytes(data.cmykProfile.bytes), at: new Date().toISOString() };
           await settingPut('cmykProfile', cmykProfile);
           renderCmykBox();
           profileMsg = ' Profilo CMYK importato.';
@@ -2624,13 +2640,23 @@
     }
     async function cloudPushProfile() {
       if (!cloudUser || !cmykProfile) return;
-      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, cmyk_name: cmykProfile.name, cmyk_b64: bytesToB64(cmykProfile.bytes), updated_at: new Date().toISOString() });
-      if (error) { cloudError = error.message; renderCloudBox(); }
+      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, cmyk_name: cmykProfile.name, cmyk_b64: bytesToB64(cmykProfile.bytes), cmyk_at: cmykProfile.at || new Date().toISOString(), updated_at: new Date().toISOString() });
+      if (error) { cloudError = error.message; updateCloudStatus(); }
+    }
+    async function cloudPushPrefs() {
+      if (!cloudUser) return;
+      const p = getPrefs();
+      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, prefs: { dpi: p.dpi, bleed: p.bleed }, prefs_at: p.at || new Date().toISOString(), updated_at: new Date().toISOString() });
+      if (error) { cloudError = error.message; updateCloudStatus(); }
     }
 
+    const newer = (a, b) => !!a && (!b || new Date(a) > new Date(b));
+    let cloudRerun = false;
+
     async function cloudSync() {
-      if (!cloudUser || cloudBusy) return;
-      cloudBusy = true; cloudError = ''; renderCloudBox();
+      if (!cloudUser) return;
+      if (cloudBusy) { cloudRerun = true; return; } // run again right after the current one
+      cloudBusy = true; cloudError = ''; updateCloudStatus();
       try {
         // 1. deletions made while offline / signed out
         const pend = await pendingDeletes();
@@ -2645,11 +2671,12 @@
         const cloudById = new Map(rows.map(r => [r.id, r]));
         const local = (await versionsAll()) || [];
         const localIds = new Set(local.map(v => v.id));
-        for (const r of rows) if (r.deleted_at && localIds.has(r.id)) await versionDel(r.id);
+        let changed = false;
+        for (const r of rows) if (r.deleted_at && localIds.has(r.id)) { await versionDel(r.id); changed = true; }
         for (const v of local) {
           const r = cloudById.get(v.id);
           if (!r) {
-            if (v.synced === cloudUser.id) await versionDel(v.id); // was removed from this account's cloud
+            if (v.synced === cloudUser.id) { await versionDel(v.id); changed = true; } // removed from this account's cloud
             else { const { error } = await sb.from('ioty_versions').upsert(versionToRow(v)); if (error) throw error; await versionPut({ ...v, synced: cloudUser.id }); }
           } else if (!r.deleted_at && v.synced !== cloudUser.id) await versionPut({ ...v, synced: cloudUser.id });
         }
@@ -2657,35 +2684,71 @@
         for (let i = 0; i < missing.length; i += 20) {
           const { data: full, error } = await sb.from('ioty_versions').select('id, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
           if (error) throw error;
-          for (const r of full) await versionPut(rowToVersion(r));
+          for (const r of full) { await versionPut(rowToVersion(r)); changed = true; }
         }
-        // 3. current configuration + CMYK profile
-        const { data: st, error: e2 } = await sb.from('ioty_state').select('current, current_at, cmyk_name, cmyk_b64').maybeSingle();
+        // 3. current configuration, CMYK profile, export preferences: the newest wins
+        const { data: st, error: e2 } = await sb.from('ioty_state').select('current, current_at, cmyk_name, cmyk_b64, cmyk_at, prefs, prefs_at').maybeSingle();
         if (e2) throw e2;
         const localTs = localStorage.getItem('ioty-current-ts');
-        if (st && st.current && st.current.v === 2 && (!localTs || new Date(st.current_at) > new Date(localTs))) {
-          localStorage.setItem('ioty-current', JSON.stringify(st.current));
-          localStorage.setItem('ioty-current-ts', new Date(st.current_at).toISOString());
+        if (st && st.current && st.current.v === 2 && newer(st.current_at, localTs)) {
           applyConfig(st.current);
-        } else if (!st || !st.current || (localTs && new Date(localTs) > new Date(st.current_at))) {
+          // store exactly what the editor now holds, so the autosave does not bounce it back
+          localStorage.setItem('ioty-current', JSON.stringify(getConfig()));
+          localStorage.setItem('ioty-current-ts', new Date(st.current_at).toISOString());
+        } else if (!st || !st.current || newer(localTs, st.current_at)) {
           await cloudPushCurrent(); // first upload, or this browser has the newer edits
         }
-        if (st && st.cmyk_b64 && !cmykProfile) {
-          cmykProfile = { name: st.cmyk_name, bytes: b64ToBytes(st.cmyk_b64) };
-          await settingPut('cmykProfile', cmykProfile);
-          renderCmykBox();
-        } else if (cmykProfile && !(st && st.cmyk_b64)) {
+        if (st && st.cmyk_b64 && (!cmykProfile || newer(st.cmyk_at, cmykProfile.at || '1970-01-01'))) {
+          if (!cmykProfile || cmykProfile.name !== st.cmyk_name || newer(st.cmyk_at, cmykProfile.at)) {
+            cmykProfile = { name: st.cmyk_name, bytes: b64ToBytes(st.cmyk_b64), at: st.cmyk_at };
+            await settingPut('cmykProfile', cmykProfile);
+            renderCmykBox();
+          }
+        } else if (cmykProfile && (!st || !st.cmyk_b64 || newer(cmykProfile.at, st.cmyk_at))) {
           await cloudPushProfile();
         }
-        await loadVersions();
+        const prefs = getPrefs();
+        if (st && st.prefs && newer(st.prefs_at, prefs.at)) setPrefs({ ...st.prefs, at: st.prefs_at }, true);
+        else if (prefs.at && (!st || !st.prefs || newer(prefs.at, st.prefs_at))) await cloudPushPrefs();
+        if (changed || versions.length !== (await versionsAll()).length) await loadVersions();
         cloudLastSync = new Date();
       } catch (err) {
         if (cloudUser) { console.error(err); cloudError = err.message || String(err); } // ignore if signed out meanwhile
       } finally {
         cloudBusy = false;
         if (!cloudUser) cloudError = '';
-        renderCloudBox();
+        updateCloudStatus();
+        if (cloudRerun && cloudUser) { cloudRerun = false; setTimeout(cloudSync, 200); }
       }
+    }
+
+    // Live updates: another browser changes something → this one syncs within a couple of seconds.
+    let cloudChannel = null, remoteTimer = null, pollTimer = null;
+    function cloudSyncSoon() { clearTimeout(remoteTimer); remoteTimer = setTimeout(cloudSync, 1200); }
+    function startLive() {
+      stopLive();
+      const uid = cloudUser.id;
+      cloudChannel = sb.channel('ioty-' + uid)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ioty_versions', filter: `user_id=eq.${uid}` }, cloudSyncSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ioty_state', filter: `user_id=eq.${uid}` }, cloudSyncSoon)
+        .subscribe((status) => { cloudLive = status === 'SUBSCRIBED'; updateCloudStatus(); });
+      // safety net if the live connection drops: check every minute while the tab is visible
+      pollTimer = setInterval(() => { if (document.visibilityState === 'visible') cloudSync(); }, 60000);
+    }
+    function stopLive() {
+      if (cloudChannel) { sb.removeChannel(cloudChannel); cloudChannel = null; }
+      clearInterval(pollTimer); pollTimer = null; cloudLive = false;
+    }
+    let cloudLive = false;
+
+    function updateCloudStatus() {
+      const el = $('cloudStatus');
+      if (!el) return;
+      const t = cloudLastSync ? cloudLastSync.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      el.innerHTML = cloudBusy ? 'Sincronizzazione in corso…'
+        : cloudError ? `<span style="color:#f7d388">Errore: ${escapeHtml(cloudError)}</span>`
+        : `${cloudLive ? '<span style="color:#7fd18b">●</span> Sincronizzazione automatica attiva' : 'Sincronizzazione automatica (in collegamento…)'}${t ? ` · ultimo controllo ${t}` : ''}`;
+      const b = $('cloudSyncNow'); if (b) b.disabled = cloudBusy;
     }
 
     function renderCloudBox() {
@@ -2698,7 +2761,7 @@
         box.innerHTML = `
           <div class="hint" style="margin:0 0 8px">Accedi per avere le stesse versioni e impostazioni su ogni browser e computer. L'accesso è riservato al proprietario.</div>
           <div class="field"><input type="text" id="cloudEmail" placeholder="Email" autocomplete="username" /></div>
-          <div class="field"><input type="password" id="cloudPass" placeholder="Password (min. 6 caratteri)" autocomplete="current-password" class="pw" /></div>
+          <div class="field"><input type="password" id="cloudPass" placeholder="Password" autocomplete="current-password" class="pw" /></div>
           <button class="btn btn-primary btn-small" id="cloudLogin">Accedi</button>
           <div class="export-status" id="cloudMsg">${escapeHtml(cloudError)}</div>`;
         const creds = () => ({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value });
@@ -2712,9 +2775,10 @@
       }
       box.innerHTML = `
         <div class="info-box" style="margin-bottom:8px">Connesso come <strong>${escapeHtml(cloudUser.email || '')}</strong><br />
-          ${cloudBusy ? 'Sincronizzazione in corso…' : cloudError ? `<span style="color:#f7d388">Errore: ${escapeHtml(cloudError)}</span>` : cloudLastSync ? `Sincronizzato alle ${cloudLastSync.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}. Le modifiche vengono salvate da sole.` : ''}</div>
+          <span id="cloudStatus"></span><br />
+          <span style="color:var(--ui-muted);font-size:11px">Versioni, configurazione dell'editor, profilo CMYK e opzioni di esportazione si sincronizzano da sole su tutti i browser in cui sei connesso.</span></div>
         <div class="row-2">
-          <button class="btn btn-small" id="cloudSyncNow" ${cloudBusy ? 'disabled' : ''}>Sincronizza ora</button>
+          <button class="btn btn-small" id="cloudSyncNow">Sincronizza ora</button>
           <button class="btn btn-small" id="cloudLogout">Esci</button>
         </div>
         <details class="pw-change" style="margin-top:10px">
@@ -2724,6 +2788,7 @@
           <button class="btn btn-small" id="pwSave">Salva nuova password</button>
           <div class="export-status" id="pwMsg"></div>
         </details>`;
+      updateCloudStatus();
       $('cloudSyncNow').addEventListener('click', cloudSync);
       $('pwSave').addEventListener('click', async () => {
         const a = $('pwNew1').value, b = $('pwNew2').value, msg = $('pwMsg');
@@ -2744,12 +2809,15 @@
       sb.auth.onAuthStateChange((event, session) => {
         const was = cloudUser && cloudUser.id;
         cloudUser = session ? session.user : null;
+        if (session && session.access_token) sb.realtime.setAuth(session.access_token);
         if (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') return; // keep the panel (and its messages) as is
-        if (!cloudUser) { cloudLastSync = null; renderCloudBox(); return; }
-        renderCloudBox();
-        if (cloudUser.id !== was) setTimeout(cloudSync, 0); // outside the auth callback
+        if (!cloudUser) { stopLive(); cloudLastSync = null; renderCloudBox(); return; }
+        if (cloudUser.id !== was) {
+          renderCloudBox();
+          setTimeout(() => { startLive(); cloudSync(); }, 0); // outside the auth callback
+        }
       });
-      // pick up changes made in another browser when you come back to this tab
+      // coming back to the tab: check right away
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloudUser) cloudSync(); });
     }
 
