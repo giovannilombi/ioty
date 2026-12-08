@@ -761,8 +761,16 @@
           <input type="range" id="roadWidth" min="0.4" max="2.2" step="0.1" value="1.0" />
         </div>
         <div class="field">
+          <label>Strade secondarie <span class="val" id="valMinorRatio">50% delle principali</span></label>
+          <input type="range" id="minorRatio" min="0" max="1" step="0.05" value="0.5" />
+        </div>
+        <div class="field">
           <label>Rotazione mappa <span class="val" id="valBearing">0°</span></label>
           <input type="range" id="mapBearing" min="-180" max="180" step="1" value="0" />
+        </div>
+        <div class="toggle-row">
+          <span>Mostra edifici</span>
+          <input type="checkbox" id="toggleBuildings" checked />
         </div>
         <div class="toggle-row">
           <span>Mostra etichette mappa</span>
@@ -1226,10 +1234,44 @@
       ['Anni Settanta', 'pop', '#F4E4C1', '#4E8A8B', '#EAD5A8', '#D9C17A', '#D9622B', '#E3A04F', '#6B3E26', '#D9622B'],
       ['Lavanda e limone', 'pop', '#F6F3FB', '#B7B3E6', '#ECE7F6', '#F2EBA4', '#5D4FA8', '#A59DD8', '#3F3480', '#F2C14E']
     ];
-    const PRESETS = PRESET_ROWS.map(r => ({
-      name: r[0], cat: r[1], land: r[2], water: r[3], building: r[4], park: r[5],
-      roadMajor: r[6], roadMinor: r[7], text: r[8], pin: r[9]
-    }));
+    // Map look per preset: [road width, minor roads (share of main width, 0 = hidden), buildings, labels]
+    const PRESET_LOOK = {
+      'Minimal': [0.9, 0.5, 1, 0], 'Bianco e nero': [1.3, 0.45, 0, 0], 'Contrasto': [1.5, 0.55, 1, 0], 'Inchiostro': [0.8, 0.6, 1, 0],
+      'Scandinavo': [0.9, 0.55, 1, 0], 'Grafite': [1.0, 0.6, 1, 0], 'Beige caldo': [1.1, 0.6, 1, 0], 'Terracotta': [1.2, 0.5, 1, 0],
+      'Autunno': [1.2, 0.55, 1, 0], 'Tramonto': [1.1, 0.55, 1, 0], 'Rosa cipria': [0.9, 0.55, 1, 0], 'Atlante vintage': [1.0, 0.55, 1, 1],
+      'Senape': [1.1, 0.45, 1, 0], 'Oceano': [1.1, 0.5, 1, 0], 'Blu monocromo': [1.0, 0.6, 1, 0], 'Mediterraneo': [1.2, 0.45, 1, 0],
+      'Rame e patina': [1.1, 0.55, 1, 0], 'Pastello': [0.9, 0.6, 1, 0], 'Lavanda': [0.9, 0.55, 1, 0], 'Foresta': [1.1, 0.55, 1, 0],
+      'Menta': [1.0, 0.6, 1, 0], 'Notte': [1.1, 0.45, 1, 0], 'Noir': [1.2, 0.5, 0, 0], 'Blu mezzanotte': [1.0, 0.5, 0, 0],
+      'Blueprint': [0.8, 0.7, 1, 1], 'Smeraldo': [1.1, 0.5, 1, 0], 'Antracite e oro': [1.0, 0.45, 0, 0], 'Neon': [1.4, 0.45, 0, 0],
+      'Corallo': [1.4, 0.5, 1, 0], 'Giallo pop': [1.6, 0.5, 0, 0], 'Riviera': [1.3, 0.5, 1, 0],
+      'Gesso': [0.8, 0.55, 1, 0], 'Nebbia': [0.9, 0.6, 1, 0], 'Porcellana': [0.8, 0.6, 1, 0], 'Carta riciclata': [1.1, 0.55, 1, 0],
+      'Grigio perla': [1.0, 0.6, 1, 0], 'Solo inchiostro': [1.0, 0.5, 0, 0], 'Negativo': [1.1, 0.5, 0, 0], 'Seppia': [1.0, 0.6, 1, 1],
+      'Blu cobalto': [1.2, 0.5, 1, 0], 'Verde bottiglia': [1.1, 0.5, 1, 0], 'Bordeaux chiaro': [1.1, 0.5, 1, 0],
+      'Ocra': [1.2, 0.5, 1, 0], 'Cotto': [1.3, 0.5, 1, 0], 'Cannella': [1.1, 0.55, 1, 0], 'Deserto': [1.2, 0.45, 1, 0],
+      'Albicocca': [1.1, 0.6, 1, 0], 'Mattone': [1.3, 0.5, 1, 0], 'Caffellatte': [1.0, 0.6, 1, 0], 'Terra di Siena': [1.2, 0.5, 1, 0],
+      'Pergamena': [1.0, 0.6, 1, 1], 'Carta nautica': [0.9, 0.6, 1, 1], 'Atlante 1950': [1.1, 0.55, 1, 1], 'Mappa del tesoro': [1.2, 0.5, 0, 1],
+      'Cartolina': [1.3, 0.5, 1, 1], 'Rotativa': [1.0, 0.65, 1, 0], 'Tipografia': [1.2, 0.55, 0, 0],
+      'Laguna': [1.1, 0.55, 1, 0], 'Capri': [1.1, 0.5, 1, 0], 'Ghiaccio': [0.8, 0.65, 1, 0], 'Petrolio': [1.1, 0.5, 1, 0],
+      'Baltico': [1.0, 0.55, 1, 0], 'Turchese': [1.2, 0.5, 1, 0], 'Muschio': [1.1, 0.55, 1, 0], 'Eucalipto': [1.0, 0.6, 1, 0],
+      'Bosco notturno': [1.1, 0.5, 1, 0], 'Prato': [1.2, 0.55, 1, 0], 'Pistacchio': [1.1, 0.55, 1, 0], 'Giada': [1.1, 0.55, 1, 0],
+      'Cipria e salvia': [0.9, 0.6, 1, 0], 'Lilla': [0.9, 0.6, 1, 0], 'Pesca e menta': [1.0, 0.6, 1, 0], 'Burro': [1.0, 0.6, 1, 0],
+      'Azzurro polvere': [0.9, 0.6, 1, 0], 'Zucchero filato': [1.0, 0.6, 1, 0],
+      'Mezzanotte argento': [1.0, 0.5, 0, 0], 'Antracite e rame': [1.1, 0.45, 0, 0], 'Notte rosa': [1.1, 0.5, 1, 0], 'Carbone e senape': [1.3, 0.45, 0, 0],
+      'Inchiostro blu': [1.0, 0.55, 1, 0], 'Verde notte': [1.0, 0.5, 1, 0], 'Prugna': [1.0, 0.5, 1, 0], 'Cosmo': [1.2, 0.45, 0, 0],
+      'Nero e oro': [1.0, 0.45, 0, 0], 'Crema e oro': [1.0, 0.5, 1, 0], 'Rame': [1.1, 0.5, 1, 0], 'Argento': [0.9, 0.6, 1, 0],
+      'Blu e oro': [1.0, 0.45, 0, 0], 'Verde e ottone': [1.0, 0.5, 0, 0], 'Bianco e rame': [1.0, 0.55, 1, 0],
+      'Mondrian': [1.8, 0.4, 0, 0], 'Memphis': [1.6, 0.5, 1, 0], 'Agrumi': [1.4, 0.5, 1, 0], 'Pop rosa': [1.5, 0.5, 1, 0],
+      'Bauhaus': [1.7, 0.45, 0, 0], 'Tropicale': [1.4, 0.5, 1, 0], 'Anni Settanta': [1.5, 0.5, 1, 0], 'Lavanda e limone': [1.3, 0.5, 1, 0]
+    };
+    const DEFAULT_LOOK = [1.0, 0.5, 1, 0];
+    const PRESETS = PRESET_ROWS.map(r => {
+      const look = PRESET_LOOK[r[0]] || DEFAULT_LOOK;
+      return {
+        name: r[0], cat: r[1], land: r[2], water: r[3], building: r[4], park: r[5],
+        roadMajor: r[6], roadMinor: r[7], text: r[8], pin: r[9],
+        roadWidth: look[0], minorRatio: look[1], buildings: !!look[2], labels: !!look[3]
+      };
+    });
 
     const WALL_COLORS = [
       { name: 'Rosa antico', color: '#D6B3AC' },
@@ -1353,7 +1395,7 @@
         view: { center: [...state.view.center], zoomRef: state.view.zoomRef, bearing: state.view.bearing },
         preset: state.preset,
         colors: { land: v('colBg'), water: v('colWater'), building: v('colBuilding'), park: v('colPark'), roadMajor: v('colRoadMajor'), roadMinor: v('colRoadMinor') },
-        roadWidth: n('roadWidth'),
+        roadWidth: n('roadWidth'), minorRatio: n('minorRatio'), buildings: c('toggleBuildings'),
         labels: c('toggleLabels'),
         text: {
           title: v('inputTitle'), line2On: c('toggleLine2'), line2: v('inputLine2'), line2Size: n('line2Size'), line2Style: v('line2Style'),
@@ -1379,6 +1421,7 @@
       set('colBg', co.land.toLowerCase()); set('colWater', co.water.toLowerCase()); set('colBuilding', co.building.toLowerCase());
       set('colPark', co.park.toLowerCase()); set('colRoadMajor', co.roadMajor.toLowerCase()); set('colRoadMinor', co.roadMinor.toLowerCase());
       set('roadWidth', cfg.roadWidth); chk('toggleLabels', cfg.labels);
+      set('minorRatio', cfg.minorRatio !== undefined ? cfg.minorRatio : 0.5); chk('toggleBuildings', cfg.buildings !== undefined ? cfg.buildings : true);
       set('mapBearing', Math.round(state.view.bearing));
       const t = cfg.text;
       set('inputTitle', t.title); chk('toggleLine2', t.line2On); set('inputLine2', t.line2); set('line2Size', t.line2Size); set('line2Style', t.line2Style);
@@ -1409,6 +1452,9 @@
       if (!m.isStyleLoaded()) return;
       const co = cfg.colors;
       const widthMult = cfg.roadWidth * k;
+      const minorRatio = cfg.minorRatio !== undefined ? cfg.minorRatio : 0.5;
+      const buildingsOn = cfg.buildings !== undefined ? cfg.buildings : true;
+      const isMajorWater = (lid) => lid.includes('water') || lid.includes('ocean') || lid.includes('sea') || lid.includes('lake');
       (m.getStyle().layers || []).forEach(layer => {
         const id = layer.id.toLowerCase();
         try {
@@ -1416,11 +1462,18 @@
             m.setPaintProperty(layer.id, 'background-color', co.land);
           } else if (layer.type === 'symbol') {
             m.setLayoutProperty(layer.id, 'visibility', cfg.labels ? 'visible' : 'none');
+            if (cfg.labels && layer.layout && layer.layout['text-field'] !== undefined) {
+              // labels follow the palette so they stay readable on any preset
+              m.setPaintProperty(layer.id, 'text-color', isMajorWater(id) ? co.roadMinor : cfg.text.color);
+              m.setPaintProperty(layer.id, 'text-halo-color', isMajorWater(id) ? co.water : co.land);
+              m.setPaintProperty(layer.id, 'text-halo-width', 1.2);
+            }
           } else if (id.includes('water') && layer.type === 'fill') {
             m.setPaintProperty(layer.id, 'fill-color', co.water);
           } else if (id.includes('waterway') && layer.type === 'line') {
             m.setPaintProperty(layer.id, 'line-color', co.water);
           } else if (id.includes('building') && layer.type === 'fill') {
+            m.setLayoutProperty(layer.id, 'visibility', buildingsOn ? 'visible' : 'none');
             m.setPaintProperty(layer.id, 'fill-color', co.building);
             if (layer.paint && layer.paint['fill-outline-color'] !== undefined) m.setPaintProperty(layer.id, 'fill-outline-color', co.building);
           } else if ((id.includes('park') || id.includes('landuse') || id.includes('landcover') || id.includes('wood') || id.includes('grass')) && layer.type === 'fill') {
@@ -1428,7 +1481,8 @@
           } else if ((id.includes('road') || id.includes('highway') || id.includes('street') || id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary') || id.includes('path')) && layer.type === 'line') {
             const isMajor = id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary');
             m.setPaintProperty(layer.id, 'line-color', isMajor ? co.roadMajor : co.roadMinor);
-            m.setPaintProperty(layer.id, 'line-width', (isMajor ? 1.5 : 0.75) * widthMult);
+            m.setLayoutProperty(layer.id, 'visibility', isMajor || minorRatio > 0 ? 'visible' : 'none');
+            m.setPaintProperty(layer.id, 'line-width', 1.5 * widthMult * (isMajor ? 1 : Math.max(0.05, minorRatio)));
           } else if (id.includes('boundary') && layer.type === 'line') {
             m.setLayoutProperty(layer.id, 'visibility', 'none');
           }
@@ -1721,6 +1775,7 @@
       const cfg = getConfig();
       const t = cfg.text, L = cfg.layout;
       $('valRoadWidth').textContent = `${cfg.roadWidth.toFixed(1)}×`;
+      $('valMinorRatio').textContent = cfg.minorRatio > 0 ? `${Math.round(cfg.minorRatio * 100)}% delle principali` : 'nascoste';
       $('valTitleSize').textContent = `${t.titleSize}`;
       $('valTracking').textContent = `${t.tracking.toFixed(2)} em`;
       $('valLine2Size').textContent = `${t.line2Size}% del titolo`;
@@ -2455,7 +2510,9 @@
         ['Mappa', [
           ['Centro', `${cfg.view.center[1].toFixed(5)}, ${cfg.view.center[0].toFixed(5)}`],
           ['Zoom', cfg.view.zoomRef.toFixed(2)], ['Rotazione', `${Math.round(cfg.view.bearing)}°`],
-          ['Spessore strade', `${cfg.roadWidth.toFixed(1)}×`], ['Etichette', cfg.labels ? 'Sì' : 'No']]],
+          ['Spessore strade', `${cfg.roadWidth.toFixed(1)}×`],
+          ['Strade secondarie', cfg.minorRatio === 0 ? 'Nascoste' : `${Math.round((cfg.minorRatio !== undefined ? cfg.minorRatio : 0.5) * 100)}% delle principali`],
+          ['Edifici', cfg.buildings === false ? 'No' : 'Sì'], ['Etichette', cfg.labels ? 'Sì' : 'No']]],
         ['Stile: ' + (cfg.preset || 'Personalizzato'), [
           colorRow('Terra', co.land), colorRow('Acqua', co.water), colorRow('Edifici', co.building),
           colorRow('Parchi', co.park), colorRow('Strade princ.', co.roadMajor), colorRow('Strade sec.', co.roadMinor)]],
@@ -2530,6 +2587,9 @@
     // ---- Presets: built-in + your edits of them + your own presets (all synced with the prefs) ----
     const PALETTE = [['land', 'colBg'], ['water', 'colWater'], ['building', 'colBuilding'], ['park', 'colPark'], ['roadMajor', 'colRoadMajor'],
       ['roadMinor', 'colRoadMinor'], ['text', 'colText'], ['pin', 'colPin'], ['paper', 'colPaper']];
+    // map look saved with the presets as well
+    const LOOK = [['roadWidth', 'roadWidth', 'num'], ['minorRatio', 'minorRatio', 'num'], ['buildings', 'toggleBuildings', 'bool'], ['labels', 'toggleLabels', 'bool']];
+    const LOOK_DEFAULTS = { roadWidth: 1, minorRatio: 0.5, buildings: true, labels: false };
     const presetEdits = () => getPrefs().presetEdits || {};
     const myPresets = () => getPrefs().myPresets || [];
     function savePresetPrefs(edits, mine) {
@@ -2543,18 +2603,20 @@
       const e = builtIn(name) ? presetEdits()[name] : null;
       const out = { ...base, ...(e || {}) };
       if (!out.paper) out.paper = out.land;
+      LOOK.forEach(([k]) => { if (out[k] === undefined) out[k] = LOOK_DEFAULTS[k]; });
       return out;
     }
     function currentPalette() {
       const o = {};
       PALETTE.forEach(([k, id]) => { o[k] = normalizeHex($(id).value); });
+      LOOK.forEach(([k, id, t]) => { o[k] = t === 'bool' ? $(id).checked : Number($(id).value); });
       return o;
     }
     function presetModified() {
       const e = state.preset && effectivePreset(state.preset);
       if (!e) return false;
       const c = currentPalette();
-      return PALETTE.some(([k]) => normalizeHex(e[k]) !== c[k]);
+      return PALETTE.some(([k]) => normalizeHex(e[k]) !== c[k]) || LOOK.some(([k, , t]) => t === 'bool' ? !!e[k] !== c[k] : Math.abs(Number(e[k]) - c[k]) > 1e-6);
     }
     function allPresets() {
       const edits = presetEdits();
@@ -2583,6 +2645,7 @@
       const p = effectivePreset(name);
       if (!p) return;
       PALETTE.forEach(([k, id]) => { if (k !== 'paper') $(id).value = normalizeHex(p[k]).toLowerCase(); });
+      LOOK.forEach(([k, id, t]) => { if (t === 'bool') $(id).checked = !!p[k]; else $(id).value = p[k]; });
       state.preset = p.name;
       setPaper(p.paper || p.land, false, true);
       renderPresetGrid();
@@ -2598,7 +2661,7 @@
       $('presetCurrent').textContent = name ? `${name}${mod ? ' (modificato)' : ''}` : 'Personalizzato';
       let html = '';
       if (name && mod) {
-        html = `Hai modificato i colori di <strong>${escapeHtml(name)}</strong>.
+        html = `Hai modificato <strong>${escapeHtml(name)}</strong> (colori o stile della mappa).
           <div class="actions">
             <button class="primary" data-pact="save">${isMine ? 'Aggiorna il mio preset' : 'Salva nel preset'}</button>
             <button data-pact="saveas">Salva come nuovo…</button>
@@ -2607,7 +2670,7 @@
       } else if (!name) {
         html = `Colori personalizzati.<div class="actions"><button class="primary" data-pact="saveas">Salva come nuovo preset…</button></div>`;
       } else if (edited) {
-        html = `<strong>${escapeHtml(name)}</strong> usa i colori che hai salvato tu.<div class="actions"><button data-pact="reset">Torna ai colori originali</button></div>`;
+        html = `<strong>${escapeHtml(name)}</strong> usa le modifiche che hai salvato tu.<div class="actions"><button data-pact="reset">Torna ai colori originali</button></div>`;
       } else if (isMine) {
         html = `<strong>${escapeHtml(name)}</strong> è un tuo preset.<div class="actions"><button data-pact="rename">Rinomina…</button><button class="danger" data-pact="delete">Elimina preset</button></div>`;
       }
@@ -2708,7 +2771,8 @@
       ['colBg', 'colWater', 'colBuilding', 'colPark', 'colRoadMajor', 'colRoadMinor'].forEach(id => $(id).addEventListener('input', () => {
         refreshMap(); updateLabels(); scheduleAutosave();
       }));
-      ['roadWidth', 'toggleLabels'].forEach(id => $(id).addEventListener('input', () => { refreshMap(); updateLabels(); scheduleAutosave(); }));
+      $('colText').addEventListener('input', () => { if ($('toggleLabels').checked) refreshMap(); }); // labels use the text colour
+      ['roadWidth', 'minorRatio', 'toggleBuildings', 'toggleLabels'].forEach(id => $(id).addEventListener('input', () => { refreshMap(); updateLabels(); scheduleAutosave(); }));
       [['colTextM', 'colText'], ['colPinM', 'colPin'], ['colPaperM', 'colPaper']].forEach(([m, orig]) => $(m).addEventListener('input', () => {
         $(orig).value = $(m).value;
         $(orig).dispatchEvent(new Event('input'));
