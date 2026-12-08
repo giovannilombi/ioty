@@ -15,10 +15,13 @@
   - Custom title, coordinates (with 1-click DMS sync from pin position), and subtitle
   - Curated print fonts (*Montserrat*, *Playfair Display*, *Cormorant Garamond*, *Inter*)
   - Click-to-place custom markers (Heart, Pin, Dot, Star)
-- **Realistic IKEA 40×50 cm Frame Simulator**:
-  - Toggle frame preview ON/OFF with 4 wall background colors
-  - True-to-scale profile widths and **0.5 cm inner rabbet overlap** so safety margins reflect real print framing
-  - Includes **FISKBO**, **LOMVIKEN**, **RÖDALM** (Black, White, Oak effect), **KNOPPÄNG**, **SILVERHÖJDEN**, **EDSBRUK**, and **YLLEVAD** (with 40×50 availability note), complete with materials, prices, and direct IKEA links
+- **Poster background & edge mode**:
+  - Paper presets (Bianco, Carta, Avorio) or any custom colour via picker or hex input
+  - *Passe-partout* (plain paper outside the inner border) or *Margine trasparente* (map bleeds to the edge)
+- **IKEA 40×50 cm Frame Simulator**:
+  - All 17 IKEA.it 40×50 frames (FISKBO, KNOPPÄNG, HÄCKHAGTORN, LOMVIKEN, RÖDALM, SILVERHÖJDEN, KLOTKÖRSBÄR, EDSBRUK) with prices and links
+  - Outer size from IKEA's official measurements; front profile width and colour profile measured from each 40×50 product photo
+  - Per-frame lip over the print (from ~0.25 cm on LOMVIKEN to ~1 cm on RÖDALM), reflected in the safety guide and margin calculator
 - **Print-Ready Export**:
   - **PNG 300 DPI** (`4724 × 5906 px`)
   - **PDF 400 × 500 mm** via [jsPDF](https://github.com/parallax/jsPDF)

@@ -177,6 +177,41 @@
       cursor: pointer;
     }
 
+    .bg-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+    .bg-preset {
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      padding: 6px;
+      color: var(--ui-text);
+      font-size: 11.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bg-preset .dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); flex: none; }
+    .bg-preset.active { border-color: var(--ui-accent); }
+    .hex-row { display: flex; gap: 8px; align-items: center; }
+    .hex-row input[type="color"] { width: 38px; height: 34px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-card); cursor: pointer; padding: 2px; flex: none; }
+    .hex-row input[type="text"] { font-family: ui-monospace, Menlo, monospace; text-transform: uppercase; }
+    .hex-row input.invalid { border-color: #e0a247; }
+    .mode-options { display: grid; gap: 6px; }
+    .mode-option {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-size: 12.5px;
+    }
+    .mode-option input { margin-top: 2px; accent-color: var(--ui-accent); }
+    .mode-option small { display: block; color: var(--ui-muted); font-size: 11px; margin-top: 2px; }
+    .mode-option:has(input:checked) { border-color: var(--ui-accent); }
+
     .preset-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -425,7 +460,7 @@
     .poster-inner-border {
       position: absolute;
       pointer-events: none;
-      z-index: 4;
+      z-index: 5;
       border-style: solid;
     }
 
@@ -437,7 +472,7 @@
       bottom: 6.5%;
       text-align: center;
       pointer-events: none;
-      z-index: 5;
+      z-index: 6;
       padding: 0 8%;
     }
     .poster-title {
@@ -473,7 +508,7 @@
       position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 6;
+      z-index: 7;
       display: none;
     }
     .safety-guide.visible { display: block; }
@@ -490,17 +525,33 @@
       border: 1px dashed rgba(224, 90, 71, 0.9);
     }
 
-    /* Realistic frame lip overlay covering the outer 0.5 cm of the print when framed */
-    .frame-rabbet-mask {
+    /* Passe-partout: plain background outside the inner border */
+    .passepartout-mask {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      z-index: 7;
+      z-index: 4;
+      border-style: solid;
       display: none;
     }
-    .frame-shell.framed .frame-rabbet-mask {
-      display: block;
-      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+
+    /* Frame face: 4 mitred sides drawn over the shell, covering the print by the frame lip */
+    .frame-face {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+    }
+    .frame-shell.framed .frame-face { display: block; }
+    .frame-side {
+      position: absolute;
+      inset: 0;
+      background-repeat: no-repeat;
+    }
+    .frame-opening-shadow {
+      position: absolute;
+      box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.22), inset 0 0 2px rgba(0, 0, 0, 0.25);
     }
 
     /* Custom Marker */
@@ -557,7 +608,7 @@
       <div class="section">
         <div class="section-title">Palette Colori Mappa</div>
         <div class="color-grid">
-          <div class="color-item"><span>Terra / Carta</span><input type="color" id="colBg" value="#EFECE6" /></div>
+          <div class="color-item"><span>Terra</span><input type="color" id="colBg" value="#EFECE6" /></div>
           <div class="color-item"><span>Mare / Acqua</span><input type="color" id="colWater" value="#6B90AC" /></div>
           <div class="color-item"><span>Edifici</span><input type="color" id="colBuilding" value="#DFDAD0" /></div>
           <div class="color-item"><span>Parchi / Verde</span><input type="color" id="colPark" value="#E3E6DC" /></div>
@@ -665,25 +716,48 @@
         <div class="section-title">Formato Stampa</div>
         <div class="info-box">
           <strong>40 × 50 cm verticale</strong> (400 × 500 mm)<br />
-          Proporzione esatta <strong>4:5</strong>. Le cornici IKEA 40×50 cm hanno una battuta interna di circa <strong>0,5 cm per lato</strong> che copre il bordo esterno della stampa.
+          Proporzione esatta <strong>4:5</strong>. La battuta della cornice copre il bordo esterno della stampa: <span id="lipInfo"></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Sfondo Poster</div>
+        <div class="bg-presets" id="bgPresets"></div>
+        <div class="hex-row">
+          <input type="color" id="colPaper" value="#F5F0E1" title="Scegli colore" />
+          <input type="text" id="hexPaper" value="#F5F0E1" maxlength="7" spellcheck="false" aria-label="Colore sfondo esadecimale" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Margine Esterno al Filetto</div>
+        <div class="mode-options">
+          <label class="mode-option">
+            <input type="radio" name="edgeMode" value="passepartout" />
+            <span>Passe-partout<small>Fuori dal filetto solo il colore di sfondo, senza mappa.</small></span>
+          </label>
+          <label class="mode-option">
+            <input type="radio" name="edgeMode" value="transparent" checked />
+            <span>Margine trasparente<small>La mappa continua fino al bordo del foglio.</small></span>
+          </label>
         </div>
       </div>
 
       <div class="section">
         <div class="section-title">Bordo Interno & Margine di Sicurezza</div>
         <div class="field">
-          <label>Margine filetto nero <span class="val" id="valMarginCm">1.8 cm</span></label>
+          <label>Distanza filetto dal bordo <span class="val" id="valMarginCm">1.8 cm</span></label>
           <input type="range" id="marginCm" min="0.8" max="4.0" step="0.1" value="1.8" />
         </div>
         <div class="info-box" id="marginCalcBox">
-          Margine visibile oltre la battuta cornice (0,5 cm): <strong>1.3 cm</strong>
+&nbsp;
         </div>
         <div class="field">
-          <label>Spessore filetto nero <span class="val" id="valBorderPx">1.5 px</span></label>
+          <label>Spessore filetto <span class="val" id="valBorderPx">1.5 px</span></label>
           <input type="range" id="borderWidth" min="0" max="4" step="0.5" value="1.5" />
         </div>
         <div class="toggle-row">
-          <span>Mostra guida battuta cornice (0,5 cm)</span>
+          <span>Mostra guida battuta cornice</span>
           <input type="checkbox" id="toggleGuide" />
         </div>
       </div>
@@ -760,8 +834,15 @@
           </div>
           <div class="poster-subtitle" id="previewSubtitle">Scoglio del Coniglio, Palinuro</div>
         </div>
+        <div class="passepartout-mask" id="passepartoutMask"></div>
         <div class="safety-guide" id="safetyGuide"></div>
-        <div class="frame-rabbet-mask" id="frameRabbetMask"></div>
+      </div>
+      <div class="frame-face" id="frameFace">
+        <div class="frame-side" id="sideTop"></div>
+        <div class="frame-side" id="sideBottom"></div>
+        <div class="frame-side" id="sideLeft"></div>
+        <div class="frame-side" id="sideRight"></div>
+        <div class="frame-opening-shadow" id="frameOpeningShadow"></div>
       </div>
     </div>
   </main>
@@ -806,130 +887,87 @@
       { name: 'Antracite', color: '#2B2F36' }
     ];
 
-    // IKEA Frames Catalog (exact models, colors, prices & realistic face widths from screenshots)
+    // IKEA 40×50 cm frames (IKEA.it, dicembre 2026).
+    // outerW/outerH and depth: official "Larghezza/Altezza telaio" and "Profondità struttura".
+    // faceCm: visible front profile measured on the 40×50 product photo (scaled on the official outer width).
+    // Frame lip over the print = faceCm - (outerW - 40) / 2.
+    // stops: colour profile across the face (outer edge -> inner edge), sampled from the same photo.
     const IKEA_FRAMES = [
-      {
-        id: 'fiskbo-nero',
-        model: 'FISKBO',
-        colorName: 'Nero',
-        swatch: '#1c1c1e',
-        price: '€ 7,95',
-        available40x50: true,
-        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
-        profileCm: 1.9,
-        cssBorder: '#1b1b1d',
-        cssGradient: 'linear-gradient(135deg, #2b2b2e 0%, #151517 50%, #242427 100%)',
-        url: 'https://www.ikea.com/it/it/search/?q=FISKBO%2040x50%20nero'
-      },
-      {
-        id: 'lomviken-alluminio',
-        model: 'LOMVIKEN',
-        colorName: 'Alluminio',
-        swatch: '#cfd4d8',
-        price: '€ 17,00',
-        available40x50: true,
-        material: 'Alluminio anodizzato; protezione frontale in plastica polistirenica.',
-        profileCm: 1.4,
-        cssBorder: '#c8cdd2',
-        cssGradient: 'linear-gradient(135deg, #e5e8eb 0%, #aeb5bc 50%, #dce0e4 100%)',
-        url: 'https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-10314316/'
-      },
-      {
-        id: 'rodalm-nero',
-        model: 'RÖDALM',
-        colorName: 'Nero',
-        swatch: '#18181a',
-        price: '€ 14,00',
-        available40x50: true,
-        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
-        profileCm: 2.0,
-        cssBorder: '#171719',
-        cssGradient: 'linear-gradient(145deg, #2a2a2d 0%, #121214 60%, #222225 100%)',
-        url: 'https://www.ikea.com/it/it/p/roedalm-cornice-nero-90548910/'
-      },
-      {
-        id: 'rodalm-bianco',
-        model: 'RÖDALM',
-        colorName: 'Bianco',
-        swatch: '#f4f4f0',
-        price: '€ 14,00',
-        available40x50: true,
-        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
-        profileCm: 2.0,
-        cssBorder: '#f2f2ee',
-        cssGradient: 'linear-gradient(145deg, #ffffff 0%, #e7e7e2 60%, #f6f6f2 100%)',
-        url: 'https://www.ikea.com/it/it/p/roedalm-cornice-bianco-40548922/'
-      },
-      {
-        id: 'rodalm-rovere',
-        model: 'RÖDALM',
-        colorName: 'Effetto rovere',
-        swatch: '#b99c72',
-        price: '€ 15,00',
-        available40x50: true,
-        material: 'Fibra di legno, lamina effetto rovere; protezione frontale in plastica polistirenica.',
-        profileCm: 2.0,
-        cssBorder: '#b6976c',
-        cssGradient: 'repeating-linear-gradient(90deg, #bfa278 0px, #b09064 6px, #c4a77d 12px)',
-        url: 'https://www.ikea.com/it/it/search/?q=R%C3%96DALM%2040x50%20rovere'
-      },
-      {
-        id: 'knoppang-bianco',
-        model: 'KNOPPÄNG',
-        colorName: 'Bianco',
-        swatch: '#f5f5f3',
-        price: '€ 9,95',
-        available40x50: true,
-        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
-        profileCm: 1.7,
-        cssBorder: '#f4f4f2',
-        cssGradient: 'linear-gradient(135deg, #ffffff 0%, #e4e4e0 55%, #f7f7f5 100%)',
-        url: 'https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-40427294/'
-      },
-      {
-        id: 'silverhojden-oro',
-        model: 'SILVERHÖJDEN',
-        colorName: 'Color oro',
-        swatch: '#c7aa68',
-        price: '€ 15,00',
-        available40x50: true,
-        material: 'Fibra di legno, lamina effetto oro spazzolato; protezione frontale in plastica.',
-        profileCm: 2.2,
-        cssBorder: '#c2a45d',
-        cssGradient: 'linear-gradient(135deg, #dfc584 0%, #a98b44 48%, #d7bc7a 100%)',
-        url: 'https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-30370405/'
-      },
-      {
-        id: 'edsbruk-nero',
-        model: 'EDSBRUK',
-        colorName: 'Mordente nero',
-        swatch: '#262524',
-        price: '€ 19,95',
-        available40x50: true,
-        material: 'Pino massiccio, mordente nero, vernice acrilica trasparente; plastica polistirenica.',
-        profileCm: 3.2,
-        cssBorder: '#232221',
-        cssGradient: 'repeating-linear-gradient(135deg, #2d2c2a 0px, #1c1b1a 5px, #292826 10px)',
-        url: 'https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-30427628/'
-      },
-      {
-        id: 'yllevad-bianco',
-        model: 'YLLEVAD',
-        colorName: 'Bianco (solo 21×30)',
-        swatch: '#f1f1f1',
-        price: '€ 1,75 (21×30)',
-        available40x50: false,
-        material: 'Plastica ABS, plastica polistirenica. Attenzione: non prodotta nel formato 40×50 cm.',
-        profileCm: 1.4,
-        cssBorder: '#efefef',
-        cssGradient: 'linear-gradient(135deg, #ffffff 0%, #e5e5e5 100%)',
-        url: 'https://www.ikea.com/it/it/p/yllevad-cornice-bianco-80429757/'
-      }
+      { id: "fiskbo-cornice-nero-50295655", model: "FISKBO", colorName: "Nero", price: "€ 7,95", outerW: 43.0, outerH: 53.0, faceCm: 2.1, depth: "1 cm", swatch: "#212121", texture: "none", textureOpacity: 0,
+        stops: "#ececec 0%, #393939 8%, #222222 15%, #222222 23%, #222222 31%, #222222 38%, #212121 46%, #202020 54%, #202020 62%, #1f1f1f 69%, #1e1e1e 77%, #1f1f1f 85%, #1b1b1b 92%, #2c2c2c 100%",
+        url: "https://www.ikea.com/it/it/p/fiskbo-cornice-nero-50295655/" },
+      { id: "fiskbo-cornice-bianco-00300386", model: "FISKBO", colorName: "Bianco", price: "€ 7,95", outerW: 43.0, outerH: 53.0, faceCm: 2.1, depth: "1 cm", swatch: "#e5e5e3", texture: "none", textureOpacity: 0,
+        stops: "#efeeed 0%, #e3e3e0 8%, #e3e3e1 15%, #e4e4e2 23%, #e5e5e3 31%, #e5e5e3 38%, #e5e5e3 46%, #e6e6e4 54%, #e6e6e4 62%, #e6e6e4 69%, #e6e6e4 77%, #e7e7e5 85%, #e9e9e7 92%, #dfdfdd 100%",
+        url: "https://www.ikea.com/it/it/p/fiskbo-cornice-bianco-00300386/" },
+      { id: "fiskbo-cornice-blu-grigio-scuro-40584934", model: "FISKBO", colorName: "Blu-grigio scuro", price: "€ 7,95", outerW: 43.0, outerH: 53.0, faceCm: 2.1, depth: "1 cm", swatch: "#56778f", texture: "none", textureOpacity: 0,
+        stops: "#d9e4ea 0%, #4a7088 8%, #55758f 15%, #53768f 23%, #54768f 31%, #55778f 38%, #55778f 46%, #567890 54%, #567890 62%, #577991 69%, #577992 77%, #577a91 85%, #597b94 92%, #4f6f83 100%",
+        url: "https://www.ikea.com/it/it/p/fiskbo-cornice-blu-grigio-scuro-40584934/" },
+      { id: "knoppaeng-cornice-nero-50387136", model: "KNOPPÄNG", colorName: "Nero", price: "€ 9,95", outerW: 42.0, outerH: 52.0, faceCm: 1.85, depth: "2 cm", swatch: "#353535", texture: "none", textureOpacity: 0,
+        stops: "#fefefe 0%, #343433 8%, #2e2e2e 15%, #3c3c3c 23%, #393939 31%, #353535 38%, #363636 46%, #363636 54%, #353535 62%, #353535 69%, #353535 77%, #2d2d2e 85%, #252524 92%, #6a6a67 100%",
+        url: "https://www.ikea.com/it/it/p/knoppaeng-cornice-nero-50387136/" },
+      { id: "knoppaeng-cornice-bianco-40427294", model: "KNOPPÄNG", colorName: "Bianco", price: "€ 9,95", outerW: 42.0, outerH: 52.0, faceCm: 1.85, depth: "2 cm", swatch: "#e4e4e0", texture: "none", textureOpacity: 0,
+        stops: "#fcfcfa 0%, #e9eae5 8%, #e7e7e2 15%, #e4e4df 23%, #e9e9e4 31%, #deded9 38%, #e0e0dc 46%, #e2e2dd 54%, #e3e3de 62%, #e3e4df 69%, #e4e5e0 77%, #ecece8 85%, #e5e6e1 92%, #eaeae5 100%",
+        url: "https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-40427294/" },
+      { id: "haeckhagtorn-cornice-pino-30614111", model: "HÄCKHAGTORN", colorName: "Pino", price: "€ 5,95", outerW: 42.0, outerH: 52.0, faceCm: 1.45, depth: "1 cm", swatch: "#ead2b3", texture: "wood", textureOpacity: 0.24,
+        stops: "#fefdfa 0%, #e9d3b5 8%, #ead1b2 15%, #ead2b4 23%, #ead2b3 31%, #ead1b3 38%, #e9d0b1 46%, #ead1b1 54%, #ebd3b5 62%, #ebd4b7 69%, #ebd2b4 77%, #ecd3b3 85%, #e9d1af 92%, #e4d3c1 100%",
+        url: "https://www.ikea.com/it/it/p/haeckhagtorn-cornice-pino-30614111/" },
+      { id: "lomviken-cornice-nero-70286768", model: "LOMVIKEN", colorName: "Nero", price: "€ 17,00", outerW: 41.5, outerH: 51.5, faceCm: 1.0, depth: "2 cm", swatch: "#201f1e", texture: "none", textureOpacity: 0,
+        stops: "#f5f5f5 0%, #0f0f0d 8%, #222221 15%, #212120 23%, #1f1f1e 31%, #20201f 38%, #1f1f1e 46%, #1d1c1c 54%, #212020 62%, #201f1e 69%, #1f1f1e 77%, #1d1d1c 85%, #20201e 92%, #1e1d19 100%",
+        url: "https://www.ikea.com/it/it/p/lomviken-cornice-nero-70286768/" },
+      { id: "lomviken-cornice-alluminio-10314316", model: "LOMVIKEN", colorName: "Alluminio", price: "€ 17,00", outerW: 41.5, outerH: 51.5, faceCm: 1.0, depth: "2 cm", swatch: "#d5d5d5", texture: "brushed", textureOpacity: 0.42,
+        stops: "#fefefe 0%, #cbcbcb 8%, #d0d0d0 15%, #d3d3d3 23%, #d3d3d3 31%, #d4d4d4 38%, #d5d5d5 46%, #d6d6d6 54%, #d6d6d6 62%, #d5d5d5 69%, #d5d5d5 77%, #d6d6d6 85%, #d5d5d5 92%, #d3d3d3 100%",
+        url: "https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-10314316/" },
+      { id: "roedalm-cornice-nero-90548910", model: "RÖDALM", colorName: "Nero", price: "€ 14,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#191919", texture: "none", textureOpacity: 0,
+        stops: "#a1a1a1 0%, #181818 8%, #1a1a1a 15%, #191919 23%, #191919 31%, #191919 38%, #191919 46%, #191919 54%, #191919 62%, #191919 69%, #1a1a1a 77%, #1a1a1a 85%, #1a1a1a 92%, #6e6e6e 100%",
+        url: "https://www.ikea.com/it/it/p/roedalm-cornice-nero-90548910/" },
+      { id: "roedalm-cornice-bianco-80548915", model: "RÖDALM", colorName: "Bianco", price: "€ 14,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#eeefe9", texture: "none", textureOpacity: 0,
+        stops: "#f8f8f6 0%, #eeefea 8%, #eeefe9 15%, #eeefe9 23%, #eeefe9 31%, #eeefe9 38%, #eeefe9 46%, #eeefe9 54%, #eeefe9 62%, #eeefe9 69%, #eeefe9 77%, #eeefe9 85%, #eeefe9 92%, #e1e2dc 100%",
+        url: "https://www.ikea.com/it/it/p/roedalm-cornice-bianco-80548915/" },
+      { id: "roedalm-cornice-effetto-rovere-40566398", model: "RÖDALM", colorName: "Effetto rovere", price: "€ 15,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#b6996f", texture: "wood", textureOpacity: 0.55,
+        stops: "#fcf4eb 0%, #bc9b70 8%, #b4996f 15%, #b3966c 23%, #b99b71 31%, #b6996e 38%, #b5976c 46%, #b6996f 54%, #b6986c 62%, #b89b6f 69%, #b5986e 77%, #b3966a 85%, #ba9c72 92%, #b09778 100%",
+        url: "https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-40566398/" },
+      { id: "roedalm-cornice-effetto-noce-10548914", model: "RÖDALM", colorName: "Effetto noce", price: "€ 15,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#503b24", texture: "wood", textureOpacity: 0.51,
+        stops: "#f8f3f0 0%, #4f3924 8%, #503a24 15%, #503b25 23%, #503a24 31%, #4f3a23 38%, #503b25 46%, #4f3b25 54%, #503b25 62%, #513c25 69%, #523d26 77%, #513d27 85%, #513b24 92%, #635548 100%",
+        url: "https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-10548914/" },
+      { id: "roedalm-cornice-effetto-betulla-10548909", model: "RÖDALM", colorName: "Effetto betulla", price: "€ 15,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#ddcdb0", texture: "wood", textureOpacity: 0.18,
+        stops: "#fdf6ed 0%, #dccdae 8%, #ddcdb1 15%, #ddcdb0 23%, #ddceb0 31%, #ddceb0 38%, #ddcdb1 46%, #ddcdb0 54%, #dbccaf 62%, #dbcbaf 69%, #dcccaf 77%, #ddcdb0 85%, #decdb2 92%, #d0c4ad 100%",
+        url: "https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-10548909/" },
+      { id: "silverhoejden-cornice-color-oro-30370405", model: "SILVERHÖJDEN", colorName: "Color oro", price: "€ 15,00", outerW: 43.0, outerH: 53.0, faceCm: 1.95, depth: "2 cm", swatch: "#c9ad6d", texture: "brushed", textureOpacity: 0.23,
+        stops: "#fffdf6 0%, #c2aa65 8%, #977c39 15%, #977c39 23%, #a78c4a 31%, #b59958 38%, #d0b474 46%, #d9bd7e 54%, #d2b776 62%, #ceb172 69%, #d1b575 77%, #caae6e 85%, #c2a667 92%, #c2a666 100%",
+        url: "https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-30370405/" },
+      { id: "klotkoersbaer-cornice-effetto-rovere-marrone-scuro-40610075", model: "KLOTKÖRSBÄR", colorName: "Effetto rovere marrone scuro", price: "€ 13,00", outerW: 43.0, outerH: 53.0, faceCm: 2.25, depth: "2 cm", swatch: "#2c241f", texture: "wood", textureOpacity: 0.18,
+        stops: "#fefdfc 0%, #2f2823 8%, #2c241f 15%, #26201b 23%, #27201c 31%, #2b231f 38%, #2e2722 46%, #2e2521 54%, #2b231f 62%, #29221e 69%, #2c241f 77%, #2b231e 85%, #302722 92%, #6e6964 100%",
+        url: "https://www.ikea.com/it/it/p/klotkoersbaer-cornice-effetto-rovere-marrone-scuro-40610075/" },
+      { id: "edsbruk-cornice-mordente-nero-30427628", model: "EDSBRUK", colorName: "Mordente nero", price: "€ 19,95", outerW: 47.0, outerH: 57.0, faceCm: 4.0, depth: "2.5 cm", swatch: "#303030", texture: "wood", textureOpacity: 0.18,
+        stops: "#919191 0%, #2f2f2f 8%, #303030 15%, #313131 23%, #363636 31%, #3b3b3b 38%, #2b2b2b 46%, #333333 54%, #3c3c3c 62%, #363636 69%, #333333 77%, #2e2e2e 85%, #313131 92%, #535354 100%",
+        url: "https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-30427628/" },
+      { id: "edsbruk-cornice-bianco-40427326", model: "EDSBRUK", colorName: "Bianco", price: "€ 19,95", outerW: 47.0, outerH: 57.0, faceCm: 4.0, depth: "2.5 cm", swatch: "#f0efec", texture: "none", textureOpacity: 0,
+        stops: "#fdfefb 0%, #efefec 8%, #f0f0ec 15%, #f0efec 23%, #efeeeb 31%, #eeeee9 38%, #f0efec 46%, #f0efeb 54%, #f0efec 62%, #efeeeb 69%, #f0efec 77%, #f0f0ed 85%, #f0f0ed 92%, #eeeeeb 100%",
+        url: "https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-40427326/" }
     ];
+
+    const PAPER_PRESETS = [
+      { name: 'Bianco', color: '#FFFFFF' },
+      { name: 'Carta', color: '#F5F0E1' },
+      { name: 'Avorio', color: '#EFE6CF' }
+    ];
+
+    const getFrame = () => IKEA_FRAMES.find(f => f.id === state.selectedFrameId) || IKEA_FRAMES[0];
+    const frameLipCm = (f) => Math.max(0, f.faceCm - (f.outerW - 40) / 2);
+    const fmtCm = (v) => v.toFixed(v % 1 === 0 ? 0 : (Math.round(v * 100) % 10 === 0 ? 1 : 2)).replace('.', ',');
+    const getPaper = () => document.getElementById('colPaper').value;
+    const getEdgeMode = () => document.querySelector('input[name="edgeMode"]:checked').value;
+
+    // Procedural grain (greyscale noise, stretched along the side), blended over the measured colour profile
+    function grainURI(kind, vertical, alpha) {
+      const f = kind === 'wood' ? (vertical ? '0.18 0.006' : '0.006 0.18') : (vertical ? '0.9 0.004' : '0.004 0.9');
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 ${alpha}'/></feComponentTransfer></filter><rect width='240' height='240' filter='url(%23n)'/></svg>`;
+      return `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
+    }
 
     const state = {
       pinLngLat: [...DEFAULT_CENTER],
-      selectedFrameId: 'rodalm-rovere',
+      selectedFrameId: 'roedalm-cornice-effetto-rovere-40566398',
       wallColor: WALL_COLORS[0].color
     };
 
@@ -1084,18 +1122,28 @@
       document.getElementById('valFadeHeight').textContent = `${fadeH}%`;
       document.getElementById('valFadeSolid').textContent = `${fadeSolid}%`;
 
-      const visibleMargin = Math.max(0, marginCm - 0.5).toFixed(1);
+      const frame = getFrame();
+      const lipCm = frameLipCm(frame);
+      const visibleMargin = marginCm - lipCm;
+      document.getElementById('lipInfo').innerHTML =
+        `con <strong>${frame.model} ${frame.colorName}</strong> circa <strong>${fmtCm(lipCm)} cm per lato</strong>.`;
       document.getElementById('marginCalcBox').innerHTML =
-        `Margine visibile oltre la battuta cornice (0,5 cm): <strong>${visibleMargin} cm</strong>` +
-        (marginCm < 1.0 ? '<br><span style="color:#f7d388;">Consigliato almeno 1.2 cm per sicurezza di taglio e cornice.</span>' : '');
+        `Battuta ${frame.model}: ${fmtCm(lipCm)} cm. Margine visibile fuori dal filetto con la cornice: <strong>${visibleMargin > 0 ? fmtCm(visibleMargin) : '0'} cm</strong>` +
+        (visibleMargin < 0.7 ? '<br><span style="color:#f7d388;">Il filetto è troppo vicino al bordo: la cornice lo copre o quasi. Aumenta la distanza.</span>' : '');
 
       const pxPerCm = getPosterPxPerCm();
       const marginPx = marginCm * pxPerCm;
-      const rabbetPx = 0.5 * pxPerCm;
+      const rabbetPx = lipCm * pxPerCm;
+      const paper = getPaper();
 
       const vp = document.getElementById('posterViewport');
-      vp.style.background = bg;
+      vp.style.background = paper;
       vp.style.setProperty('--rabbet-px', `${rabbetPx}px`);
+
+      const ppMask = document.getElementById('passepartoutMask');
+      ppMask.style.display = getEdgeMode() === 'passepartout' ? 'block' : 'none';
+      ppMask.style.borderWidth = `${marginPx}px`;
+      ppMask.style.borderColor = paper;
 
       const innerBorder = document.getElementById('posterInnerBorder');
       innerBorder.style.inset = `${marginPx}px`;
@@ -1105,7 +1153,7 @@
 
       const fadeEl = document.getElementById('posterFade');
       fadeEl.style.height = `${fadeH}%`;
-      fadeEl.style.background = `linear-gradient(to top, ${bg} 0%, ${bg} ${fadeSolid}%, rgba(255,255,255,0) 100%)`;
+      fadeEl.style.background = `linear-gradient(to top, ${paper} 0%, ${paper} ${fadeSolid}%, ${paper}00 100%)`;
 
       const textBox = document.getElementById('posterText');
       textBox.style.fontFamily = font;
@@ -1137,27 +1185,49 @@
     // --- FRAME PREVIEW ---
     function updateFramePreview() {
       const enabled = document.getElementById('toggleFrame').checked;
-      const frame = IKEA_FRAMES.find(f => f.id === state.selectedFrameId) || IKEA_FRAMES[0];
+      const frame = getFrame();
       const shell = document.getElementById('frameShell');
-      const rabbetMask = document.getElementById('frameRabbetMask');
       const badge = document.getElementById('stageBadge');
 
       const pxPerCm = getPosterPxPerCm();
-      const profilePx = frame.profileCm * pxPerCm;
-      const rabbetPx = 0.5 * pxPerCm;
+      const outsidePx = ((frame.outerW - 40) / 2) * pxPerCm;
+      const facePx = frame.faceCm * pxPerCm;
+      const lipCm = frameLipCm(frame);
 
       if (enabled) {
         shell.classList.add('framed');
-        const outerPad = Math.max(4, profilePx - rabbetPx);
-        shell.style.padding = `${outerPad}px`;
-        shell.style.background = frame.cssGradient;
-        rabbetMask.style.border = `${rabbetPx}px solid ${frame.cssBorder}`;
-        badge.textContent = `40 × 50 cm • ${frame.model} ${frame.colorName} (${frame.profileCm} cm)`;
+        shell.style.padding = `${outsidePx}px`;
+        const F = `${facePx}px`;
+        const stops = frame.stops;
+        const sides = {
+          sideTop:    { dir: 'to bottom', size: `100% ${F}`, pos: 'top',    clip: `polygon(0 0, 100% 0, calc(100% - ${F}) ${F}, ${F} ${F})`, light: 'rgba(255,255,255,0.05)', vertical: false },
+          sideBottom: { dir: 'to top',    size: `100% ${F}`, pos: 'bottom', clip: `polygon(${F} calc(100% - ${F}), calc(100% - ${F}) calc(100% - ${F}), 100% 100%, 0 100%)`, light: 'rgba(0,0,0,0.07)', vertical: false },
+          sideLeft:   { dir: 'to right',  size: `${F} 100%`, pos: 'left',   clip: `polygon(0 0, ${F} ${F}, ${F} calc(100% - ${F}), 0 100%)`, light: 'rgba(0,0,0,0)', vertical: true },
+          sideRight:  { dir: 'to left',   size: `${F} 100%`, pos: 'right',  clip: `polygon(100% 0, 100% 100%, calc(100% - ${F}) calc(100% - ${F}), calc(100% - ${F}) ${F})`, light: 'rgba(0,0,0,0.04)', vertical: true }
+        };
+        Object.entries(sides).forEach(([id, sd]) => {
+          const el = document.getElementById(id);
+          const layers = [`linear-gradient(${sd.light}, ${sd.light})`];
+          const sizes = ['100% 100%'];
+          const reps = ['no-repeat'];
+          if (frame.texture !== 'none') {
+            layers.push(grainURI(frame.texture, sd.vertical, frame.textureOpacity));
+            sizes.push('auto'); reps.push('repeat');
+          }
+          layers.push(`linear-gradient(${sd.dir}, ${stops})`);
+          sizes.push(sd.size); reps.push('no-repeat');
+          el.style.backgroundImage = layers.join(', ');
+          el.style.backgroundSize = sizes.join(', ');
+          el.style.backgroundRepeat = reps.join(', ');
+          el.style.backgroundPosition = layers.map(() => sd.pos).join(', ');
+          el.style.clipPath = sd.clip;
+        });
+        const sh = document.getElementById('frameOpeningShadow');
+        sh.style.inset = F;
+        badge.textContent = `40 × 50 cm • ${frame.model} ${frame.colorName} (profilo ${fmtCm(frame.faceCm)} cm)`;
       } else {
         shell.classList.remove('framed');
         shell.style.padding = '0px';
-        shell.style.background = 'transparent';
-        rabbetMask.style.border = 'none';
         badge.textContent = `40 × 50 cm • Solo stampa (senza cornice)`;
       }
 
@@ -1167,10 +1237,11 @@
       specBox.innerHTML = `
         <strong>${frame.model} — ${frame.colorName}</strong><br />
         Prezzo 40×50 cm: <strong>${frame.price}</strong><br />
-        Larghezza profilo: <strong>~${frame.profileCm} cm</strong> (battuta ~0,5 cm)<br />
-        Materiale: ${frame.material}<br />
+        Dimensioni telaio: <strong>${fmtCm(frame.outerW)} × ${fmtCm(frame.outerH)} cm</strong>, profondità ${frame.depth}<br />
+        Profilo frontale visibile: <strong>~${fmtCm(frame.faceCm)} cm</strong><br />
+        Battuta sulla stampa: <strong>~${fmtCm(lipCm)} cm per lato</strong><br />
+        <span style="color:var(--ui-muted);font-size:11px;">Misure del telaio da IKEA.it; profilo e colori ricavati dalla foto prodotto 40×50.</span><br />
         <a href="${frame.url}" target="_blank" rel="noopener noreferrer">Apri su IKEA.it ↗</a>
-        ${!frame.available40x50 ? '<div class="warn-box">Attenzione: YLLEVAD è disponibile su IKEA.it solo nei formati 13×18 e 21×30 cm, non in 40×50 cm.</div>' : ''}
       `;
     }
 
@@ -1187,6 +1258,34 @@
       map.resize();
       updateOverlayUI();
     }
+
+    // --- POSTER BACKGROUND (paper) ---
+    function normalizeHex(v) {
+      let h = v.trim().replace(/^#/, '');
+      if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(c => c + c).join('');
+      return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toUpperCase() : null;
+    }
+    function setPaper(color, fromText) {
+      const hex = normalizeHex(color);
+      if (!hex) return;
+      document.getElementById('colPaper').value = hex.toLowerCase();
+      const txt = document.getElementById('hexPaper');
+      if (!fromText) txt.value = hex;
+      txt.classList.remove('invalid');
+      document.querySelectorAll('.bg-preset').forEach(b => b.classList.toggle('active', b.dataset.color === hex));
+      updateOverlayUI();
+    }
+    document.getElementById('colPaper').addEventListener('input', (e) => setPaper(e.target.value));
+    document.getElementById('hexPaper').addEventListener('input', (e) => {
+      const ok = normalizeHex(e.target.value);
+      e.target.classList.toggle('invalid', !ok);
+      if (ok && e.target.value.replace('#', '').length === 6) setPaper(ok, true);
+    });
+    document.getElementById('hexPaper').addEventListener('change', (e) => {
+      const ok = normalizeHex(e.target.value);
+      if (ok) setPaper(ok); else { e.target.value = getPaper().toUpperCase(); e.target.classList.remove('invalid'); }
+    });
+    document.querySelectorAll('input[name="edgeMode"]').forEach(r => r.addEventListener('change', updateOverlayUI));
 
     // --- BUILD PRESETS, WALLS, FRAMES ---
     function initControls() {
@@ -1209,6 +1308,17 @@
         });
         presetGrid.appendChild(b);
       });
+
+      const bgPresets = document.getElementById('bgPresets');
+      PAPER_PRESETS.forEach(pp => {
+        const b = document.createElement('button');
+        b.className = 'bg-preset';
+        b.dataset.color = pp.color;
+        b.innerHTML = `<span class="dot" style="background:${pp.color}"></span>${pp.name}`;
+        b.addEventListener('click', () => setPaper(pp.color));
+        bgPresets.appendChild(b);
+      });
+      setPaper(getPaper());
 
       const wallSwatches = document.getElementById('wallSwatches');
       WALL_COLORS.forEach((w, idx) => {
@@ -1235,7 +1345,8 @@
       Object.keys(grouped).forEach(model => {
         const grp = document.createElement('div');
         grp.className = 'frame-group';
-        grp.innerHTML = `<div class="frame-group-label"><span>${model}</span><span>${grouped[model][0].price}</span></div>`;
+        const prices = [...new Set(grouped[model].map(f => f.price))];
+        grp.innerHTML = `<div class="frame-group-label"><span>${model}</span><span>${prices.length > 1 ? 'da ' : ''}${prices[0]}</span></div>`;
         const opts = document.createElement('div');
         opts.className = 'frame-options';
         grouped[model].forEach(f => {
@@ -1247,7 +1358,7 @@
             document.querySelectorAll('.frame-chip').forEach(c => c.classList.remove('active'));
             chip.classList.add('active');
             state.selectedFrameId = f.id;
-            updateFramePreview();
+            updateOverlayUI();
           });
           opts.appendChild(chip);
         });
@@ -1329,7 +1440,7 @@
       out.height = H;
       const ctx = out.getContext('2d');
 
-      const bg = document.getElementById('colBg').value;
+      const bg = getPaper();
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
 
@@ -1343,7 +1454,7 @@
       const grad = ctx.createLinearGradient(0, H, 0, H - fadeH);
       grad.addColorStop(0, bg);
       grad.addColorStop(fadeSolid, bg);
-      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      grad.addColorStop(1, bg + '00');
       ctx.fillStyle = grad;
       ctx.fillRect(0, H - fadeH, W, fadeH);
 
@@ -1373,11 +1484,19 @@
       const textCol = document.getElementById('colText').value;
       const marginCm = Number(document.getElementById('marginCm').value);
       const marginPx = (marginCm / 40) * W;
+      if (getEdgeMode() === 'passepartout') {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, marginPx);
+        ctx.fillRect(0, H - marginPx, W, marginPx);
+        ctx.fillRect(0, 0, marginPx, H);
+        ctx.fillRect(W - marginPx, 0, marginPx, H);
+      }
       const borderW = Number(document.getElementById('borderWidth').value) * scale;
       if (borderW > 0) {
         ctx.strokeStyle = textCol;
         ctx.lineWidth = borderW;
-        ctx.strokeRect(marginPx, marginPx, W - marginPx * 2, H - marginPx * 2);
+        // CSS draws the border inside the inset box: align the stroke the same way
+        ctx.strokeRect(marginPx + borderW / 2, marginPx + borderW / 2, W - 2 * marginPx - borderW, H - 2 * marginPx - borderW);
       }
 
       await document.fonts.ready;
