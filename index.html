@@ -976,6 +976,17 @@
         </div>
         <div class="versions-list" id="versionsList"></div>
       </div>
+
+      <div class="section">
+        <div class="section-title">Backup e trasferimento</div>
+        <div class="hint" style="margin:0 0 10px;">Le versioni restano in questo browser. Per usarle su un altro browser o computer scarica il backup e importalo là: contiene tutte le versioni, la configurazione corrente e il profilo CMYK.</div>
+        <div class="row-2">
+          <button class="btn btn-small" id="btnBackupExport">Scarica backup</button>
+          <button class="btn btn-small" id="btnBackupImport">Importa backup</button>
+        </div>
+        <input type="file" id="backupFile" accept=".json,application/json" hidden />
+        <div class="export-status" id="backupStatus"></div>
+      </div>
     </section>
 
     <!-- TAB: ESPORTA -->
@@ -2219,6 +2230,56 @@
     });
 
     $('btnCompare').addEventListener('click', openCompare);
+
+    // ---- Backup: one JSON file with versions, current config and CMYK profile ----
+    const bytesToB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
+    const b64ToBytes = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+    $('btnBackupExport').addEventListener('click', async () => {
+      const all = (await versionsAll()) || [];
+      const data = {
+        app: 'ioty', format: 1, exportedAt: new Date().toISOString(),
+        current: getConfig(),
+        versions: all,
+        cmykProfile: cmykProfile ? { name: cmykProfile.name, bytes: bytesToB64(cmykProfile.bytes) } : null
+      };
+      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+      download(blob, `ioty-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`);
+      $('backupStatus').textContent = `Backup scaricato: ${all.length} versioni (${(blob.size / 1048576).toFixed(1)} MB).`;
+    });
+    $('btnBackupImport').addEventListener('click', () => $('backupFile').click());
+    $('backupFile').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const st = $('backupStatus');
+      try {
+        const data = JSON.parse(await file.text());
+        if (data.app !== 'ioty' || !Array.isArray(data.versions)) throw new Error('non è un backup di IOTY.');
+        const have = new Set(((await versionsAll()) || []).map(v => v.id));
+        let added = 0;
+        for (const v of data.versions) {
+          if (!v || !v.id || !v.cfg || have.has(v.id)) continue;
+          await versionPut(v); added++;
+        }
+        let profileMsg = '';
+        if (data.cmykProfile && !cmykProfile) {
+          cmykProfile = { name: data.cmykProfile.name, bytes: b64ToBytes(data.cmykProfile.bytes) };
+          await settingPut('cmykProfile', cmykProfile);
+          renderCmykBox();
+          profileMsg = ' Profilo CMYK importato.';
+        }
+        await loadVersions();
+        const skipped = data.versions.length - added;
+        st.textContent = `Importate ${added} versioni${skipped ? ` (${skipped} già presenti)` : ''}.${profileMsg}`;
+        if (data.current && data.current.v === 2 && confirm('Caricare nell\'editor anche la configurazione su cui stavi lavorando quando hai fatto il backup?')) {
+          applyConfig(data.current);
+        }
+      } catch (err) {
+        st.textContent = 'Importazione non riuscita: ' + (err.message || err);
+      }
+    });
 
     function compareLayout(n) {
       if (n <= 3) return [n, 1];

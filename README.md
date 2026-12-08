@@ -15,6 +15,7 @@
 - **Smooth bottom fade**: height, solid zone, softness and intensity; computed per pixel with dithering in print files (no banding).
 - **IKEA 40×50 frame simulator**: all 17 IKEA.it 40×50 frames with official outer sizes, profile and colours measured from product photos, per-frame lip; 8 wall colours.
 - **Versions**: save the whole configuration (auto or custom name, date and time), list and delete, compare 2–8 side by side, open a version to see every setting, the exact IKEA frame to buy and its print files.
+- **Backup**: download all versions, the current configuration and the CMYK profile as one JSON file and import it in another browser or computer (no duplicates on re-import).
 - **Print files**: 300/240/150 DPI, bleed 0/2/3/5 mm; PNG RGB (with DPI metadata), PDF RGB, PDF CMYK via Little CMS with your ICC profile embedded as output intent. The map is re-rendered natively at print resolution.
 
 ## Quick Start
