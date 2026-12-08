@@ -14,6 +14,7 @@
 - **Poster background & edge**: paper presets (Bianco, Carta, Avorio) or any hex colour; *Passe-partout* or *Margine trasparente*; inner border distance and weight.
 - **Smooth bottom fade**: height, solid zone, softness and intensity; computed per pixel with dithering in print files (no banding).
 - **IKEA 40×50 frame simulator**: all 17 IKEA.it 40×50 frames with official outer sizes, profile and colours measured from product photos, per-frame lip; 8 wall colours.
+- **Scopri (swipe)**: random complete designs with your place, texts and pin; like or skip by dragging, buttons or arrow keys, with undo. Taste learning runs in the browser (Thompson sampling on per-feature like/dislike counts, no AI service): two proposals out of three follow your taste, one is fully random. Filters lock tones, frame families, specific frames, wall, font, margin and fade. Liked designs get their own tab to compare and save as versions.
 - **Versions**: save the whole configuration (auto or custom name, date and time), list and delete, compare 2–8 side by side, open a version to see every setting, the exact IKEA frame to buy and its print files.
 - **Cloud sync (Supabase)**: sign in with email and password to keep versions, the current configuration and the CMYK profile in sync across browsers and computers. Schema and row-level security in `supabase/schema.sql`.
 - **Backup**: download all versions, the current configuration and the CMYK profile as one JSON file and import it in another browser or computer (no duplicates on re-import).

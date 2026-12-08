@@ -91,3 +91,6 @@ begin
     alter publication supabase_realtime add table public.ioty_state;
   end if;
 end $$;
+
+-- Records are either saved versions or designs liked in the Scopri tab.
+alter table public.ioty_versions add column if not exists kind text not null default 'version';

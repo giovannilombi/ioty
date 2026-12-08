@@ -575,7 +575,8 @@
     }
 
     /* ---- v2 additions ---- */
-    .tabs { grid-template-columns: repeat(6, 1fr); }
+    .tabs { grid-template-columns: repeat(4, 1fr); }
+    .tab-btn { padding: 9px 2px; }
     .tab-btn { font-size: 11px; padding: 11px 2px; }
     .tab-count { display: inline-block; min-width: 15px; padding: 0 4px; border-radius: 8px; background: var(--ui-card); color: var(--ui-muted); font-size: 10px; line-height: 15px; }
     .tab-count:empty { display: none; }
@@ -693,6 +694,36 @@
     .chip-color { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); display: inline-block; }
     .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+    /* Discover (swipe) */
+    .stage-overlay.discover { background: #e9e7e2; align-items: center; justify-content: center; gap: 18px; padding: 20px; }
+    .discover-stack { position: relative; flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    .discover-card {
+      position: relative; height: 100%; max-height: 100%; aspect-ratio: 0.82; max-width: 100%; border-radius: 12px; overflow: hidden;
+      background: #ddd; box-shadow: 0 18px 50px rgba(0,0,0,0.25); cursor: grab; user-select: none; touch-action: none;
+      display: flex; flex-direction: column; transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+    .discover-card.dragging { transition: none; cursor: grabbing; }
+    .discover-card img { flex: 1; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
+    .discover-cap { background: rgba(255,255,255,0.92); padding: 9px 14px; font-size: 12.5px; line-height: 1.4; color: #22252b; }
+    .discover-cap b { font-size: 14px; }
+    .discover-cap .badge { float: right; font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #eee; color: #555; }
+    .discover-cap .badge.taste { background: rgba(224, 90, 71, 0.14); color: #b23a2c; }
+    .stamp { position: absolute; top: 26px; z-index: 2; font: 800 28px/1 'Inter', sans-serif; letter-spacing: 0.08em; padding: 6px 12px; border: 4px solid; border-radius: 8px; opacity: 0; pointer-events: none; }
+    .stamp.like { left: 22px; color: #2e9e57; border-color: #2e9e57; transform: rotate(-14deg); }
+    .stamp.nope { right: 22px; color: #d64535; border-color: #d64535; transform: rotate(14deg); }
+    .discover-loading { position: absolute; color: #6c6f76; font-size: 13px; }
+    .discover-actions { display: flex; gap: 22px; align-items: center; flex: none; }
+    .round { width: 62px; height: 62px; border-radius: 50%; border: none; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,0.15); font-size: 26px; cursor: pointer; transition: transform 0.12s ease; }
+    .round:hover { transform: scale(1.08); }
+    .round.nope { color: #d64535; } .round.like { color: #e0457b; } .round.undo { width: 46px; height: 46px; font-size: 19px; color: #8a8d93; }
+    .round:disabled { opacity: 0.4; cursor: default; transform: none; }
+    .filter-group { margin-bottom: 10px; }
+    .filter-group h5 { font-size: 11px; color: var(--ui-muted); font-weight: 600; margin-bottom: 5px; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .fchip { background: var(--ui-card); border: 1px solid var(--ui-border); color: var(--ui-text); border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+    .fchip.on { border-color: var(--ui-accent); background: rgba(224, 90, 71, 0.18); }
+    .fchip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,0.3); }
+
     /* Export panel */
     .export-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
     .export-opts label { font-size: 11.5px; display: block; margin-bottom: 4px; }
@@ -715,6 +746,8 @@
       <button class="tab-btn" data-tab="tab-layout">Layout</button>
       <button class="tab-btn" data-tab="tab-frame">Cornici</button>
       <button class="tab-btn" data-tab="tab-versions">Versioni <span class="tab-count" id="versionsCount"></span></button>
+      <button class="tab-btn" data-tab="tab-discover">Scopri</button>
+      <button class="tab-btn" data-tab="tab-likes">Mi piace <span class="tab-count" id="likesCount"></span></button>
       <button class="tab-btn" data-tab="tab-export">Esporta</button>
     </nav>
 
@@ -1018,6 +1051,37 @@
       </div>
     </section>
 
+    <!-- TAB: SCOPRI -->
+    <section id="tab-discover" class="tab-content">
+      <div class="section">
+        <div class="section-title">Scopri nuovi design</div>
+        <div class="hint" style="margin:0 0 8px">Ti propongo poster sempre diversi con il tuo luogo, i tuoi testi e il tuo segnaposto. Trascina a destra o premi ♥ se ti piace, a sinistra o ✕ se no (anche con le frecce ← → della tastiera). Due proposte su tre seguono i tuoi gusti, la terza è una sorpresa.</div>
+        <div class="info-box" id="discoverStats" style="margin:0"></div>
+      </div>
+      <div class="section">
+        <div class="section-title">Filtri <span class="title-note"><a href="#" id="discoverClear" style="color:var(--ui-muted)">Azzera</a></span></div>
+        <div class="hint" style="margin:0 0 8px">Scegli cosa tenere fisso: con niente selezionato in un gruppo, quel gruppo varia liberamente.</div>
+        <div id="discoverFilters"></div>
+      </div>
+      <div class="section">
+        <div class="section-title">Gusti</div>
+        <div class="hint" style="margin:0 0 8px" id="tasteSummary"></div>
+        <button class="btn btn-small" id="tasteReset">Azzera i gusti imparati</button>
+      </div>
+    </section>
+
+    <!-- TAB: MI PIACE -->
+    <section id="tab-likes" class="tab-content">
+      <div class="section">
+        <div class="section-title">Design che ti piacciono</div>
+        <div class="compare-bar">
+          <span id="likesInfo">Seleziona da 2 a 8 design da confrontare</span>
+          <button class="btn btn-primary btn-small" id="btnCompareLikes" disabled>Confronta</button>
+        </div>
+        <div class="versions-list" id="likesList"></div>
+      </div>
+    </section>
+
     <!-- TAB: ESPORTA -->
     <section id="tab-export" class="tab-content">
       <div class="section">
@@ -1058,6 +1122,24 @@
       <div class="compare-grid" id="compareGrid"></div>
     </div>
 
+    <!-- Discover (swipe) view -->
+    <div class="stage-overlay discover" id="discoverView" hidden>
+      <div class="discover-stack" id="discoverStack">
+        <div class="discover-card" id="discoverCard">
+          <div class="stamp like">MI PIACE</div>
+          <div class="stamp nope">NO</div>
+          <img id="discoverImg" alt="" draggable="false" />
+          <div class="discover-cap" id="discoverCap"></div>
+        </div>
+        <div class="discover-loading" id="discoverLoading">Preparo i design…</div>
+      </div>
+      <div class="discover-actions">
+        <button class="round nope" id="discoverNope" title="Non mi piace (←)">✕</button>
+        <button class="round undo" id="discoverUndo" title="Annulla l'ultima scelta (Backspace)">↩</button>
+        <button class="round like" id="discoverLike" title="Mi piace (→)">♥</button>
+      </div>
+    </div>
+
     <!-- Version detail view -->
     <div class="stage-overlay" id="detailView" hidden>
       <div class="overlay-head">
@@ -1086,6 +1168,7 @@
             <div id="detailSettings"></div>
           </div>
           <div class="detail-actions">
+            <button class="btn" id="detailSaveVersion" hidden>Salva come versione</button>
             <button class="btn" id="detailLoad">Carica nell'editor</button>
             <button class="btn btn-danger" id="detailDelete">Elimina versione</button>
           </div>
@@ -2310,15 +2393,22 @@
     // =====================================================================
     // VERSIONS: save, list, compare, detail
     // =====================================================================
-    let versions = [];
+    let versions = [];   // saved versions
+    let likes = [];      // designs liked in "Scopri" (same storage, kind: 'like')
     const selected = new Set();
+    const selectedLikes = new Set();
     let detailFromCompare = false;
+    let compareSource = 'versions';
+    const findRecord = (id) => versions.find(x => x.id === id) || likes.find(x => x.id === id);
 
     async function loadVersions() {
-      versions = (await versionsAll()) || [];
-      versions.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const all = ((await versionsAll()) || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      versions = all.filter(v => v.kind !== 'like');
+      likes = all.filter(v => v.kind === 'like');
       [...selected].forEach(id => { if (!versions.find(v => v.id === id)) selected.delete(id); });
+      [...selectedLikes].forEach(id => { if (!likes.find(v => v.id === id)) selectedLikes.delete(id); });
       renderVersions();
+      if (typeof renderLikes === 'function') renderLikes();
     }
 
     function frameLabel(cfg) {
@@ -2376,14 +2466,18 @@
       if (act === 'del') deleteVersion(v);
     });
 
-    async function deleteVersion(v) {
-      if (!confirm(`Eliminare la versione "${v.name}"?`)) return;
+    async function deleteVersion(v, skipConfirm) {
+      const isLike = v.kind === 'like';
+      if (!skipConfirm && !confirm(isLike ? `Togliere "${v.name}" dai design che ti piacciono?` : `Eliminare la versione "${v.name}"?`)) return;
       await versionDel(v.id);
       await cloudDeleteVersion(v);
-      selected.delete(v.id);
+      selected.delete(v.id); selectedLikes.delete(v.id);
       if (!$('detailView').hidden && $('detailView').dataset.id === v.id) closeOverlay('detailView');
       await loadVersions();
-      if (!$('compareView').hidden) { if (selected.size >= 2) openCompare(); else closeOverlay('compareView'); }
+      if (!$('compareView').hidden) {
+        const set = compareSource === 'likes' ? selectedLikes : selected;
+        if (set.size >= 2) openCompare(compareSource); else closeOverlay('compareView');
+      }
     }
 
     function loadVersionIntoEditor(v) {
@@ -2416,7 +2510,7 @@
       }
     });
 
-    $('btnCompare').addEventListener('click', openCompare);
+    $('btnCompare').addEventListener('click', () => openCompare('versions'));
 
     // ---- Backup: one JSON file with versions, current config and CMYK profile ----
     const bytesToB64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };
@@ -2476,8 +2570,9 @@
       return [4, 2];
     }
 
-    function openCompare() {
-      const list = versions.filter(v => selected.has(v.id));
+    function openCompare(source) {
+      compareSource = source || 'versions';
+      const list = compareSource === 'likes' ? likes.filter(v => selectedLikes.has(v.id)) : versions.filter(v => selected.has(v.id));
       if (list.length < 2) return;
       const [cols, rows] = compareLayout(list.length);
       const grid = $('compareGrid');
@@ -2488,14 +2583,14 @@
           <div class="img-wrap"><img src="${v.thumb}" alt="" /></div>
           <div class="compare-cap"><b>${escapeHtml(v.name)}</b><span>${fmtDate(v.createdAt)} · ${escapeHtml(frameLabel(v.cfg))} · ${escapeHtml(v.cfg.preset || 'Personalizzato')}</span></div>
         </div>`).join('');
-      $('compareTitle').textContent = `Confronto di ${list.length} versioni`;
+      $('compareTitle').textContent = `Confronto di ${list.length} ${compareSource === 'likes' ? 'design che ti piacciono' : 'versioni'}`;
       closeOverlay('detailView');
       $('compareView').hidden = false;
     }
     $('compareGrid').addEventListener('click', (e) => {
       const tile = e.target.closest('.compare-tile');
       if (!tile) return;
-      const v = versions.find(x => x.id === tile.dataset.id);
+      const v = findRecord(tile.dataset.id);
       if (v) { detailFromCompare = true; openDetail(v); }
     });
 
@@ -2537,7 +2632,10 @@
       const dv = $('detailView');
       dv.dataset.id = v.id;
       $('detailName').textContent = v.name;
-      $('detailDate').textContent = `Salvata il ${fmtDate(v.createdAt)}`;
+      $('detailDate').textContent = `${v.kind === 'like' ? 'Ti è piaciuto il' : 'Salvata il'} ${fmtDate(v.createdAt)}`;
+      $('detailSaveVersion').hidden = v.kind !== 'like';
+      $('detailSaveVersion').textContent = likeSaved(v) ? 'Già salvato come versione ✓' : 'Salva come versione';
+      $('detailDelete').textContent = v.kind === 'like' ? 'Togli dai Mi piace' : 'Elimina versione';
       $('detailBack').hidden = !detailFromCompare;
       $('detailPreview').style.background = v.cfg.frame.wall;
       $('detailPreview').innerHTML = `<img src="${v.thumb}" alt="" />`;
@@ -2556,8 +2654,12 @@
       dv.hidden = false;
     }
     $('detailBack').addEventListener('click', () => closeOverlay('detailView'));
-    $('detailLoad').addEventListener('click', () => { const v = versions.find(x => x.id === $('detailView').dataset.id); if (v) loadVersionIntoEditor(v); });
-    $('detailDelete').addEventListener('click', () => { const v = versions.find(x => x.id === $('detailView').dataset.id); if (v) deleteVersion(v); });
+    $('detailLoad').addEventListener('click', () => { const v = findRecord($('detailView').dataset.id); if (v) loadVersionIntoEditor(v); });
+    $('detailDelete').addEventListener('click', () => { const v = findRecord($('detailView').dataset.id); if (v) deleteVersion(v); });
+    $('detailSaveVersion').addEventListener('click', async () => {
+      const v = findRecord($('detailView').dataset.id);
+      if (v && v.kind === 'like') { await saveLikeAsVersion(v); $('detailSaveVersion').textContent = 'Già salvato come versione ✓'; }
+    });
     document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.close;
       closeOverlay(id);
@@ -2566,11 +2668,375 @@
     function closeOverlay(id) { $(id).hidden = true; }
 
     // =====================================================================
+    // SCOPRI: random designs to swipe, taste learning, filters, liked designs
+    // =====================================================================
+    // Place, texts, pin and map framing always come from the editor; everything else varies.
+    // Taste learning is plain statistics in the browser (no AI, no paid service): each feature
+    // (preset, tone, font, frame, frame family, wall, edge, paper, fade, border) keeps a count of
+    // likes / dislikes; proposals "per te" sample each choice from a Beta distribution of those
+    // counts (Thompson sampling), every third proposal is fully random.
+    const FONTS = [
+      { v: "'Montserrat', sans-serif", n: 'Montserrat' }, { v: "'Playfair Display', serif", n: 'Playfair' },
+      { v: "'Cormorant Garamond', serif", n: 'Cormorant' }, { v: "'Inter', sans-serif", n: 'Inter' }
+    ];
+    const FRAME_FAMILY = (f) => {
+      const id = f.id;
+      if (id.includes('oro') || id.includes('alluminio')) return 'metal';
+      if (id.includes('noce') || id.includes('klotkoersbaer') || id.includes('mordente')) return 'wood-dark';
+      if (id.includes('rovere') || id.includes('betulla') || id.includes('pino')) return 'wood-light';
+      if (id.includes('bianco')) return 'white';
+      if (id.includes('nero')) return 'black';
+      return 'color';
+    };
+    const FAMILY_NAMES = { black: 'Nere', white: 'Bianche', 'wood-light': 'Legno chiaro', 'wood-dark': 'Legno scuro', metal: 'Oro e alluminio', color: 'Colorate' };
+    // frames that sit well with each tone (used only when no frame filter is set)
+    const FRAME_FIT = {
+      light: ['black', 'white', 'wood-light', 'wood-dark', 'metal', 'color'], mono: ['black', 'white', 'metal'],
+      warm: ['black', 'white', 'wood-light', 'wood-dark', 'metal'], vintage: ['black', 'wood-light', 'wood-dark', 'metal'],
+      cool: ['black', 'white', 'wood-light', 'metal', 'color'], green: ['black', 'white', 'wood-light', 'wood-dark'],
+      pastel: ['white', 'wood-light', 'metal'], dark: ['black', 'white', 'wood-dark', 'metal'],
+      metal: ['black', 'wood-dark', 'metal'], pop: ['black', 'white', 'color'], mine: null
+    };
+    const PAPER_ALTS = ['#FFFFFF', '#F5F0E1', '#EFE6CF'];
+
+    // ---- small maths ----
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const pickU = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+    function gammaS(k) { // Marsaglia–Tsang
+      if (k < 1) return gammaS(k + 1) * Math.pow(Math.random(), 1 / k);
+      const d = k - 1 / 3, c = 1 / Math.sqrt(9 * d);
+      for (;;) { let x, v; do { x = gauss(); v = 1 + c * x; } while (v <= 0); v = v * v * v; const u = Math.random(); if (u < 1 - 0.0331 * x ** 4 || Math.log(u) < 0.5 * x * x + d * (1 - v + Math.log(v))) return d * v; }
+    }
+    const betaS = (a, b) => { const x = gammaS(a); return x / (x + gammaS(b)); };
+    function relLum(hex) {
+      const c = hexToRgb(hex).map(x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    const contrast = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+
+    // ---- prefs-backed state (synced) ----
+    const taste = () => getPrefs().taste || {};
+    const discoverFilters = () => ({ cats: [], families: [], frames: [], walls: [], fonts: [], edge: [], fade: [], ...(getPrefs().discoverFilters || {}) });
+    const seenList = () => getPrefs().seen || [];
+    function savePrefsPatch(patch) { setPrefs({ ...getPrefs(), ...patch, at: new Date().toISOString() }); }
+
+    function tasteScore(key, randomMode) {
+      if (randomMode) return Math.random();
+      const [l, d] = taste()[key] || [0, 0];
+      return betaS(1 + l, 1 + d);
+    }
+    function choose(values, keyOf, randomMode, extraKey) {
+      let best = null, bestS = -1;
+      values.forEach(v => {
+        let sc = tasteScore(keyOf(v), randomMode);
+        if (extraKey && !randomMode) sc *= tasteScore(extraKey(v), false);
+        if (sc > bestS) { bestS = sc; best = v; }
+      });
+      return best;
+    }
+
+    // ---- generator ----
+    function generateDesign(randomMode) {
+      const F = discoverFilters();
+      const base = getConfig(); // place, texts, pin, framing stay as in the editor
+      for (let attempt = 0; attempt < 40; attempt++) {
+        let presets = allPresets().filter(p => !F.cats.length || F.cats.includes(p.cat));
+        if (!presets.length) presets = allPresets();
+        const preset = choose(presets, p => 'preset:' + p.name, randomMode, p => 'cat:' + p.cat);
+        const eff = effectivePreset(preset.name);
+        // frame
+        let frames = IKEA_FRAMES.slice();
+        if (F.frames.length) frames = frames.filter(f => F.frames.includes(f.id));
+        else if (F.families.length) frames = frames.filter(f => F.families.includes(FRAME_FAMILY(f)));
+        else { const fit = FRAME_FIT[preset.cat]; if (fit) { const ok = frames.filter(f => fit.includes(FRAME_FAMILY(f))); if (ok.length) frames = ok; } }
+        const frame = choose(frames, f => 'frame:' + f.id, randomMode, f => 'family:' + FRAME_FAMILY(f));
+        const wall = choose(F.walls.length ? WALL_COLORS.filter(w => F.walls.includes(w.color)) : WALL_COLORS, w => 'wall:' + w.color, randomMode).color;
+        const font = choose(F.fonts.length ? FONTS.filter(f => F.fonts.includes(f.v)) : FONTS, f => 'font:' + f.n, randomMode).v;
+        const edge = choose(F.edge.length ? F.edge : ['transparent', 'passepartout'], e => 'edge:' + e, randomMode);
+        const fadeOn = choose(F.fade.length ? F.fade : [true, true, false], f => 'fade:' + f, randomMode);
+        const light = relLum(eff.land) > 0.45;
+        const paperMode = light ? choose(['preset', 'preset', ...PAPER_ALTS], m => 'paper:' + m, randomMode) : 'preset';
+        const paper = normalizeHex(paperMode === 'preset' ? eff.paper : paperMode);
+        const border = choose([0, 1, 1.5, 2], b => 'border:' + (b > 0), randomMode);
+        const key = [preset.name, frame.id, wall, font, edge, fadeOn, paper, border > 0].join('|');
+        if (seenList().includes(key) && attempt < 39) continue;
+
+        const cfg = JSON.parse(JSON.stringify(base));
+        cfg.preset = preset.name;
+        cfg.colors = { land: eff.land, water: eff.water, building: eff.building, park: eff.park, roadMajor: eff.roadMajor, roadMinor: eff.roadMinor };
+        cfg.roadWidth = eff.roadWidth; cfg.minorRatio = eff.minorRatio; cfg.buildings = eff.buildings; cfg.labels = eff.labels;
+        let text = eff.text;
+        if (contrast(text, paper) < 4.5) text = contrast('#1F1F1F', paper) > contrast('#F5F5F5', paper) ? '#1F1F1F' : '#F5F5F5';
+        cfg.text.color = text; cfg.text.font = font;
+        cfg.text.titleSize = Math.round(rnd(16, 23)); cfg.text.tracking = Math.round(rnd(0.1, 0.26) * 100) / 100;
+        if (cfg.text.line2On) { cfg.text.line2Style = pickU(['italic', 'italic', 'normal', 'caps']); cfg.text.line2Size = Math.round(rnd(62, 82)); }
+        const lip = frameLipCm(frame);
+        cfg.layout = {
+          ...cfg.layout, paper, edgeMode: edge, borderW: border,
+          marginCm: Math.round((lip + rnd(0.9, 2.0)) * 10) / 10,
+          fadeOn, fadeH: Math.round(rnd(26, 44)), fadeSolid: Math.round(rnd(35, 60)), fadeSoft: Math.round(rnd(60, 100)), fadeStrength: 100
+        };
+        cfg.frame = { on: true, id: frame.id, wall };
+        const features = ['preset:' + preset.name, 'cat:' + preset.cat, 'frame:' + frame.id, 'family:' + FRAME_FAMILY(frame), 'wall:' + wall,
+          'font:' + FONTS.find(f => f.v === font).n, 'edge:' + edge, 'fade:' + fadeOn, 'paper:' + paperMode, 'border:' + (border > 0)];
+        return { cfg, key, features, mode: randomMode ? 'random' : 'taste' };
+      }
+      return null;
+    }
+
+    // ---- queue of ready cards (rendered one at a time in the background) ----
+    let dQueue = [], dCurrent = null, dCounter = 0, dFilling = false, dGen = 0;
+    const dHistory = [];
+    const hasTaste = () => Object.keys(taste()).length > 0;
+    async function fillQueue() {
+      if (dFilling) return;
+      dFilling = true;
+      const gen = dGen;
+      try {
+        while (dQueue.length < 3 && gen === dGen) {
+          const randomMode = !hasTaste() || (dCounter + dQueue.length + (dCurrent ? 1 : 0)) % 3 === 2;
+          const d = generateDesign(randomMode);
+          if (!d) break;
+          d.thumb = await renderThumbnail(d.cfg);
+          if (gen !== dGen) break;
+          dQueue.push(d);
+          if (!dCurrent) showNextCard();
+        }
+      } catch (err) {
+        console.error(err);
+        $('discoverLoading').textContent = 'Errore nel preparare i design: ' + (err.message || err);
+      } finally {
+        dFilling = false;
+        if (gen !== dGen) fillQueue();
+      }
+    }
+    function resetQueue() { dGen++; dQueue = []; dCurrent = null; showCard(null); fillQueue(); }
+
+    function showCard(d) {
+      const card = $('discoverCard');
+      card.style.transform = ''; card.style.opacity = '';
+      card.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0);
+      card.style.display = d ? '' : 'none';
+      $('discoverLoading').style.display = d ? 'none' : '';
+      $('discoverLike').disabled = $('discoverNope').disabled = !d;
+      $('discoverUndo').disabled = !dHistory.length;
+      if (!d) { $('discoverLoading').textContent = 'Preparo i design…'; return; }
+      const f = getFrameById(d.cfg.frame.id);
+      const fontName = (FONTS.find(x => x.v === d.cfg.text.font) || {}).n || '';
+      $('discoverImg').src = d.thumb;
+      card.style.background = d.cfg.frame.wall;
+      $('discoverCap').innerHTML = `<span class="badge ${d.mode === 'taste' ? 'taste' : ''}">${d.mode === 'taste' ? 'Per te' : 'Sorpresa'}</span>
+        <b>${escapeHtml(d.cfg.preset)}</b> · ${f.model} ${f.colorName}<br />
+        <span style="color:#6c6f76">${fontName} · ${d.cfg.layout.edgeMode === 'passepartout' ? 'Passe-partout' : 'Margine trasparente'} · ${d.cfg.layout.fadeOn ? 'sfumatura' : 'senza sfumatura'} · parete ${escapeHtml(wallName(d.cfg.frame.wall).toLowerCase())}</span>`;
+    }
+    function showNextCard() {
+      dCurrent = dQueue.shift() || null;
+      showCard(dCurrent);
+      fillQueue();
+    }
+
+    function bumpTaste(features, liked, sign) {
+      const t = { ...taste() };
+      features.forEach(k => {
+        const [l, d] = t[k] || [0, 0];
+        t[k] = liked ? [Math.max(0, l + sign), d] : [l, Math.max(0, d + sign)];
+        if (!t[k][0] && !t[k][1]) delete t[k];
+      });
+      return t;
+    }
+
+    async function decide(liked) {
+      const d = dCurrent;
+      if (!d) return;
+      const card = $('discoverCard');
+      card.style.transform = `translateX(${liked ? 140 : -140}%) rotate(${liked ? 22 : -22}deg)`;
+      card.style.opacity = '0';
+      let likeId = null;
+      if (liked) {
+        const f = getFrameById(d.cfg.frame.id);
+        likeId = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const rec = { id: likeId, kind: 'like', name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
+        await versionPut(rec);
+        cloudUpsertVersion(rec);
+      }
+      const seen = [d.key, ...seenList()].slice(0, 400);
+      savePrefsPatch({ taste: bumpTaste(d.features, liked, +1), seen });
+      dHistory.push({ d, liked, likeId });
+      if (dHistory.length > 30) dHistory.shift();
+      dCounter++;
+      await loadVersions();
+      renderDiscoverStats();
+      setTimeout(showNextCard, 220);
+    }
+
+    async function undoDecision() {
+      const h = dHistory.pop();
+      if (!h) return;
+      if (h.likeId) { const rec = likes.find(x => x.id === h.likeId); if (rec) await deleteVersion(rec, true); }
+      savePrefsPatch({ taste: bumpTaste(h.d.features, h.liked, -1), seen: seenList().filter(k => k !== h.d.key) });
+      dCounter = Math.max(0, dCounter - 1);
+      if (dCurrent) dQueue.unshift(dCurrent);
+      dCurrent = h.d;
+      showCard(dCurrent);
+      renderDiscoverStats();
+    }
+
+    $('discoverLike').addEventListener('click', () => decide(true));
+    $('discoverNope').addEventListener('click', () => decide(false));
+    $('discoverUndo').addEventListener('click', undoDecision);
+    document.addEventListener('keydown', (e) => {
+      if ($('discoverView').hidden || e.target.matches('input, select, textarea')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); decide(true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); decide(false); }
+      if (e.key === 'Backspace') { e.preventDefault(); undoDecision(); }
+    });
+    // drag / swipe
+    (() => {
+      const card = $('discoverCard');
+      let x0 = null, dx = 0;
+      card.addEventListener('pointerdown', (e) => { if (!dCurrent) return; x0 = e.clientX; dx = 0; card.classList.add('dragging'); card.setPointerCapture(e.pointerId); });
+      card.addEventListener('pointermove', (e) => {
+        if (x0 === null) return;
+        dx = e.clientX - x0;
+        card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+        card.querySelector('.stamp.like').style.opacity = Math.max(0, Math.min(1, dx / 120));
+        card.querySelector('.stamp.nope').style.opacity = Math.max(0, Math.min(1, -dx / 120));
+      });
+      const end = () => {
+        if (x0 === null) return;
+        card.classList.remove('dragging');
+        x0 = null;
+        if (dx > 110) decide(true);
+        else if (dx < -110) decide(false);
+        else { card.style.transform = ''; card.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0); }
+      };
+      card.addEventListener('pointerup', end);
+      card.addEventListener('pointercancel', end);
+    })();
+
+    // ---- filters UI ----
+    function renderDiscoverFilters() {
+      const F = discoverFilters();
+      const chip = (group, value, label, on, dot) => `<button class="fchip ${on ? 'on' : ''}" data-g="${group}" data-v="${escapeHtml(String(value))}">${dot ? `<i style="background:${dot}"></i>` : ''}${escapeHtml(label)}</button>`;
+      const cats = PRESET_CATS.filter(c => c.id !== 'all' && (c.id !== 'mine' || myPresets().length));
+      const families = Object.keys(FAMILY_NAMES).filter(fam => IKEA_FRAMES.some(f => FRAME_FAMILY(f) === fam));
+      $('discoverFilters').innerHTML = `
+        <div class="filter-group"><h5>Toni (categorie di preset)</h5><div class="filter-chips">${cats.map(c => chip('cats', c.id, c.name, F.cats.includes(c.id))).join('')}</div></div>
+        <div class="filter-group"><h5>Famiglie di cornici</h5><div class="filter-chips">${families.map(f => chip('families', f, FAMILY_NAMES[f], F.families.includes(f))).join('')}</div></div>
+        <div class="filter-group"><h5>Cornici precise</h5><div class="filter-chips">${IKEA_FRAMES.map(f => chip('frames', f.id, `${f.model} ${f.colorName}`, F.frames.includes(f.id), f.swatch)).join('')}</div></div>
+        <div class="filter-group"><h5>Parete</h5><div class="filter-chips">${WALL_COLORS.map(w => chip('walls', w.color, w.name, F.walls.includes(w.color), w.color)).join('')}</div></div>
+        <div class="filter-group"><h5>Font</h5><div class="filter-chips">${FONTS.map(f => chip('fonts', f.v, f.n, F.fonts.includes(f.v))).join('')}</div></div>
+        <div class="filter-group"><h5>Margine</h5><div class="filter-chips">${chip('edge', 'transparent', 'Trasparente', F.edge.includes('transparent'))}${chip('edge', 'passepartout', 'Passe-partout', F.edge.includes('passepartout'))}</div></div>
+        <div class="filter-group"><h5>Sfumatura</h5><div class="filter-chips">${chip('fade', 'true', 'Con sfumatura', F.fade.includes(true))}${chip('fade', 'false', 'Senza', F.fade.includes(false))}</div></div>`;
+    }
+    $('discoverFilters').addEventListener('click', (e) => {
+      const b = e.target.closest('.fchip'); if (!b) return;
+      const F = discoverFilters();
+      const g = b.dataset.g;
+      const v = g === 'fade' ? b.dataset.v === 'true' : b.dataset.v;
+      const list = F[g].slice();
+      const i = list.indexOf(v);
+      if (i >= 0) list.splice(i, 1); else list.push(v);
+      savePrefsPatch({ discoverFilters: { ...F, [g]: list } });
+      renderDiscoverFilters();
+      resetQueue();
+    });
+    $('discoverClear').addEventListener('click', (e) => { e.preventDefault(); savePrefsPatch({ discoverFilters: {} }); renderDiscoverFilters(); resetQueue(); });
+
+    function renderDiscoverStats() {
+      const t = taste();
+      const seen = seenList().length;
+      $('discoverStats').innerHTML = `Visti <strong>${seen}</strong> · Ti piacciono <strong>${likes.length}</strong>`;
+      const top = (prefix, nameOf) => Object.entries(t).filter(([k]) => k.startsWith(prefix))
+        .map(([k, [l, d]]) => [k.slice(prefix.length), (l + 1) / (l + d + 2), l]).filter(x => x[2] > 0)
+        .sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => nameOf ? nameOf(x[0]) : x[0]);
+      const cats = top('cat:', id => (PRESET_CATS.find(c => c.id === id) || {}).name || id);
+      const fams = top('family:', f => FAMILY_NAMES[f] || f);
+      const fonts = top('font:');
+      $('tasteSummary').innerHTML = Object.keys(t).length
+        ? `Finora preferisci: ${[cats.length && `toni <strong>${cats.join(', ')}</strong>`, fams.length && `cornici <strong>${fams.join(', ').toLowerCase()}</strong>`, fonts.length && `font <strong>${fonts.join(', ')}</strong>`].filter(Boolean).join(' · ') || 'ancora troppo presto per dirlo'}.`
+        : 'Ancora nessuna scelta: le prime proposte sono tutte casuali.';
+    }
+    $('tasteReset').addEventListener('click', () => {
+      if (!confirm('Azzerare i gusti imparati? I design che ti piacciono restano.')) return;
+      savePrefsPatch({ taste: {}, seen: [] });
+      renderDiscoverStats(); resetQueue();
+    });
+
+    // ---- liked designs ----
+    const likeSaved = (l) => versions.some(v => v.cfg && v.cfg._fromLike === l.id);
+    async function saveLikeAsVersion(l) {
+      if (likeSaved(l)) return;
+      const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', name: l.name, createdAt: new Date().toISOString(), cfg: { ...l.cfg, _fromLike: l.id }, thumb: l.thumb };
+      await versionPut(v);
+      cloudUpsertVersion(v);
+      await loadVersions();
+    }
+    function renderLikes() {
+      $('likesCount').textContent = likes.length || '';
+      const list = $('likesList');
+      if (!likes.length) list.innerHTML = '<div class="empty-note">Nessun design ancora. Vai su <strong>Scopri</strong> e premi ♥ su quelli che ti piacciono.</div>';
+      else list.innerHTML = likes.map(v => `
+        <div class="version-item ${selectedLikes.has(v.id) ? 'selected' : ''}" data-id="${v.id}">
+          <input type="checkbox" ${selectedLikes.has(v.id) ? 'checked' : ''} aria-label="Seleziona per il confronto" />
+          <img src="${v.thumb}" alt="" data-act="open" />
+          <div class="version-meta">
+            <div class="version-name" data-act="open" title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</div>
+            <div class="version-sub">${fmtDate(v.createdAt)} · parete ${escapeHtml(wallName(v.cfg.frame.wall).toLowerCase())}</div>
+            <div class="version-actions">
+              <button data-act="open">Apri</button>
+              ${likeSaved(v) ? '<button disabled>Salvato ✓</button>' : '<button data-act="save">Salva come versione</button>'}
+              <button data-act="load">Carica</button>
+              <button data-act="del" class="del">Togli</button>
+            </div>
+          </div>
+        </div>`).join('');
+      const n = selectedLikes.size;
+      $('btnCompareLikes').disabled = n < 2;
+      $('btnCompareLikes').textContent = n >= 2 ? `Confronta ${n}` : 'Confronta';
+      $('likesInfo').textContent = n === 0 ? 'Seleziona da 2 a 8 design da confrontare' : n === 1 ? '1 selezionato: scegline almeno un altro' : `${n} selezionati${n === 8 ? ' (massimo)' : ''}`;
+      if ($('tab-discover').classList.contains('active')) renderDiscoverStats();
+    }
+    $('likesList').addEventListener('click', async (e) => {
+      const item = e.target.closest('.version-item'); if (!item) return;
+      const id = item.dataset.id;
+      if (e.target.matches('input[type="checkbox"]')) {
+        if (e.target.checked) {
+          if (selectedLikes.size >= 8) { e.target.checked = false; $('likesInfo').textContent = 'Puoi confrontare al massimo 8 design'; return; }
+          selectedLikes.add(id);
+        } else selectedLikes.delete(id);
+        renderLikes();
+        return;
+      }
+      const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
+      const v = likes.find(x => x.id === id);
+      if (!v || !act) return;
+      if (act === 'open') { detailFromCompare = false; openDetail(v); }
+      if (act === 'save') await saveLikeAsVersion(v);
+      if (act === 'load') loadVersionIntoEditor(v);
+      if (act === 'del') deleteVersion(v);
+    });
+    $('btnCompareLikes').addEventListener('click', () => openCompare('likes'));
+
+    // show the swipe view while the "Scopri" tab is open
+    function onTabChange(id) {
+      const on = id === 'tab-discover';
+      $('discoverView').hidden = !on;
+      if (on) {
+        closeOverlay('compareView'); closeOverlay('detailView');
+        renderDiscoverFilters(); renderDiscoverStats();
+        if (!dCurrent && !dQueue.length) fillQueue(); else if (!dCurrent) showNextCard();
+      }
+    }
+
+    // =====================================================================
     // CONTROLS
     // =====================================================================
     function openTab(id) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === id));
+      onTabChange(id);
     }
     document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
 
@@ -2866,8 +3332,8 @@
     let sb = null, cloudUser = null, cloudBusy = false, cloudLastSync = null, cloudError = '';
     const cloudConfigured = () => !!(CLOUD.url && CLOUD.key && window.supabase);
 
-    function rowToVersion(r) { return { id: r.id, name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
-    function versionToRow(v) { return { id: v.id, user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
+    function rowToVersion(r) { return { id: r.id, kind: r.kind || 'version', name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
+    function versionToRow(v) { return { id: v.id, kind: v.kind || 'version', user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
 
     async function pendingDeletes() { return (await settingGet('pendingDeletes')) || []; }
 
@@ -2946,7 +3412,7 @@
         }
         const missing = rows.filter(r => !r.deleted_at && !localIds.has(r.id)).map(r => r.id);
         for (let i = 0; i < missing.length; i += 20) {
-          const { data: full, error } = await sb.from('ioty_versions').select('id, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
+          const { data: full, error } = await sb.from('ioty_versions').select('id, kind, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
           if (error) throw error;
           for (const r of full) { await versionPut(rowToVersion(r)); changed = true; }
         }
