@@ -49,3 +49,31 @@ create policy "own state update" on public.ioty_state for update to authenticate
 revoke all on public.ioty_versions, public.ioty_state from anon;
 grant select, insert, update, delete on public.ioty_versions to authenticated;
 grant select, insert, update on public.ioty_state to authenticated;
+
+-- Only allow-listed emails can have an account (replaces the dashboard "disable signups" switch).
+-- Add an address with: insert into private.allowed_emails values ('someone@example.com');
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.allowed_emails (
+  email text primary key
+);
+
+create or replace function private.enforce_signup_allowlist()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (select 1 from private.allowed_emails a where lower(a.email) = lower(new.email)) then
+    raise exception 'Registrazione non consentita per questo indirizzo email.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ioty_signup_allowlist on auth.users;
+create trigger ioty_signup_allowlist
+  before insert on auth.users
+  for each row execute function private.enforce_signup_allowlist();

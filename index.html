@@ -2587,7 +2587,7 @@
     let sb = null, cloudUser = null, cloudBusy = false, cloudLastSync = null, cloudError = '';
     const cloudConfigured = () => !!(CLOUD.url && CLOUD.key && window.supabase);
 
-    function rowToVersion(r) { return { id: r.id, name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: true }; }
+    function rowToVersion(r) { return { id: r.id, name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
     function versionToRow(v) { return { id: v.id, user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
 
     async function pendingDeletes() { return (await settingGet('pendingDeletes')) || []; }
@@ -2596,7 +2596,7 @@
       if (!cloudUser) return;
       const { error } = await sb.from('ioty_versions').upsert(versionToRow(v));
       if (error) { cloudError = error.message; renderCloudBox(); return; }
-      await versionPut({ ...v, synced: true });
+      await versionPut({ ...v, synced: cloudUser.id });
     }
 
     async function cloudDeleteVersion(v) {
@@ -2649,9 +2649,9 @@
         for (const v of local) {
           const r = cloudById.get(v.id);
           if (!r) {
-            if (v.synced) await versionDel(v.id); // was removed from the cloud
-            else { const { error } = await sb.from('ioty_versions').upsert(versionToRow(v)); if (error) throw error; await versionPut({ ...v, synced: true }); }
-          } else if (!r.deleted_at && !v.synced) await versionPut({ ...v, synced: true });
+            if (v.synced === cloudUser.id) await versionDel(v.id); // was removed from this account's cloud
+            else { const { error } = await sb.from('ioty_versions').upsert(versionToRow(v)); if (error) throw error; await versionPut({ ...v, synced: cloudUser.id }); }
+          } else if (!r.deleted_at && v.synced !== cloudUser.id) await versionPut({ ...v, synced: cloudUser.id });
         }
         const missing = rows.filter(r => !r.deleted_at && !localIds.has(r.id)).map(r => r.id);
         for (let i = 0; i < missing.length; i += 20) {
@@ -2680,10 +2680,10 @@
         await loadVersions();
         cloudLastSync = new Date();
       } catch (err) {
-        console.error(err);
-        cloudError = err.message || String(err);
+        if (cloudUser) { console.error(err); cloudError = err.message || String(err); } // ignore if signed out meanwhile
       } finally {
         cloudBusy = false;
+        if (!cloudUser) cloudError = '';
         renderCloudBox();
       }
     }
@@ -2696,25 +2696,16 @@
       }
       if (!cloudUser) {
         box.innerHTML = `
-          <div class="hint" style="margin:0 0 8px">Accedi per avere le stesse versioni e impostazioni su ogni browser e computer.</div>
+          <div class="hint" style="margin:0 0 8px">Accedi per avere le stesse versioni e impostazioni su ogni browser e computer. L'accesso è riservato al proprietario.</div>
           <div class="field"><input type="text" id="cloudEmail" placeholder="Email" autocomplete="username" /></div>
           <div class="field"><input type="password" id="cloudPass" placeholder="Password (min. 6 caratteri)" autocomplete="current-password" class="pw" /></div>
-          <div class="row-2">
-            <button class="btn btn-primary btn-small" id="cloudLogin">Accedi</button>
-            <button class="btn btn-small" id="cloudSignup">Crea account</button>
-          </div>
+          <button class="btn btn-primary btn-small" id="cloudLogin">Accedi</button>
           <div class="export-status" id="cloudMsg">${escapeHtml(cloudError)}</div>`;
         const creds = () => ({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value });
         $('cloudLogin').addEventListener('click', async () => {
           $('cloudMsg').textContent = 'Accesso…';
           const { error } = await sb.auth.signInWithPassword(creds());
           if (error) $('cloudMsg').textContent = error.message === 'Invalid login credentials' ? 'Email o password errate.' : error.message;
-        });
-        $('cloudSignup').addEventListener('click', async () => {
-          $('cloudMsg').textContent = 'Creo l\'account…';
-          const { data, error } = await sb.auth.signUp({ ...creds(), options: { emailRedirectTo: location.origin + location.pathname } });
-          if (error) $('cloudMsg').textContent = error.message;
-          else if (!data.session) $('cloudMsg').textContent = 'Account creato: conferma dal link che ti è arrivato via email, poi torna qui e accedi.';
         });
         $('cloudPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cloudLogin').click(); });
         return;
@@ -2725,8 +2716,25 @@
         <div class="row-2">
           <button class="btn btn-small" id="cloudSyncNow" ${cloudBusy ? 'disabled' : ''}>Sincronizza ora</button>
           <button class="btn btn-small" id="cloudLogout">Esci</button>
-        </div>`;
+        </div>
+        <details class="pw-change" style="margin-top:10px">
+          <summary class="hint" style="cursor:pointer;margin:0">Cambia password</summary>
+          <div class="field" style="margin-top:8px"><input type="password" id="pwNew1" placeholder="Nuova password (min. 8 caratteri)" autocomplete="new-password" /></div>
+          <div class="field"><input type="password" id="pwNew2" placeholder="Ripeti la nuova password" autocomplete="new-password" /></div>
+          <button class="btn btn-small" id="pwSave">Salva nuova password</button>
+          <div class="export-status" id="pwMsg"></div>
+        </details>`;
       $('cloudSyncNow').addEventListener('click', cloudSync);
+      $('pwSave').addEventListener('click', async () => {
+        const a = $('pwNew1').value, b = $('pwNew2').value, msg = $('pwMsg');
+        if (a.length < 8) { msg.textContent = 'Usa almeno 8 caratteri.'; return; }
+        if (a !== b) { msg.textContent = 'Le due password non coincidono.'; return; }
+        msg.textContent = 'Salvataggio…';
+        const { error } = await sb.auth.updateUser({ password: a });
+        if (error) { msg.textContent = 'Errore: ' + error.message; return; }
+        $('pwNew1').value = ''; $('pwNew2').value = '';
+        msg.textContent = 'Password aggiornata. Da ora usa la nuova anche negli altri browser.';
+      });
       $('cloudLogout').addEventListener('click', async () => { await sb.auth.signOut(); });
     }
 
@@ -2736,6 +2744,7 @@
       sb.auth.onAuthStateChange((event, session) => {
         const was = cloudUser && cloudUser.id;
         cloudUser = session ? session.user : null;
+        if (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') return; // keep the panel (and its messages) as is
         if (!cloudUser) { cloudLastSync = null; renderCloudBox(); return; }
         renderCloudBox();
         if (cloudUser.id !== was) setTimeout(cloudSync, 0); // outside the auth callback
