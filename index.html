@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
     <style>
     :root {
       --ui-bg: #0f1115;
@@ -129,7 +130,7 @@
     }
     .field label .val { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 
-    input[type="text"], select {
+    input[type="text"], input[type="password"], select {
       width: 100%;
       background: var(--ui-card);
       border: 1px solid var(--ui-border);
@@ -139,7 +140,7 @@
       font-size: 13px;
       font-family: inherit;
     }
-    input[type="text"]:focus, select:focus {
+    input[type="text"]:focus, input[type="password"]:focus, select:focus {
       outline: none;
       border-color: var(--ui-accent);
     }
@@ -975,6 +976,11 @@
           <button class="btn btn-primary btn-small" id="btnCompare" disabled>Confronta</button>
         </div>
         <div class="versions-list" id="versionsList"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Sincronizzazione cloud</div>
+        <div id="cloudBox"></div>
       </div>
 
       <div class="section">
@@ -2003,9 +2009,23 @@
     const settingPut = (k, v) => idb('settings', 'readwrite', s => s.put(v, k));
 
     let autosaveTimer = null;
+    let userTouched = false;
+    ['input', 'change', 'click'].forEach(ev => document.querySelector('.sidebar').addEventListener(ev, (e) => { if (e.isTrusted) userTouched = true; }, true));
+    map.on('movestart', (e) => { if (e.originalEvent) userTouched = true; });
     function scheduleAutosave() {
       clearTimeout(autosaveTimer);
-      autosaveTimer = setTimeout(() => { try { localStorage.setItem('ioty-current', JSON.stringify(getConfig())); } catch (e) { } }, 400);
+      autosaveTimer = setTimeout(() => {
+        try {
+          const json = JSON.stringify(getConfig());
+          if (json === localStorage.getItem('ioty-current')) return; // nothing really changed (e.g. window resize)
+          localStorage.setItem('ioty-current', json);
+          // only a real user edit makes this browser "newer" than the cloud (not page load or restore)
+          if (userTouched) {
+            localStorage.setItem('ioty-current-ts', new Date().toISOString());
+            cloudPushCurrentSoon();
+          }
+        } catch (e) { }
+      }, 400);
     }
 
     // =====================================================================
@@ -2115,6 +2135,7 @@
           if (info.space !== 'CMYK') throw new Error(`il profilo è ${info.space}, serve un profilo CMYK.`);
           cmykProfile = { name: info.name, bytes };
           await settingPut('cmykProfile', cmykProfile);
+          cloudPushProfile();
           renderCmykBox();
         } catch (err) {
           st.textContent = 'Profilo non valido: ' + (err.message || err);
@@ -2194,6 +2215,7 @@
     async function deleteVersion(v) {
       if (!confirm(`Eliminare la versione "${v.name}"?`)) return;
       await versionDel(v.id);
+      await cloudDeleteVersion(v);
       selected.delete(v.id);
       if (!$('detailView').hidden && $('detailView').dataset.id === v.id) closeOverlay('detailView');
       await loadVersions();
@@ -2218,6 +2240,7 @@
         const name = typed || `Versione ${num} · ${cfg.text.subtitle.trim() || 'Poster'}`;
         const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, createdAt: new Date().toISOString(), cfg, thumb };
         await versionPut(v);
+        cloudUpsertVersion(v);
         $('versionName').value = '';
         st.textContent = `Salvata: "${name}" — ${fmtDate(v.createdAt)}`;
         await loadVersions();
@@ -2273,6 +2296,7 @@
         await loadVersions();
         const skipped = data.versions.length - added;
         st.textContent = `Importate ${added} versioni${skipped ? ` (${skipped} già presenti)` : ''}.${profileMsg}`;
+        if (cloudUser) cloudSync();
         if (data.current && data.current.v === 2 && confirm('Caricare nell\'editor anche la configurazione su cui stavi lavorando quando hai fatto il backup?')) {
           applyConfig(data.current);
         }
@@ -2550,6 +2574,176 @@
       refreshAll();
     }
 
+
+    // =====================================================================
+    // CLOUD SYNC (Supabase): versions, current configuration, CMYK profile
+    // =====================================================================
+    // Fill these two values with your Supabase project (Settings › API). The publishable key is
+    // meant to be public: Row Level Security (supabase/schema.sql) keeps every user's data private.
+    const CLOUD = {
+      url: '',
+      key: ''
+    };
+    let sb = null, cloudUser = null, cloudBusy = false, cloudLastSync = null, cloudError = '';
+    const cloudConfigured = () => !!(CLOUD.url && CLOUD.key && window.supabase);
+
+    function rowToVersion(r) { return { id: r.id, name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: true }; }
+    function versionToRow(v) { return { id: v.id, user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
+
+    async function pendingDeletes() { return (await settingGet('pendingDeletes')) || []; }
+
+    async function cloudUpsertVersion(v) {
+      if (!cloudUser) return;
+      const { error } = await sb.from('ioty_versions').upsert(versionToRow(v));
+      if (error) { cloudError = error.message; renderCloudBox(); return; }
+      await versionPut({ ...v, synced: true });
+    }
+
+    async function cloudDeleteVersion(v) {
+      if (cloudUser) {
+        const { error } = await sb.from('ioty_versions').update({ deleted_at: new Date().toISOString(), cfg: null, thumb: null, updated_at: new Date().toISOString() }).eq('id', v.id);
+        if (!error) return;
+        cloudError = error.message;
+      }
+      if (v.synced) { const p = await pendingDeletes(); p.push(v.id); await settingPut('pendingDeletes', p); }
+    }
+
+    let pushTimer = null;
+    function cloudPushCurrentSoon() {
+      if (!cloudUser) return;
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(cloudPushCurrent, 2500);
+    }
+    async function cloudPushCurrent() {
+      if (!cloudUser) return;
+      const current = JSON.parse(localStorage.getItem('ioty-current') || 'null');
+      if (!current) return;
+      const at = localStorage.getItem('ioty-current-ts') || new Date().toISOString();
+      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, current, current_at: at, updated_at: new Date().toISOString() });
+      if (error) { cloudError = error.message; renderCloudBox(); }
+    }
+    async function cloudPushProfile() {
+      if (!cloudUser || !cmykProfile) return;
+      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, cmyk_name: cmykProfile.name, cmyk_b64: bytesToB64(cmykProfile.bytes), updated_at: new Date().toISOString() });
+      if (error) { cloudError = error.message; renderCloudBox(); }
+    }
+
+    async function cloudSync() {
+      if (!cloudUser || cloudBusy) return;
+      cloudBusy = true; cloudError = ''; renderCloudBox();
+      try {
+        // 1. deletions made while offline / signed out
+        const pend = await pendingDeletes();
+        if (pend.length) {
+          const { error } = await sb.from('ioty_versions').update({ deleted_at: new Date().toISOString(), cfg: null, thumb: null }).in('id', pend);
+          if (error) throw error;
+          await settingPut('pendingDeletes', []);
+        }
+        // 2. versions: light listing first, full rows only for what is missing here
+        const { data: rows, error: e1 } = await sb.from('ioty_versions').select('id, deleted_at');
+        if (e1) throw e1;
+        const cloudById = new Map(rows.map(r => [r.id, r]));
+        const local = (await versionsAll()) || [];
+        const localIds = new Set(local.map(v => v.id));
+        for (const r of rows) if (r.deleted_at && localIds.has(r.id)) await versionDel(r.id);
+        for (const v of local) {
+          const r = cloudById.get(v.id);
+          if (!r) {
+            if (v.synced) await versionDel(v.id); // was removed from the cloud
+            else { const { error } = await sb.from('ioty_versions').upsert(versionToRow(v)); if (error) throw error; await versionPut({ ...v, synced: true }); }
+          } else if (!r.deleted_at && !v.synced) await versionPut({ ...v, synced: true });
+        }
+        const missing = rows.filter(r => !r.deleted_at && !localIds.has(r.id)).map(r => r.id);
+        for (let i = 0; i < missing.length; i += 20) {
+          const { data: full, error } = await sb.from('ioty_versions').select('id, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
+          if (error) throw error;
+          for (const r of full) await versionPut(rowToVersion(r));
+        }
+        // 3. current configuration + CMYK profile
+        const { data: st, error: e2 } = await sb.from('ioty_state').select('current, current_at, cmyk_name, cmyk_b64').maybeSingle();
+        if (e2) throw e2;
+        const localTs = localStorage.getItem('ioty-current-ts');
+        if (st && st.current && st.current.v === 2 && (!localTs || new Date(st.current_at) > new Date(localTs))) {
+          localStorage.setItem('ioty-current', JSON.stringify(st.current));
+          localStorage.setItem('ioty-current-ts', new Date(st.current_at).toISOString());
+          applyConfig(st.current);
+        } else if (localTs && (!st || !st.current_at || new Date(localTs) > new Date(st.current_at))) {
+          await cloudPushCurrent();
+        }
+        if (st && st.cmyk_b64 && !cmykProfile) {
+          cmykProfile = { name: st.cmyk_name, bytes: b64ToBytes(st.cmyk_b64) };
+          await settingPut('cmykProfile', cmykProfile);
+          renderCmykBox();
+        } else if (cmykProfile && !(st && st.cmyk_b64)) {
+          await cloudPushProfile();
+        }
+        await loadVersions();
+        cloudLastSync = new Date();
+      } catch (err) {
+        console.error(err);
+        cloudError = err.message || String(err);
+      } finally {
+        cloudBusy = false;
+        renderCloudBox();
+      }
+    }
+
+    function renderCloudBox() {
+      const box = $('cloudBox');
+      if (!cloudConfigured()) {
+        box.innerHTML = '<div class="hint" style="margin:0">Cloud non ancora collegato a un progetto Supabase.</div>';
+        return;
+      }
+      if (!cloudUser) {
+        box.innerHTML = `
+          <div class="hint" style="margin:0 0 8px">Accedi per avere le stesse versioni e impostazioni su ogni browser e computer.</div>
+          <div class="field"><input type="text" id="cloudEmail" placeholder="Email" autocomplete="username" /></div>
+          <div class="field"><input type="password" id="cloudPass" placeholder="Password (min. 6 caratteri)" autocomplete="current-password" class="pw" /></div>
+          <div class="row-2">
+            <button class="btn btn-primary btn-small" id="cloudLogin">Accedi</button>
+            <button class="btn btn-small" id="cloudSignup">Crea account</button>
+          </div>
+          <div class="export-status" id="cloudMsg">${escapeHtml(cloudError)}</div>`;
+        const creds = () => ({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value });
+        $('cloudLogin').addEventListener('click', async () => {
+          $('cloudMsg').textContent = 'Accesso…';
+          const { error } = await sb.auth.signInWithPassword(creds());
+          if (error) $('cloudMsg').textContent = error.message === 'Invalid login credentials' ? 'Email o password errate.' : error.message;
+        });
+        $('cloudSignup').addEventListener('click', async () => {
+          $('cloudMsg').textContent = 'Creo l\'account…';
+          const { data, error } = await sb.auth.signUp({ ...creds(), options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) $('cloudMsg').textContent = error.message;
+          else if (!data.session) $('cloudMsg').textContent = 'Account creato: conferma dal link che ti è arrivato via email, poi torna qui e accedi.';
+        });
+        $('cloudPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cloudLogin').click(); });
+        return;
+      }
+      box.innerHTML = `
+        <div class="info-box" style="margin-bottom:8px">Connesso come <strong>${escapeHtml(cloudUser.email || '')}</strong><br />
+          ${cloudBusy ? 'Sincronizzazione in corso…' : cloudError ? `<span style="color:#f7d388">Errore: ${escapeHtml(cloudError)}</span>` : cloudLastSync ? `Sincronizzato alle ${cloudLastSync.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}. Le modifiche vengono salvate da sole.` : ''}</div>
+        <div class="row-2">
+          <button class="btn btn-small" id="cloudSyncNow" ${cloudBusy ? 'disabled' : ''}>Sincronizza ora</button>
+          <button class="btn btn-small" id="cloudLogout">Esci</button>
+        </div>`;
+      $('cloudSyncNow').addEventListener('click', cloudSync);
+      $('cloudLogout').addEventListener('click', async () => { await sb.auth.signOut(); });
+    }
+
+    function initCloud() {
+      if (!cloudConfigured()) { renderCloudBox(); return; }
+      sb = window.supabase.createClient(CLOUD.url, CLOUD.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      sb.auth.onAuthStateChange((event, session) => {
+        const was = cloudUser && cloudUser.id;
+        cloudUser = session ? session.user : null;
+        if (!cloudUser) { cloudLastSync = null; renderCloudBox(); return; }
+        renderCloudBox();
+        if (cloudUser.id !== was) setTimeout(cloudSync, 0); // outside the auth callback
+      });
+      // pick up changes made in another browser when you come back to this tab
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && cloudUser) cloudSync(); });
+    }
+
     // =====================================================================
     // START
     // =====================================================================
@@ -2563,7 +2757,7 @@
     fitPosterToStage();
     document.fonts.ready.then(() => drawPreviewOverlay());
     loadVersions().catch(err => console.error(err));
-    settingGet('cmykProfile').then(p => { cmykProfile = p || null; renderCmykBox(); }).catch(() => renderCmykBox());
+    settingGet('cmykProfile').then(p => { cmykProfile = p || null; renderCmykBox(); }).catch(() => renderCmykBox()).finally(initCloud);
   </script>
 </body>
 </html>
