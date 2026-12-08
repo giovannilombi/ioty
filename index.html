@@ -2581,8 +2581,8 @@
     // Fill these two values with your Supabase project (Settings › API). The publishable key is
     // meant to be public: Row Level Security (supabase/schema.sql) keeps every user's data private.
     const CLOUD = {
-      url: '',
-      key: ''
+      url: 'https://ilantvoaiecbuqbzwhzy.supabase.co',
+      key: 'sb_publishable_Hc724kfACaELUXdllzmYWQ_XLJBDTDO'
     };
     let sb = null, cloudUser = null, cloudBusy = false, cloudLastSync = null, cloudError = '';
     const cloudConfigured = () => !!(CLOUD.url && CLOUD.key && window.supabase);
@@ -2667,8 +2667,8 @@
           localStorage.setItem('ioty-current', JSON.stringify(st.current));
           localStorage.setItem('ioty-current-ts', new Date(st.current_at).toISOString());
           applyConfig(st.current);
-        } else if (localTs && (!st || !st.current_at || new Date(localTs) > new Date(st.current_at))) {
-          await cloudPushCurrent();
+        } else if (!st || !st.current || (localTs && new Date(localTs) > new Date(st.current_at))) {
+          await cloudPushCurrent(); // first upload, or this browser has the newer edits
         }
         if (st && st.cmyk_b64 && !cmykProfile) {
           cmykProfile = { name: st.cmyk_name, bytes: b64ToBytes(st.cmyk_b64) };
