@@ -6,11 +6,10 @@
   <title>IOTY — Custom Map Poster Studio (40×50 cm)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <style>
+    <style>
     :root {
       --ui-bg: #0f1115;
       --ui-panel: #161920;
@@ -410,10 +409,12 @@
     /* Frame wrapper */
     .frame-shell {
       position: relative;
+      flex: none;
+      transform-origin: center center;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.22s ease;
+      transition: padding 0.22s ease;
     }
 
     .frame-shell.framed {
@@ -427,6 +428,7 @@
       position: relative;
       width: 480px;
       height: 600px;
+      flex: none;
       overflow: hidden;
       background: #EFECE6;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
@@ -570,6 +572,123 @@
       min-height: 18px;
       text-align: center;
     }
+
+    /* ---- v2 additions ---- */
+    .tabs { grid-template-columns: repeat(6, 1fr); }
+    .tab-btn { font-size: 11px; padding: 11px 2px; }
+    .tab-count { display: inline-block; min-width: 15px; padding: 0 4px; border-radius: 8px; background: var(--ui-card); color: var(--ui-muted); font-size: 10px; line-height: 15px; }
+    .tab-count:empty { display: none; }
+    .title-note { float: right; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ui-text); }
+    .hint { font-size: 11px; line-height: 1.45; color: var(--ui-muted); margin-top: 6px; }
+    .sub-panel { border-left: 2px solid var(--ui-border); padding-left: 10px; margin: -2px 0 12px 2px; }
+    .sub-panel.disabled { opacity: 0.4; pointer-events: none; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-danger { color: #ff9b8f; border-color: rgba(224, 90, 71, 0.5); }
+    .btn-danger:hover { background: rgba(224, 90, 71, 0.15); }
+
+    /* Presets: category chips + scrollable grid */
+    .preset-cats { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .preset-cat {
+      background: var(--ui-card); border: 1px solid var(--ui-border); color: var(--ui-muted);
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer;
+    }
+    .preset-cat.active { color: #fff; border-color: var(--ui-accent); background: rgba(224, 90, 71, 0.14); }
+    .preset-grid {
+      grid-template-columns: repeat(3, 1fr);
+      max-height: 232px; overflow-y: auto; padding-right: 2px;
+    }
+    .preset-btn { font-size: 10.5px; padding: 6px 5px 5px; text-align: center; line-height: 1.2; }
+    .preset-btn.active { border-color: var(--ui-accent); background: rgba(224, 90, 71, 0.12); }
+    .preset-swatch { height: 22px; border: 1px solid rgba(255,255,255,0.08); position: relative; }
+    .preset-swatch i { position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; margin-top: -1px; }
+
+    /* Wall colours with labels */
+    .wall-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .wall-btn {
+      width: auto; height: auto; border-radius: 6px; border: 1px solid var(--ui-border);
+      background: var(--ui-card) !important; color: var(--ui-text); font-size: 10.5px;
+      padding: 5px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .wall-btn span { width: 100%; height: 18px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.12); }
+    .wall-btn.active { border-color: var(--ui-accent); }
+
+    /* Poster overlay canvases */
+    .poster-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #posterViewport .maplibregl-marker { z-index: 4; }
+
+    /* Versions */
+    .compare-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ui-muted); margin-bottom: 10px; }
+    .compare-bar .btn { width: auto; }
+    .versions-list { display: flex; flex-direction: column; gap: 8px; }
+    .version-item {
+      display: grid; grid-template-columns: 18px 46px 1fr; gap: 9px; align-items: center;
+      background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 8px; padding: 7px 8px;
+    }
+    .version-item.selected { border-color: var(--ui-accent); }
+    .version-item input { width: 16px; height: 16px; accent-color: var(--ui-accent); cursor: pointer; }
+    .version-item img { width: 46px; height: 56px; object-fit: contain; border-radius: 3px; background: #0c0e12; cursor: pointer; }
+    .version-meta { min-width: 0; }
+    .version-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .version-sub { font-size: 11px; color: var(--ui-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .version-actions { display: flex; gap: 6px; margin-top: 6px; }
+    .version-actions button {
+      background: transparent; border: 1px solid var(--ui-border); color: var(--ui-text); border-radius: 5px;
+      font-size: 11px; padding: 3px 8px; cursor: pointer;
+    }
+    .version-actions button:hover { border-color: var(--ui-accent); }
+    .version-actions button.del { color: #ff9b8f; }
+    .empty-note { font-size: 12px; color: var(--ui-muted); padding: 14px; text-align: center; border: 1px dashed var(--ui-border); border-radius: 8px; }
+
+    /* Stage overlays (compare, detail) */
+    .stage-overlay {
+      position: absolute; inset: 0; z-index: 30; background: #e9e7e2; color: #22252b;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .stage-overlay[hidden] { display: none; }
+    .overlay-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 14px 20px; background: #f7f6f3; border-bottom: 1px solid #d9d6cf; flex: none;
+    }
+    .overlay-head strong { font-size: 15px; }
+    .overlay-sub { font-size: 12px; color: #6c6f76; margin-top: 2px; }
+    .overlay-actions { display: flex; gap: 8px; }
+    .stage-overlay .btn { background: #fff; color: #22252b; border-color: #d0ccc4; width: auto; }
+    .stage-overlay .btn:hover { background: #f1efea; }
+    .stage-overlay .btn-primary { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+    .stage-overlay .btn-danger { color: #b33a2c; border-color: #e3b1aa; }
+    .compare-grid { flex: 1; display: grid; gap: 14px; padding: 16px; min-height: 0; }
+    .compare-tile {
+      position: relative; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column;
+      min-height: 0; cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,0.05);
+    }
+    .compare-tile .img-wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+    .compare-tile img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+    .compare-cap { background: rgba(255,255,255,0.88); padding: 7px 10px; font-size: 12px; line-height: 1.35; flex: none; }
+    .compare-cap b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .compare-cap span { color: #6c6f76; font-size: 11px; }
+    .compare-tile:hover { outline: 2px solid var(--ui-accent); }
+    .detail-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); }
+    .detail-preview { display: flex; align-items: center; justify-content: center; padding: 18px; min-height: 0; }
+    .detail-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .detail-info { overflow-y: auto; padding: 16px 20px 24px; background: #f7f6f3; border-left: 1px solid #d9d6cf; }
+    .detail-card { background: #fff; border: 1px solid #e0ddd6; border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; font-size: 12.5px; line-height: 1.5; }
+    .detail-card .section-title { color: #7b7e85; }
+    .detail-card a { color: #c44a39; font-weight: 600; text-decoration: none; }
+    .settings-group { margin-bottom: 9px; }
+    .settings-group h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: #7b7e85; margin-bottom: 3px; }
+    .settings-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; border-bottom: 1px dotted #e6e3dc; }
+    .settings-row span:first-child { color: #5b5e65; }
+    .settings-row span:last-child { text-align: right; font-weight: 500; display: inline-flex; gap: 5px; align-items: center; }
+    .chip-color { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); display: inline-block; }
+    .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Export panel */
+    .export-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .export-opts label { font-size: 11.5px; display: block; margin-bottom: 4px; }
+    .export-buttons { display: flex; flex-direction: column; gap: 8px; }
+    .export-dims { font-size: 11.5px; line-height: 1.45; margin-bottom: 10px; }
+    .stage-overlay select { background: #fff; color: #22252b; border-color: #d0ccc4; }
+    .stage-overlay .export-status, .stage-overlay .hint { color: #6c6f76; }
   </style>
 </head>
 <body>
@@ -584,10 +703,11 @@
       <button class="tab-btn" data-tab="tab-text">Testi</button>
       <button class="tab-btn" data-tab="tab-layout">Layout</button>
       <button class="tab-btn" data-tab="tab-frame">Cornici</button>
+      <button class="tab-btn" data-tab="tab-versions">Versioni <span class="tab-count" id="versionsCount"></span></button>
       <button class="tab-btn" data-tab="tab-export">Esporta</button>
     </nav>
 
-    <!-- TAB 1: MAPPA -->
+    <!-- TAB: MAPPA -->
     <section id="tab-map" class="tab-content active">
       <div class="section">
         <div class="section-title">Cerca luogo (OpenStreetMap)</div>
@@ -601,24 +721,25 @@
       </div>
 
       <div class="section">
-        <div class="section-title">Preset Stile</div>
+        <div class="section-title">Preset stile <span class="title-note" id="presetCurrent"></span></div>
+        <div class="preset-cats" id="presetCats"></div>
         <div class="preset-grid" id="presetGrid"></div>
       </div>
 
       <div class="section">
-        <div class="section-title">Palette Colori Mappa</div>
+        <div class="section-title">Palette colori mappa</div>
         <div class="color-grid">
           <div class="color-item"><span>Terra</span><input type="color" id="colBg" value="#EFECE6" /></div>
           <div class="color-item"><span>Mare / Acqua</span><input type="color" id="colWater" value="#6B90AC" /></div>
           <div class="color-item"><span>Edifici</span><input type="color" id="colBuilding" value="#DFDAD0" /></div>
           <div class="color-item"><span>Parchi / Verde</span><input type="color" id="colPark" value="#E3E6DC" /></div>
-          <div class="color-item"><span>Strade Princ.</span><input type="color" id="colRoadMajor" value="#3B3A37" /></div>
-          <div class="color-item"><span>Strade Sec.</span><input type="color" id="colRoadMinor" value="#7A7770" /></div>
+          <div class="color-item"><span>Strade princ.</span><input type="color" id="colRoadMajor" value="#3B3A37" /></div>
+          <div class="color-item"><span>Strade sec.</span><input type="color" id="colRoadMinor" value="#7A7770" /></div>
         </div>
       </div>
 
       <div class="section">
-        <div class="section-title">Dettagli Cartografici</div>
+        <div class="section-title">Dettagli cartografici</div>
         <div class="field">
           <label>Spessore strade <span class="val" id="valRoadWidth">1.0×</span></label>
           <input type="range" id="roadWidth" min="0.4" max="2.2" step="0.1" value="1.0" />
@@ -634,20 +755,43 @@
       </div>
     </section>
 
-    <!-- TAB 2: TESTI & CUORE -->
+    <!-- TAB: TESTI -->
     <section id="tab-text" class="tab-content">
       <div class="section">
-        <div class="section-title">Testi del Poster</div>
+        <div class="section-title">Testi del poster</div>
         <div class="field">
           <label>Titolo principale</label>
           <input type="text" id="inputTitle" value="TUTTO È INIZIATO DA QUI" />
+        </div>
+        <div class="toggle-row">
+          <span>Seconda riga (es. nomi)</span>
+          <input type="checkbox" id="toggleLine2" />
+        </div>
+        <div class="sub-panel" id="line2Panel">
+          <div class="field">
+            <input type="text" id="inputLine2" value="Ida &amp; Filippo" placeholder="Ida &amp; Filippo" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Dimensione <span class="val" id="valLine2Size">72%</span></label>
+              <input type="range" id="line2Size" min="50" max="95" step="1" value="72" />
+            </div>
+            <div class="field">
+              <label>Stile</label>
+              <select id="line2Style">
+                <option value="italic" selected>Corsivo</option>
+                <option value="normal">Normale</option>
+                <option value="caps">Maiuscoletto spaziato</option>
+              </select>
+            </div>
+          </div>
         </div>
         <div class="field">
           <label>Coordinate</label>
           <input type="text" id="inputCoords" value="40° 01' 26&quot; N  15° 17' 40&quot; E" />
         </div>
         <div class="field">
-          <label>Luogo / Sottotitolo</label>
+          <label>Luogo / sottotitolo</label>
           <input type="text" id="inputSubtitle" value="Scoglio del Coniglio, Palinuro" />
         </div>
         <button class="btn btn-small" id="btnSyncCoords">Sincronizza coordinate dal segnaposto</button>
@@ -658,14 +802,14 @@
         <div class="field">
           <label>Font</label>
           <select id="fontFamily">
-            <option value="'Montserrat', sans-serif" selected>Montserrat (Minimal Moderno)</option>
+            <option value="'Montserrat', sans-serif" selected>Montserrat (Minimal moderno)</option>
             <option value="'Playfair Display', serif">Playfair Display (Editoriale)</option>
             <option value="'Cormorant Garamond', serif">Cormorant Garamond (Classico)</option>
             <option value="'Inter', sans-serif">Inter (Pulito)</option>
           </select>
         </div>
         <div class="field">
-          <label>Dimensione titolo <span class="val" id="valTitleSize">20 px</span></label>
+          <label>Dimensione titolo <span class="val" id="valTitleSize">20</span></label>
           <input type="range" id="titleSize" min="13" max="30" step="1" value="20" />
         </div>
         <div class="field">
@@ -684,44 +828,43 @@
           <span>Sposta segnaposto con click sulla mappa</span>
           <input type="checkbox" id="toggleClickPin" />
         </div>
+        <div class="field">
+          <label>Forma</label>
+          <select id="pinShape">
+            <option value="heart" selected>Cuore</option>
+            <option value="pin">Pin classico</option>
+            <option value="dot">Cerchio</option>
+            <option value="star">Stella</option>
+            <option value="none">Nessuno</option>
+          </select>
+        </div>
         <div class="row-2">
-          <div class="field">
-            <label>Forma</label>
-            <select id="pinShape">
-              <option value="heart" selected>Cuore</option>
-              <option value="pin">Pin classico</option>
-              <option value="dot">Cerchio</option>
-              <option value="star">Stella</option>
-              <option value="none">Nessuno</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Colore</label>
-            <div class="color-item" style="height:35px;">
-              <span>Segno</span>
-              <input type="color" id="colPin" value="#B91C2E" />
-            </div>
-          </div>
+          <div class="color-item"><span>Riempimento</span><input type="color" id="colPin" value="#B91C2E" /></div>
+          <div class="color-item"><span>Bordo</span><input type="color" id="colPinStroke" value="#FFFFFF" /></div>
+        </div>
+        <div class="field" style="margin-top:11px;">
+          <label>Spessore bordo <span class="val" id="valPinStroke">0 (nessuno)</span></label>
+          <input type="range" id="pinStrokeW" min="0" max="5" step="0.5" value="0" />
         </div>
         <div class="field">
-          <label>Dimensione segnaposto <span class="val" id="valPinSize">26 px</span></label>
+          <label>Dimensione segnaposto <span class="val" id="valPinSize">26</span></label>
           <input type="range" id="pinSize" min="14" max="54" step="1" value="26" />
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: LAYOUT -->
+    <!-- TAB: LAYOUT -->
     <section id="tab-layout" class="tab-content">
       <div class="section">
-        <div class="section-title">Formato Stampa</div>
+        <div class="section-title">Formato stampa</div>
         <div class="info-box">
-          <strong>40 × 50 cm verticale</strong> (400 × 500 mm)<br />
-          Proporzione esatta <strong>4:5</strong>. La battuta della cornice copre il bordo esterno della stampa: <span id="lipInfo"></span>
+          <strong>40 × 50 cm verticale</strong> (400 × 500 mm), proporzione 4:5.
+          La battuta della cornice copre il bordo esterno della stampa: <span id="lipInfo"></span>
         </div>
       </div>
 
       <div class="section">
-        <div class="section-title">Sfondo Poster</div>
+        <div class="section-title">Sfondo poster</div>
         <div class="bg-presets" id="bgPresets"></div>
         <div class="hex-row">
           <input type="color" id="colPaper" value="#F5F0E1" title="Scegli colore" />
@@ -730,7 +873,7 @@
       </div>
 
       <div class="section">
-        <div class="section-title">Margine Esterno al Filetto</div>
+        <div class="section-title">Margine esterno al filetto</div>
         <div class="mode-options">
           <label class="mode-option">
             <input type="radio" name="edgeMode" value="passepartout" />
@@ -744,16 +887,14 @@
       </div>
 
       <div class="section">
-        <div class="section-title">Bordo Interno & Margine di Sicurezza</div>
+        <div class="section-title">Filetto e margine di sicurezza</div>
         <div class="field">
           <label>Distanza filetto dal bordo <span class="val" id="valMarginCm">1.8 cm</span></label>
           <input type="range" id="marginCm" min="0.8" max="4.0" step="0.1" value="1.8" />
         </div>
-        <div class="info-box" id="marginCalcBox">
-&nbsp;
-        </div>
+        <div class="info-box" id="marginCalcBox">&nbsp;</div>
         <div class="field">
-          <label>Spessore filetto <span class="val" id="valBorderPx">1.5 px</span></label>
+          <label>Spessore filetto <span class="val" id="valBorderPx">1.5</span></label>
           <input type="range" id="borderWidth" min="0" max="4" step="0.5" value="1.5" />
         </div>
         <div class="toggle-row">
@@ -763,78 +904,100 @@
       </div>
 
       <div class="section">
-        <div class="section-title">Sfumatura Inferiore</div>
-        <div class="field">
-          <label>Altezza sfumatura <span class="val" id="valFadeHeight">34%</span></label>
-          <input type="range" id="fadeHeight" min="15" max="55" step="1" value="34" />
+        <div class="section-title">Sfumatura inferiore</div>
+        <div class="toggle-row">
+          <span>Sfumatura attiva</span>
+          <input type="checkbox" id="fadeOn" checked />
         </div>
-        <div class="field">
-          <label>Zona piena per testi <span class="val" id="valFadeSolid">58%</span></label>
-          <input type="range" id="fadeSolid" min="30" max="80" step="1" value="58" />
+        <div class="sub-panel" id="fadePanel">
+          <div class="field">
+            <label>Altezza totale <span class="val" id="valFadeHeight">36%</span></label>
+            <input type="range" id="fadeHeight" min="10" max="70" step="1" value="36" />
+          </div>
+          <div class="field">
+            <label>Zona piena (sotto i testi) <span class="val" id="valFadeSolid">45%</span></label>
+            <input type="range" id="fadeSolid" min="0" max="90" step="1" value="45" />
+          </div>
+          <div class="field">
+            <label>Morbidezza del passaggio <span class="val" id="valFadeSoft">80%</span></label>
+            <input type="range" id="fadeSoft" min="0" max="100" step="1" value="80" />
+          </div>
+          <div class="field">
+            <label>Intensità <span class="val" id="valFadeStrength">100%</span></label>
+            <input type="range" id="fadeStrength" min="40" max="100" step="1" value="100" />
+          </div>
+          <div class="hint">La zona piena si allarga da sola se i testi la superano. In stampa il passaggio viene calcolato pixel per pixel con dithering, quindi senza scalini.</div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 4: CORNICI IKEA -->
+    <!-- TAB: CORNICI -->
     <section id="tab-frame" class="tab-content">
       <div class="section">
-        <div class="section-title">Anteprima Cornice</div>
+        <div class="section-title">Anteprima cornice</div>
         <div class="toggle-row">
           <span>Mostra cornice IKEA 40×50 cm</span>
           <input type="checkbox" id="toggleFrame" checked />
         </div>
         <div class="field">
-          <label>Colore parete di sfondo</label>
+          <label>Colore parete</label>
           <div class="wall-swatches" id="wallSwatches"></div>
         </div>
       </div>
 
       <div class="section">
-        <div class="section-title">Modelli e Colori Disponibili</div>
+        <div class="section-title">Modelli e colori disponibili</div>
         <div id="frameSelectorContainer"></div>
       </div>
 
       <div class="section">
-        <div class="section-title">Scheda Cornice Selezionata</div>
+        <div class="section-title">Scheda cornice selezionata</div>
         <div class="frame-spec" id="frameSpecBox"></div>
       </div>
     </section>
 
-    <!-- TAB 5: ESPORTA -->
+    <!-- TAB: VERSIONI -->
+    <section id="tab-versions" class="tab-content">
+      <div class="section">
+        <div class="section-title">Salva la configurazione attuale</div>
+        <div class="search-row">
+          <input type="text" id="versionName" placeholder="Nome (vuoto = automatico)" />
+          <button class="btn btn-primary btn-small" id="btnSaveVersion">Salva</button>
+        </div>
+        <div class="hint">Salva tutto: mappa, stile, testi, segnaposto, layout, sfumatura, cornice e parete. Data e ora vengono aggiunte da sole.</div>
+        <div class="export-status" id="saveStatus"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Versioni salvate</div>
+        <div class="compare-bar">
+          <span id="compareInfo">Seleziona da 2 a 8 versioni da confrontare</span>
+          <button class="btn btn-primary btn-small" id="btnCompare" disabled>Confronta</button>
+        </div>
+        <div class="versions-list" id="versionsList"></div>
+      </div>
+    </section>
+
+    <!-- TAB: ESPORTA -->
     <section id="tab-export" class="tab-content">
       <div class="section">
-        <div class="section-title">Esportazione Stampa (Prinko / PhotoSì)</div>
-        <div class="info-box">
-          L'esportazione salva <strong>solo il poster 40×50 cm</strong> (senza cornice IKEA e senza guide di sicurezza), con testi, filetto e segnaposto disegnati in alta definizione.<br /><br />
-          • <strong>PNG 300 DPI:</strong> 4724 × 5906 px<br />
-          • <strong>PDF Stampa:</strong> 400 × 500 mm
-        </div>
-        <div style="display:flex; flex-direction:column; gap:10px;">
-          <button class="btn btn-primary" id="btnExportPNG">Scarica PNG 40×50 cm (300 DPI)</button>
-          <button class="btn" id="btnExportPDF">Scarica PDF 40×50 cm (400×500 mm)</button>
-        </div>
-        <div class="export-status" id="exportStatus"></div>
+        <div class="section-title">File di stampa della configurazione attuale</div>
+        <div id="exportPanelMain"></div>
+      </div>
+      <div class="section">
+        <div class="section-title">Profilo colore CMYK</div>
+        <div id="cmykProfileBox"></div>
       </div>
     </section>
   </aside>
 
   <main class="stage" id="stage">
-    <div class="stage-badge" id="stageBadge">40 × 50 cm • Anteprima reale</div>
+    <div class="stage-badge" id="stageBadge">40 × 50 cm</div>
     <div class="frame-shell framed" id="frameShell">
       <div class="poster-viewport" id="posterViewport">
         <div id="map"></div>
-        <div class="poster-fade" id="posterFade"></div>
-        <div class="poster-inner-border" id="posterInnerBorder"></div>
-        <div class="poster-text" id="posterText">
-          <div class="poster-title" id="previewTitle">TUTTO È INIZIATO DA QUI</div>
-          <div class="poster-coords-row">
-            <span class="poster-coords-line" id="lineL"></span>
-            <span class="poster-coords" id="previewCoords">40° 01' 26" N  15° 17' 40" E</span>
-            <span class="poster-coords-line" id="lineR"></span>
-          </div>
-          <div class="poster-subtitle" id="previewSubtitle">Scoglio del Coniglio, Palinuro</div>
-        </div>
-        <div class="passepartout-mask" id="passepartoutMask"></div>
+        <canvas class="poster-layer" id="layerFade" style="z-index:3"></canvas>
+        <canvas class="poster-layer" id="layerTop" style="z-index:5"></canvas>
         <div class="safety-guide" id="safetyGuide"></div>
       </div>
       <div class="frame-face" id="frameFace">
@@ -845,46 +1008,136 @@
         <div class="frame-opening-shadow" id="frameOpeningShadow"></div>
       </div>
     </div>
+
+    <!-- Compare view -->
+    <div class="stage-overlay" id="compareView" hidden>
+      <div class="overlay-head">
+        <strong id="compareTitle">Confronto</strong>
+        <button class="btn btn-small overlay-close" data-close="compareView">Chiudi ✕</button>
+      </div>
+      <div class="compare-grid" id="compareGrid"></div>
+    </div>
+
+    <!-- Version detail view -->
+    <div class="stage-overlay" id="detailView" hidden>
+      <div class="overlay-head">
+        <div>
+          <strong id="detailName"></strong>
+          <div class="overlay-sub" id="detailDate"></div>
+        </div>
+        <div class="overlay-actions">
+          <button class="btn btn-small" id="detailBack" hidden>← Torna al confronto</button>
+          <button class="btn btn-small overlay-close" data-close="detailView">Chiudi ✕</button>
+        </div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-preview" id="detailPreview"></div>
+        <div class="detail-info">
+          <div class="detail-card">
+            <div class="section-title">Cornice da comprare</div>
+            <div id="detailFrame"></div>
+          </div>
+          <div class="detail-card">
+            <div class="section-title">File di stampa</div>
+            <div id="exportPanelDetail"></div>
+          </div>
+          <div class="detail-card">
+            <div class="section-title">Configurazione</div>
+            <div id="detailSettings"></div>
+          </div>
+          <div class="detail-actions">
+            <button class="btn" id="detailLoad">Carica nell'editor</button>
+            <button class="btn btn-danger" id="detailDelete">Elimina versione</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script>
-    // Default location: Scoglio del Coniglio, Palinuro
-    const DEFAULT_CENTER = [15.29433, 40.02382];
-    const DEFAULT_ZOOM = 14.2;
+    'use strict';
 
-    const PRESETS = [
-      {
-        name: 'Crema',
-        bg: '#EFECE6', water: '#6B90AC', building: '#DFDAD0', park: '#E3E6DC',
-        roadMajor: '#3B3A37', roadMinor: '#7A7770', text: '#2B2A28', pin: '#B91C2E'
-      },
-      {
-        name: 'Notte',
-        bg: '#161D29', water: '#0C121B', building: '#202A3A', park: '#1A2431',
-        roadMajor: '#D8DEE9', roadMinor: '#5E6C84', text: '#F0F4F8', pin: '#E05A47'
-      },
-      {
-        name: 'Minimal',
-        bg: '#F7F7F5', water: '#CBD5E1', building: '#E7E7E4', park: '#ECEEEB',
-        roadMajor: '#222222', roadMinor: '#999999', text: '#1C1C1C', pin: '#C81E1E'
-      },
-      {
-        name: 'Sabbia',
-        bg: '#F2E7D8', water: '#7898A8', building: '#E4D5C2', park: '#E5DFCE',
-        roadMajor: '#4A3B32', roadMinor: '#8C7A6B', text: '#3A2E27', pin: '#B83B2A'
-      },
-      {
-        name: 'Salvia',
-        bg: '#E8ECE6', water: '#6B8A8E', building: '#D8DFD5', park: '#DCE4D8',
-        roadMajor: '#2F3B34', roadMinor: '#6F7E75', text: '#243029', pin: '#C43E3E'
-      }
+    // =====================================================================
+    // CONSTANTS
+    // =====================================================================
+    // Every size in the poster is defined in "reference px" on a 480 × 600 poster (12 px = 1 cm).
+    // Preview and print files scale the same numbers, so what you see is what gets printed.
+    const REF_W = 480, REF_H = 600, REF_PX_PER_CM = 12;
+    const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+    const DEFAULT_CENTER = [15.29433, 40.02382]; // Scoglio del Coniglio, Palinuro
+    const DEFAULT_ZOOM_REF = 13.9;
+
+    // Map presets. Categories keep the sidebar tidy. Themes marked (mtp) are adapted from the
+    // open-source maptoposter project (MIT), the others follow popular map-poster palettes.
+    const PRESET_CATS = [
+      { id: 'all', name: 'Tutti' },
+      { id: 'light', name: 'Chiari' },
+      { id: 'warm', name: 'Caldi' },
+      { id: 'cool', name: 'Freschi' },
+      { id: 'green', name: 'Verdi' },
+      { id: 'dark', name: 'Scuri' },
+      { id: 'pop', name: 'Colorati' }
     ];
+    // [name, cat, land, water, building, park, roadMajor, roadMinor, text, pin]
+    const PRESET_ROWS = [
+      ['Minimal', 'light', '#F7F7F5', '#CBD5E1', '#E7E7E4', '#ECEEEB', '#222222', '#999999', '#1C1C1C', '#C81E1E'],
+      ['Bianco e nero', 'light', '#FFFFFF', '#D5D5D5', '#EFEFEF', '#F2F2F2', '#111111', '#555555', '#111111', '#C81E1E'],
+      ['Contrasto', 'light', '#FFFFFF', '#B0B0B0', '#E6E6E6', '#ECECEC', '#0F0F0F', '#404040', '#000000', '#D7263D'],
+      ['Inchiostro', 'light', '#FAF8F5', '#E8E4E0', '#EFEBE6', '#F0EDE8', '#4A4A4A', '#909090', '#2C2C2C', '#8B2500'],
+      ['Crema', 'light', '#EFECE6', '#6B90AC', '#DFDAD0', '#E3E6DC', '#3B3A37', '#7A7770', '#2B2A28', '#B91C2E'],
+      ['Scandinavo', 'light', '#F2F1EE', '#C9D3D6', '#E5E3DE', '#E3E6E0', '#3E4244', '#9A9D9C', '#2F3335', '#B5523B'],
+      ['Grafite', 'light', '#F4F1EA', '#D6D2C8', '#E6E1D7', '#E7E3D9', '#3A3835', '#8D8880', '#2E2C29', '#A33B2B'],
+      ['Sabbia', 'warm', '#F2E7D8', '#7898A8', '#E4D5C2', '#E5DFCE', '#4A3B32', '#8C7A6B', '#3A2E27', '#B83B2A'],
+      ['Beige caldo', 'warm', '#F5F0E8', '#DDD5C8', '#E9E2D6', '#E8E4D8', '#A08B70', '#C9BBAA', '#6B5B4F', '#A0522D'],
+      ['Terracotta', 'warm', '#F5EDE4', '#A8C4C4', '#EADCCB', '#E8E0D0', '#B8653A', '#D9A08A', '#8B4513', '#A0522D'],
+      ['Autunno', 'warm', '#FBF7F0', '#D8CFC0', '#EFE6D8', '#E8E0D0', '#B8450A', '#D9A050', '#8B4513', '#8B2500'],
+      ['Tramonto', 'warm', '#FDF5F0', '#F0D8D0', '#F7E6DD', '#F8E8E0', '#D87A5A', '#F0B8A8', '#C45C3E', '#C45C3E'],
+      ['Rosa cipria', 'warm', '#F5E9E4', '#D9B8B5', '#EDDCD6', '#EADFD6', '#8E5B5B', '#BC9796', '#6E4343', '#B04A5A'],
+      ['Atlante vintage', 'warm', '#EFE4CC', '#B7C4B1', '#E3D5B8', '#DED6B8', '#5C4632', '#9C8466', '#4A3828', '#8E2C1E'],
+      ['Senape', 'warm', '#F3EBD6', '#9FB5B0', '#E6DCC2', '#E3DDC0', '#3D3A33', '#8F8770', '#2F2C26', '#C9962B'],
+      ['Oceano', 'cool', '#F0F8FA', '#B8D8E8', '#E1EDF1', '#D8EAE8', '#2A7A9A', '#70B8D0', '#1A5F7A', '#E05A47'],
+      ['Blu monocromo', 'cool', '#F5F8FA', '#D0E0F0', '#E6EDF4', '#E0EAF2', '#2A5580', '#7AA0C8', '#1A3A5C', '#C0392B'],
+      ['Mediterraneo', 'cool', '#FBF8F2', '#3B74A8', '#EFE9DD', '#EAE6D6', '#2D3B4A', '#8E9AA6', '#1F3B57', '#D9822B'],
+      ['Carta da zucchero', 'cool', '#EEF2F5', '#8FA9BF', '#DFE5EB', '#E3E8E6', '#3E546A', '#9AABBB', '#2E4053', '#C25B4E'],
+      ['Rame e patina', 'cool', '#E8F0F0', '#C0D8D8', '#DCE6E4', '#D8E8E0', '#5A8A8A', '#88B4B4', '#2A5A5A', '#B87333'],
+      ['Pastello', 'cool', '#FAF7F2', '#D4E4ED', '#EEE9E2', '#E8EDE4', '#9BA4B0', '#C9C0C9', '#5D5A6D', '#C08497'],
+      ['Lavanda', 'cool', '#F3F0F6', '#C5C9E3', '#E6E1EC', '#E4E6E3', '#5B5378', '#A59FBC', '#463F60', '#9B4F7A'],
+      ['Salvia', 'green', '#E8ECE6', '#6B8A8E', '#D8DFD5', '#DCE4D8', '#2F3B34', '#6F7E75', '#243029', '#C43E3E'],
+      ['Foresta', 'green', '#F0F4F0', '#B8D4D4', '#E1E8E1', '#D4E8D4', '#3D6B55', '#7AAA90', '#2D4A3E', '#B5523B'],
+      ['Oliva', 'green', '#F2F0E4', '#B6C2B0', '#E4E2D2', '#DCDEC4', '#4F5536', '#9A9D80', '#3C4128', '#A0522D'],
+      ['Menta', 'green', '#F1F8F5', '#BFE3DC', '#E2EFEA', '#D7EDE3', '#2F6F5E', '#8CC2B2', '#245247', '#E07A5F'],
+      ['Notte', 'dark', '#161D29', '#0C121B', '#202A3A', '#1A2431', '#D8DEE9', '#5E6C84', '#F0F4F8', '#E05A47'],
+      ['Noir', 'dark', '#0B0B0B', '#1C1C1C', '#161616', '#141414', '#F2F2F2', '#7A7A7A', '#FFFFFF', '#E05A47'],
+      ['Blu mezzanotte', 'dark', '#0A1628', '#061020', '#132238', '#0F2235', '#C9A227', '#8B7355', '#D4AF37', '#D4AF37'],
+      ['Blueprint', 'dark', '#1A3A5C', '#0F2840', '#22476E', '#1E4570', '#C5DCF0', '#7BAED4', '#E8F4FF', '#F2C14E'],
+      ['Smeraldo', 'dark', '#062C22', '#0D4536', '#0B3A2D', '#0F523E', '#2DB88F', '#1B7559', '#E3F9F1', '#4ADEB0'],
+      ['Antracite e oro', 'dark', '#2B2D31', '#1E2024', '#34363B', '#303236', '#D9B26F', '#7A7466', '#E9D9B0', '#D9B26F'],
+      ['Bordeaux', 'dark', '#3A1420', '#2A0E17', '#47202C', '#421C28', '#EBC9B5', '#A07080', '#F3DCCB', '#EBC9B5'],
+      ['Neon', 'pop', '#0D0D1A', '#0A0A15', '#1A1A2E', '#151525', '#00FFFF', '#0098A0', '#00FFFF', '#FF00FF'],
+      ['Corallo', 'pop', '#FFF6EE', '#4FB3BF', '#F9E3D3', '#CDE7B0', '#F25F5C', '#F7A072', '#247BA0', '#F25F5C'],
+      ['Giallo pop', 'pop', '#F9D649', '#2B4C7E', '#F0C93B', '#E8C53A', '#1D1D1D', '#5A4C1A', '#1D1D1D', '#E03E2D'],
+      ['Riviera', 'pop', '#F7F3EA', '#2E9CCA', '#EFE6D4', '#B9D89B', '#E2725B', '#F0B48F', '#1E5F86', '#E2725B']
+    ];
+    const PRESETS = PRESET_ROWS.map(r => ({
+      name: r[0], cat: r[1], land: r[2], water: r[3], building: r[4], park: r[5],
+      roadMajor: r[6], roadMinor: r[7], text: r[8], pin: r[9]
+    }));
 
     const WALL_COLORS = [
-      { name: 'Bianco Caldo', color: '#ECEAE4' },
-      { name: 'Grigio Chiaro', color: '#D8DCE0' },
-      { name: 'Tortora', color: '#CFC6B8' },
-      { name: 'Antracite', color: '#2B2F36' }
+      { name: 'Rosa antico', color: '#D6B3AC' },
+      { name: 'Tortora', color: '#BDB2A3' },
+      { name: 'Salvia', color: '#B4C0AB' },
+      { name: 'Bianco', color: '#F2F1EC' },
+      { name: 'Avorio', color: '#EEE7D3' },
+      { name: 'Crema', color: '#EFE2C4' },
+      { name: 'Giallo', color: '#EBD58F' },
+      { name: 'Azzurro', color: '#BCD3E2' }
+    ];
+
+    const PAPER_PRESETS = [
+      { name: 'Bianco', color: '#FFFFFF' },
+      { name: 'Carta', color: '#F5F0E1' },
+      { name: 'Avorio', color: '#EFE6CF' }
     ];
 
     // IKEA 40×50 cm frames (IKEA.it, dicembre 2026).
@@ -946,474 +1199,1274 @@
         url: "https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-40427326/" }
     ];
 
-    const PAPER_PRESETS = [
-      { name: 'Bianco', color: '#FFFFFF' },
-      { name: 'Carta', color: '#F5F0E1' },
-      { name: 'Avorio', color: '#EFE6CF' }
-    ];
 
-    const getFrame = () => IKEA_FRAMES.find(f => f.id === state.selectedFrameId) || IKEA_FRAMES[0];
+    // =====================================================================
+    // SMALL HELPERS
+    // =====================================================================
+    const $ = (id) => document.getElementById(id);
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    const getFrameById = (id) => IKEA_FRAMES.find(f => f.id === id) || IKEA_FRAMES[0];
     const frameLipCm = (f) => Math.max(0, f.faceCm - (f.outerW - 40) / 2);
-    const fmtCm = (v) => v.toFixed(v % 1 === 0 ? 0 : (Math.round(v * 100) % 10 === 0 ? 1 : 2)).replace('.', ',');
-    const getPaper = () => document.getElementById('colPaper').value;
-    const getEdgeMode = () => document.querySelector('input[name="edgeMode"]:checked').value;
+    const fmtCm = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
+    const ikeaArticle = (f) => { const m = f.url.match(/(\d{8})\/?$/); return m ? `${m[1].slice(0, 3)}.${m[1].slice(3, 6)}.${m[1].slice(6)}` : ''; };
+    const hexToRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+    const wallName = (c) => (WALL_COLORS.find(w => w.color.toLowerCase() === (c || '').toLowerCase()) || {}).name || c;
+    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmtDate = (iso) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
 
-    // Procedural grain (greyscale noise, stretched along the side), blended over the measured colour profile
-    function grainURI(kind, vertical, alpha) {
-      const f = kind === 'wood' ? (vertical ? '0.18 0.006' : '0.006 0.18') : (vertical ? '0.9 0.004' : '0.004 0.9');
-      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 ${alpha}'/></feComponentTransfer></filter><rect width='240' height='240' filter='url(%23n)'/></svg>`;
-      return `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
+    function normalizeHex(v) {
+      let h = String(v).trim().replace(/^#/, '');
+      if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(c => c + c).join('');
+      return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toUpperCase() : null;
     }
 
+    // =====================================================================
+    // STATE (things that are not plain form controls)
+    // =====================================================================
     const state = {
+      view: { center: [...DEFAULT_CENTER], zoomRef: DEFAULT_ZOOM_REF, bearing: 0 },
       pinLngLat: [...DEFAULT_CENTER],
-      selectedFrameId: 'roedalm-cornice-effetto-rovere-40566398',
-      wallColor: WALL_COLORS[0].color
+      frameId: 'roedalm-cornice-effetto-rovere-40566398',
+      wall: WALL_COLORS[3].color,
+      preset: 'Crema',
+      presetCat: 'all'
     };
 
-    // --- TABS ---
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById(btn.dataset.tab).classList.add('active');
-      });
-    });
-
-    // --- MAPLIBRE INIT ---
-    const map = new maplibregl.Map({
-      container: 'map',
-      style: 'https://tiles.openfreemap.org/styles/positron',
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-      preserveDrawingBuffer: true,
-      attributionControl: false
-    });
-
-    let pinMarker = null;
-
-    function createPinSVG(shape, color, size) {
-      if (shape === 'none') return '';
-      if (shape === 'heart') {
-        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
-      }
-      if (shape === 'pin') {
-        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`;
-      }
-      if (shape === 'star') {
-        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
-      }
-      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8"/></svg>`;
+    // =====================================================================
+    // CONFIG: read / write the whole poster as one object
+    // =====================================================================
+    function getConfig() {
+      const v = (id) => $(id).value;
+      const n = (id) => Number($(id).value);
+      const c = (id) => $(id).checked;
+      return {
+        v: 2,
+        view: { center: [...state.view.center], zoomRef: state.view.zoomRef, bearing: state.view.bearing },
+        preset: state.preset,
+        colors: { land: v('colBg'), water: v('colWater'), building: v('colBuilding'), park: v('colPark'), roadMajor: v('colRoadMajor'), roadMinor: v('colRoadMinor') },
+        roadWidth: n('roadWidth'),
+        labels: c('toggleLabels'),
+        text: {
+          title: v('inputTitle'), line2On: c('toggleLine2'), line2: v('inputLine2'), line2Size: n('line2Size'), line2Style: v('line2Style'),
+          coords: v('inputCoords'), subtitle: v('inputSubtitle'),
+          font: v('fontFamily'), titleSize: n('titleSize'), tracking: n('titleTracking'), color: v('colText')
+        },
+        pin: { lngLat: [...state.pinLngLat], shape: v('pinShape'), fill: v('colPin'), stroke: v('colPinStroke'), strokeW: n('pinStrokeW'), size: n('pinSize') },
+        layout: {
+          paper: normalizeHex(v('colPaper')), edgeMode: document.querySelector('input[name="edgeMode"]:checked').value,
+          marginCm: n('marginCm'), borderW: n('borderWidth'),
+          fadeOn: c('fadeOn'), fadeH: n('fadeHeight'), fadeSolid: n('fadeSolid'), fadeSoft: n('fadeSoft'), fadeStrength: n('fadeStrength')
+        },
+        frame: { on: c('toggleFrame'), id: state.frameId, wall: state.wall }
+      };
     }
 
-    function updateMarker() {
-      const shape = document.getElementById('pinShape').value;
-      const color = document.getElementById('colPin').value;
-      const size = Number(document.getElementById('pinSize').value);
-      document.getElementById('valPinSize').textContent = `${size} px`;
-
-      if (pinMarker) pinMarker.remove();
-      if (shape === 'none') return;
-
-      const el = document.createElement('div');
-      el.className = 'custom-marker';
-      el.innerHTML = createPinSVG(shape, color, size);
-      pinMarker = new maplibregl.Marker({ element: el, anchor: shape === 'pin' ? 'bottom' : 'center' })
-        .setLngLat(state.pinLngLat)
-        .addTo(map);
+    function applyConfig(cfg) {
+      const set = (id, val) => { if (val !== undefined && val !== null) $(id).value = val; };
+      const chk = (id, val) => { if (val !== undefined) $(id).checked = !!val; };
+      state.view = { center: [...cfg.view.center], zoomRef: cfg.view.zoomRef, bearing: cfg.view.bearing || 0 };
+      state.preset = cfg.preset || '';
+      const co = cfg.colors;
+      set('colBg', co.land.toLowerCase()); set('colWater', co.water.toLowerCase()); set('colBuilding', co.building.toLowerCase());
+      set('colPark', co.park.toLowerCase()); set('colRoadMajor', co.roadMajor.toLowerCase()); set('colRoadMinor', co.roadMinor.toLowerCase());
+      set('roadWidth', cfg.roadWidth); chk('toggleLabels', cfg.labels);
+      set('mapBearing', Math.round(state.view.bearing));
+      const t = cfg.text;
+      set('inputTitle', t.title); chk('toggleLine2', t.line2On); set('inputLine2', t.line2); set('line2Size', t.line2Size); set('line2Style', t.line2Style);
+      set('inputCoords', t.coords); set('inputSubtitle', t.subtitle); set('fontFamily', t.font); set('titleSize', t.titleSize);
+      set('titleTracking', t.tracking); set('colText', t.color.toLowerCase());
+      const p = cfg.pin;
+      state.pinLngLat = [...p.lngLat];
+      set('pinShape', p.shape); set('colPin', p.fill.toLowerCase()); set('colPinStroke', (p.stroke || '#ffffff').toLowerCase());
+      set('pinStrokeW', p.strokeW || 0); set('pinSize', p.size);
+      const l = cfg.layout;
+      setPaper(l.paper, false, true);
+      document.querySelectorAll('input[name="edgeMode"]').forEach(r => { r.checked = r.value === l.edgeMode; });
+      set('marginCm', l.marginCm); set('borderWidth', l.borderW);
+      chk('fadeOn', l.fadeOn); set('fadeHeight', l.fadeH); set('fadeSolid', l.fadeSolid); set('fadeSoft', l.fadeSoft); set('fadeStrength', l.fadeStrength);
+      chk('toggleFrame', cfg.frame.on);
+      state.frameId = getFrameById(cfg.frame.id).id;
+      state.wall = cfg.frame.wall;
+      syncSelectionsUI();
+      syncMapView();
+      refreshAll();
     }
 
-    function applyMapColors() {
-      if (!map.isStyleLoaded()) return;
-      const bg = document.getElementById('colBg').value;
-      const water = document.getElementById('colWater').value;
-      const building = document.getElementById('colBuilding').value;
-      const park = document.getElementById('colPark').value;
-      const roadMajor = document.getElementById('colRoadMajor').value;
-      const roadMinor = document.getElementById('colRoadMinor').value;
-      const widthMult = Number(document.getElementById('roadWidth').value);
-      const showLabels = document.getElementById('toggleLabels').checked;
-
-      document.getElementById('valRoadWidth').textContent = `${widthMult.toFixed(1)}×`;
-
-      const layers = map.getStyle().layers || [];
-      layers.forEach(layer => {
+    // =====================================================================
+    // MAP STYLE
+    // =====================================================================
+    // k = map CSS width / REF_W. Line widths scale with k so the look is identical at any size.
+    function applyMapStyle(m, cfg, k) {
+      if (!m.isStyleLoaded()) return;
+      const co = cfg.colors;
+      const widthMult = cfg.roadWidth * k;
+      (m.getStyle().layers || []).forEach(layer => {
         const id = layer.id.toLowerCase();
         try {
           if (layer.type === 'background') {
-            map.setPaintProperty(layer.id, 'background-color', bg);
+            m.setPaintProperty(layer.id, 'background-color', co.land);
           } else if (layer.type === 'symbol') {
-            map.setLayoutProperty(layer.id, 'visibility', showLabels ? 'visible' : 'none');
+            m.setLayoutProperty(layer.id, 'visibility', cfg.labels ? 'visible' : 'none');
           } else if (id.includes('water') && layer.type === 'fill') {
-            map.setPaintProperty(layer.id, 'fill-color', water);
+            m.setPaintProperty(layer.id, 'fill-color', co.water);
           } else if (id.includes('waterway') && layer.type === 'line') {
-            map.setPaintProperty(layer.id, 'line-color', water);
+            m.setPaintProperty(layer.id, 'line-color', co.water);
           } else if (id.includes('building') && layer.type === 'fill') {
-            map.setPaintProperty(layer.id, 'fill-color', building);
-            if (layer.paint && layer.paint['fill-outline-color'] !== undefined) {
-              map.setPaintProperty(layer.id, 'fill-outline-color', building);
-            }
+            m.setPaintProperty(layer.id, 'fill-color', co.building);
+            if (layer.paint && layer.paint['fill-outline-color'] !== undefined) m.setPaintProperty(layer.id, 'fill-outline-color', co.building);
           } else if ((id.includes('park') || id.includes('landuse') || id.includes('landcover') || id.includes('wood') || id.includes('grass')) && layer.type === 'fill') {
-            map.setPaintProperty(layer.id, 'fill-color', park);
+            m.setPaintProperty(layer.id, 'fill-color', co.park);
           } else if ((id.includes('road') || id.includes('highway') || id.includes('street') || id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary') || id.includes('path')) && layer.type === 'line') {
             const isMajor = id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary');
-            map.setPaintProperty(layer.id, 'line-color', isMajor ? roadMajor : roadMinor);
-            const baseW = isMajor ? 1.5 : 0.75;
-            map.setPaintProperty(layer.id, 'line-width', baseW * widthMult);
+            m.setPaintProperty(layer.id, 'line-color', isMajor ? co.roadMajor : co.roadMinor);
+            m.setPaintProperty(layer.id, 'line-width', (isMajor ? 1.5 : 0.75) * widthMult);
           } else if (id.includes('boundary') && layer.type === 'line') {
-            map.setLayoutProperty(layer.id, 'visibility', 'none');
+            m.setLayoutProperty(layer.id, 'visibility', 'none');
           }
-        } catch (e) {}
+        } catch (e) { /* layer without that property */ }
       });
-
-      updateOverlayUI();
     }
 
-    map.on('load', () => {
-      applyMapColors();
-      updateMarker();
-    });
+    // =====================================================================
+    // PIN
+    // =====================================================================
+    const PIN_PATHS = {
+      heart: '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>',
+      pin: '<path fill-rule="evenodd" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>',
+      star: '<path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>',
+      dot: '<circle cx="12" cy="12" r="8"/>'
+    };
+    // Returns the SVG and its geometry. The stroke sits outside the fill (paint-order),
+    // the viewBox is padded so it never gets clipped.
+    function pinSVG(pin, sizePx) {
+      const sw = pin.strokeW > 0 ? pin.strokeW * 24 / pin.size : 0; // stroke in viewBox units (visible width)
+      const pad = sw + 0.5;
+      const vb = 24 + pad * 2;
+      const outer = sizePx * vb / 24;
+      const stroke = sw > 0 ? `stroke="${pin.stroke}" stroke-width="${sw * 2}" stroke-linejoin="round" paint-order="stroke"` : '';
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${outer}" height="${outer}" viewBox="${-pad} ${-pad} ${vb} ${vb}"><g fill="${pin.fill}" ${stroke}>${PIN_PATHS[pin.shape] || PIN_PATHS.dot}</g></svg>`;
+      // anchor: point of the svg (in px from top-left) that sits on the coordinate
+      const tipY = pin.shape === 'pin' ? (pad + 22) / vb * outer : outer / 2;
+      return { svg, outer, anchorX: outer / 2, anchorY: tipY };
+    }
 
+    // =====================================================================
+    // POSTER OVERLAY (fade, passe-partout, border, texts) — shared by preview and print
+    // =====================================================================
+    // geo: { s: px per ref px, ox, oy: trim origin in canvas px, W, H: trim size px, CW, CH: canvas size }
+    function fontSpec(style, weight, sizePx, family) {
+      return `${style === 'italic' ? 'italic ' : ''}${weight} ${sizePx}px ${family}`;
+    }
+    function trackedWidth(ctx, str, spacing) {
+      const chars = Array.from(str);
+      return chars.reduce((a, ch) => a + ctx.measureText(ch).width, 0) + spacing * Math.max(0, chars.length - 1);
+    }
+    function drawTracked(ctx, str, cx, y, spacing) {
+      const chars = Array.from(str);
+      const widths = chars.map(ch => ctx.measureText(ch).width);
+      const total = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+      let x = cx - total / 2;
+      ctx.textAlign = 'left';
+      chars.forEach((ch, i) => { ctx.fillText(ch, x, y); x += widths[i] + spacing; });
+      return total;
+    }
+
+    // Builds the text block from the bottom up. Returns lines with baselines (canvas px) and the block top.
+    function layoutText(ctx, cfg, geo) {
+      const t = cfg.text, s = geo.s;
+      const T = t.titleSize;
+      const marginRef = cfg.layout.marginCm * REF_PX_PER_CM;
+      const maxW = geo.W - 2 * (marginRef + 18) * s;
+      const items = [];
+      if (t.subtitle.trim()) items.push({ key: 'sub', text: t.subtitle, size: Math.max(10, T * 0.62), weight: 300, style: 'normal', track: 0.04, gapAbove: 0 });
+      if (t.coords.trim()) items.push({ key: 'coords', text: t.coords, size: Math.max(9, T * 0.54), weight: 400, style: 'normal', track: 0.08, gapAbove: 8, rules: true });
+      if (t.line2On && t.line2.trim()) {
+        const caps = t.line2Style === 'caps';
+        items.push({ key: 'line2', text: caps ? t.line2.toUpperCase() : t.line2, size: T * t.line2Size / 100 * (caps ? 0.82 : 1), weight: caps ? 500 : 400, style: t.line2Style === 'italic' ? 'italic' : 'normal', track: caps ? 0.16 : 0.03, gapAbove: 15 });
+      }
+      if (t.title.trim()) items.push({ key: 'title', text: t.title.toUpperCase(), size: T, weight: 500, style: 'normal', track: t.tracking, gapAbove: (t.line2On && t.line2.trim()) ? 12 : 13, caps: true });
+      // gaps are measured between items: set each item's gap relative to the one below it
+      const bottomPad = Math.max(marginRef + 16, 34);
+      let y = geo.oy + geo.H - bottomPad * s;
+      let prev = null;
+      items.forEach((it, i) => {
+        let px = it.size * s;
+        ctx.font = fontSpec(it.style, it.weight, px, t.font);
+        let w = trackedWidth(ctx, it.text, it.track * px);
+        if (w > maxW) { px *= maxW / w; ctx.font = fontSpec(it.style, it.weight, px, t.font); w = trackedWidth(ctx, it.text, it.track * px); }
+        it.px = px; it.width = w;
+        const asc = 0.72 * px, desc = it.caps ? 0 : 0.22 * px;
+        if (prev) y -= prev.asc + it.gapAbove * s + desc;
+        it.y = y; it.asc = asc;
+        prev = it;
+      });
+      const top = prev ? prev.y - prev.asc : geo.oy + geo.H - bottomPad * s;
+      return { items, top };
+    }
+
+    function drawTexts(ctx, cfg, geo, lay) {
+      const t = cfg.text, s = geo.s;
+      const cx = geo.ox + geo.W / 2;
+      ctx.save();
+      ctx.fillStyle = t.color;
+      ctx.textBaseline = 'alphabetic';
+      lay.items.forEach(it => {
+        ctx.font = fontSpec(it.style, it.weight, it.px, t.font);
+        drawTracked(ctx, it.text, cx, it.y, it.track * it.px);
+        if (it.rules) {
+          const gap = 12 * s, len = 28 * s, ly = it.y - it.px * 0.32;
+          ctx.save();
+          ctx.strokeStyle = t.color; ctx.globalAlpha = 0.7; ctx.lineWidth = Math.max(1, s);
+          ctx.beginPath();
+          ctx.moveTo(cx - it.width / 2 - gap - len, ly); ctx.lineTo(cx - it.width / 2 - gap, ly);
+          ctx.moveTo(cx + it.width / 2 + gap, ly); ctx.lineTo(cx + it.width / 2 + gap + len, ly);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+      ctx.restore();
+    }
+
+    // Fade opacity per canvas row (float 0..1). Smooth curve, never a hard step.
+    function fadeProfile(cfg, geo, textTop) {
+      const L = cfg.layout;
+      const rows = new Float32Array(geo.CH);
+      if (!L.fadeOn) return { rows, y0: geo.CH };
+      const H = geo.H, fadeH = H * L.fadeH / 100;
+      const solidH = fadeH * L.fadeSolid / 100;
+      const transition = Math.max(1, fadeH - solidH);
+      let solidTop = geo.oy + H - solidH;
+      const needTop = textTop - 18 * geo.s; // keep texts on the solid zone
+      if (needTop < solidTop) solidTop = needTop;
+      const fadeTop = solidTop - transition;
+      const soft = L.fadeSoft / 100, strength = L.fadeStrength / 100;
+      const y0 = Math.max(0, Math.floor(fadeTop));
+      for (let y = y0; y < geo.CH; y++) {
+        const tt = clamp((y + 0.5 - fadeTop) / transition, 0, 1);
+        const smooth = tt * tt * tt * (tt * (tt * 6 - 15) + 10); // smootherstep
+        rows[y] = (tt * (1 - soft) + smooth * soft) * strength;
+      }
+      return { rows, y0 };
+    }
+
+    // Triangular-PDF dither noise in [-1, 1] LSB, from a fixed table (fast, deterministic).
+    const DITHER = (() => { const a = new Float32Array(65536); let x = 12345; const r = () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296); for (let i = 0; i < a.length; i++) a[i] = r() + r() - 1; return a; })();
+
+    // Preview: transparent canvas, paper colour with dithered alpha.
+    function paintFadeLayer(ctx, cfg, geo, prof) {
+      ctx.clearRect(0, 0, geo.CW, geo.CH);
+      if (!cfg.layout.fadeOn || prof.y0 >= geo.CH) return;
+      const [pr, pg, pb] = hexToRgb(cfg.layout.paper);
+      const h = geo.CH - prof.y0;
+      const img = ctx.createImageData(geo.CW, h);
+      const d = img.data;
+      let k = 0, di = 0;
+      for (let y = 0; y < h; y++) {
+        const a = prof.rows[prof.y0 + y] * 255;
+        for (let x = 0; x < geo.CW; x++, k += 4) {
+          d[k] = pr; d[k + 1] = pg; d[k + 2] = pb;
+          d[k + 3] = a + DITHER[di++ & 65535];
+        }
+      }
+      ctx.putImageData(img, 0, prof.y0);
+    }
+
+    // Print: blend into the rendered map, in float, with dithering.
+    function blendFadeInto(ctx, cfg, geo, prof) {
+      if (!cfg.layout.fadeOn || prof.y0 >= geo.CH) return;
+      const [pr, pg, pb] = hexToRgb(cfg.layout.paper);
+      const BAND = 256;
+      let di = 0;
+      for (let y0 = prof.y0; y0 < geo.CH; y0 += BAND) {
+        const h = Math.min(BAND, geo.CH - y0);
+        const img = ctx.getImageData(0, y0, geo.CW, h);
+        const d = img.data;
+        let k = 0;
+        for (let y = 0; y < h; y++) {
+          const a = prof.rows[y0 + y];
+          if (a <= 0) { k += geo.CW * 4; continue; }
+          const ia = 1 - a, ar = pr * a, ag = pg * a, ab = pb * a;
+          for (let x = 0; x < geo.CW; x++, k += 4) {
+            const n = DITHER[di++ & 65535] * 0.5;
+            d[k] = d[k] * ia + ar + n;
+            d[k + 1] = d[k + 1] * ia + ag + n;
+            d[k + 2] = d[k + 2] * ia + ab + n;
+          }
+        }
+        ctx.putImageData(img, 0, y0);
+      }
+    }
+
+    function drawPassepartoutAndBorder(ctx, cfg, geo) {
+      const L = cfg.layout, s = geo.s;
+      const m = L.marginCm * REF_PX_PER_CM * s;
+      if (L.edgeMode === 'passepartout') {
+        ctx.save();
+        ctx.fillStyle = L.paper;
+        ctx.beginPath();
+        ctx.rect(0, 0, geo.CW, geo.CH);
+        ctx.rect(geo.ox + m, geo.oy + m, geo.W - 2 * m, geo.H - 2 * m);
+        ctx.fill('evenodd');
+        ctx.restore();
+      }
+      const bw = L.borderW * s;
+      if (bw > 0) {
+        ctx.save();
+        ctx.strokeStyle = cfg.text.color;
+        ctx.lineWidth = bw;
+        ctx.strokeRect(geo.ox + m + bw / 2, geo.oy + m + bw / 2, geo.W - 2 * m - bw, geo.H - 2 * m - bw);
+        ctx.restore();
+      }
+    }
+
+    async function ensureFonts(cfg) {
+      const fam = cfg.text.font;
+      const specs = [`500 20px ${fam}`, `400 20px ${fam}`, `300 20px ${fam}`, `italic 400 20px ${fam}`];
+      try { await Promise.all(specs.map(f => document.fonts.load(f))); } catch (e) { /* offline: fallback font */ }
+    }
+
+    // =====================================================================
+    // PREVIEW
+    // =====================================================================
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: STYLE_URL,
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM_REF,
+      preserveDrawingBuffer: true,
+      attributionControl: false
+    });
+    let pinMarker = null;
+    let syncingView = false;
+
+    // The preview is a fixed 480 × 600 design sheet: resizing the window only scales it visually
+    // (CSS transform), so composition, zoom, map detail and texts never change.
+    const previewK = () => 1;
+    let previewScale = 1;
+    const previewDensity = () => Math.min(3, (window.devicePixelRatio || 1) * Math.max(1, previewScale));
+
+    function syncMapView() {
+      syncingView = true;
+      map.jumpTo({ center: state.view.center, zoom: state.view.zoomRef + Math.log2(previewK()), bearing: state.view.bearing });
+      syncingView = false;
+    }
+
+    map.on('move', () => {
+      if (syncingView) return;
+      const c = map.getCenter();
+      state.view = { center: [c.lng, c.lat], zoomRef: map.getZoom() - Math.log2(previewK()), bearing: map.getBearing() };
+      $('mapBearing').value = Math.round(state.view.bearing);
+      $('valBearing').textContent = `${Math.round(state.view.bearing)}°`;
+    });
+    map.on('moveend', () => scheduleAutosave());
+    map.on('load', () => { refreshMap(); updateMarker(); });
     map.on('click', (e) => {
-      if (!document.getElementById('toggleClickPin').checked) return;
+      if (!$('toggleClickPin').checked) return;
       state.pinLngLat = [e.lngLat.lng, e.lngLat.lat];
       updateMarker();
+      scheduleAutosave();
     });
 
-    // --- DMS CONVERTER ---
-    function toDMS(deg, isLat) {
-      const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
-      const abs = Math.abs(deg);
-      const d = Math.floor(abs);
-      const mFloat = (abs - d) * 60;
-      const m = Math.floor(mFloat);
-      const s = Math.round((mFloat - m) * 60);
-      return `${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}' ${String(s).padStart(2, '0')}" ${dir}`;
+    function refreshMap() {
+      applyMapStyle(map, getConfig(), previewK());
     }
 
-    document.getElementById('btnSyncCoords').addEventListener('click', () => {
-      const [lng, lat] = state.pinLngLat;
-      document.getElementById('inputCoords').value = `${toDMS(lat, true)}  ${toDMS(lng, false)}`;
-      updateOverlayUI();
-    });
-
-    // --- OVERLAY & LAYOUT UI ---
-    function getPosterPxPerCm() {
-      const vp = document.getElementById('posterViewport');
-      return vp.clientWidth / 40; // 40 cm width
+    function updateMarker() {
+      const cfg = getConfig();
+      if (pinMarker) { pinMarker.remove(); pinMarker = null; }
+      if (cfg.pin.shape === 'none') return;
+      const g = pinSVG(cfg.pin, cfg.pin.size * previewK());
+      const el = document.createElement('div');
+      el.className = 'custom-marker';
+      el.innerHTML = g.svg;
+      pinMarker = new maplibregl.Marker({ element: el, anchor: 'top-left', offset: [-g.anchorX, -g.anchorY] })
+        .setLngLat(cfg.pin.lngLat)
+        .addTo(map);
     }
 
-    function updateOverlayUI() {
-      const bg = document.getElementById('colBg').value;
-      const textCol = document.getElementById('colText').value;
-      const font = document.getElementById('fontFamily').value;
-      const titleSize = Number(document.getElementById('titleSize').value);
-      const tracking = Number(document.getElementById('titleTracking').value);
-      const marginCm = Number(document.getElementById('marginCm').value);
-      const borderW = Number(document.getElementById('borderWidth').value);
-      const fadeH = Number(document.getElementById('fadeHeight').value);
-      const fadeSolid = Number(document.getElementById('fadeSolid').value);
+    function previewGeo(canvas) {
+      const vp = $('posterViewport');
+      const dpr = previewDensity();
+      const W = Math.round(REF_W * dpr), H = Math.round(REF_H * dpr);
+      if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+      return { s: W / REF_W, ox: 0, oy: 0, W, H, CW: W, CH: H };
+    }
 
-      document.getElementById('valTitleSize').textContent = `${titleSize} px`;
-      document.getElementById('valTracking').textContent = `${tracking.toFixed(2)} em`;
-      document.getElementById('valMarginCm').textContent = `${marginCm.toFixed(1)} cm`;
-      document.getElementById('valBorderPx').textContent = `${borderW} px`;
-      document.getElementById('valFadeHeight').textContent = `${fadeH}%`;
-      document.getElementById('valFadeSolid').textContent = `${fadeSolid}%`;
+    let overlayToken = 0;
+    async function drawPreviewOverlay() {
+      const token = ++overlayToken;
+      const cfg = getConfig();
+      await ensureFonts(cfg);
+      if (token !== overlayToken) return;
+      const fade = $('layerFade'), top = $('layerTop');
+      const geo = previewGeo(fade); previewGeo(top);
+      const tctx = top.getContext('2d');
+      tctx.clearRect(0, 0, geo.CW, geo.CH);
+      const lay = layoutText(tctx, cfg, geo);
+      paintFadeLayer(fade.getContext('2d'), cfg, geo, fadeProfile(cfg, geo, lay.top));
+      drawPassepartoutAndBorder(tctx, cfg, geo);
+      drawTexts(tctx, cfg, geo, lay);
+    }
 
-      const frame = getFrame();
-      const lipCm = frameLipCm(frame);
-      const visibleMargin = marginCm - lipCm;
-      document.getElementById('lipInfo').innerHTML =
-        `con <strong>${frame.model} ${frame.colorName}</strong> circa <strong>${fmtCm(lipCm)} cm per lato</strong>.`;
-      document.getElementById('marginCalcBox').innerHTML =
-        `Battuta ${frame.model}: ${fmtCm(lipCm)} cm. Margine visibile fuori dal filetto con la cornice: <strong>${visibleMargin > 0 ? fmtCm(visibleMargin) : '0'} cm</strong>` +
-        (visibleMargin < 0.7 ? '<br><span style="color:#f7d388;">Il filetto è troppo vicino al bordo: la cornice lo copre o quasi. Aumenta la distanza.</span>' : '');
+    function updateLabels() {
+      const cfg = getConfig();
+      const t = cfg.text, L = cfg.layout;
+      $('valRoadWidth').textContent = `${cfg.roadWidth.toFixed(1)}×`;
+      $('valTitleSize').textContent = `${t.titleSize}`;
+      $('valTracking').textContent = `${t.tracking.toFixed(2)} em`;
+      $('valLine2Size').textContent = `${t.line2Size}% del titolo`;
+      $('valPinSize').textContent = `${cfg.pin.size}`;
+      $('valPinStroke').textContent = cfg.pin.strokeW > 0 ? `${cfg.pin.strokeW}` : '0 (nessuno)';
+      $('valMarginCm').textContent = `${L.marginCm.toFixed(1)} cm`;
+      $('valBorderPx').textContent = L.borderW > 0 ? `${L.borderW}` : '0 (nessuno)';
+      $('valFadeHeight').textContent = `${L.fadeH}%`;
+      $('valFadeSolid').textContent = `${L.fadeSolid}%`;
+      $('valFadeSoft').textContent = `${L.fadeSoft}%`;
+      $('valFadeStrength').textContent = `${L.fadeStrength}%`;
+      $('line2Panel').classList.toggle('disabled', !t.line2On);
+      $('fadePanel').classList.toggle('disabled', !L.fadeOn);
+      $('presetCurrent').textContent = state.preset || 'Personalizzato';
 
-      const pxPerCm = getPosterPxPerCm();
-      const marginPx = marginCm * pxPerCm;
-      const rabbetPx = lipCm * pxPerCm;
-      const paper = getPaper();
+      const frame = getFrameById(state.frameId);
+      const lip = frameLipCm(frame);
+      const visible = L.marginCm - lip;
+      $('lipInfo').innerHTML = `con <strong>${frame.model} ${frame.colorName}</strong> circa <strong>${fmtCm(lip)} cm per lato</strong>.`;
+      $('marginCalcBox').innerHTML = `Battuta ${frame.model}: ${fmtCm(lip)} cm. Margine visibile fuori dal filetto con la cornice: <strong>${visible > 0 ? fmtCm(visible) : '0'} cm</strong>` +
+        (visible < 0.7 ? '<br><span style="color:#f7d388;">Il filetto è troppo vicino al bordo: la cornice lo copre o quasi. Aumenta la distanza.</span>' : '');
+      const vp = $('posterViewport');
+      vp.style.background = L.paper;
+      vp.style.setProperty('--rabbet-px', `${lip * vp.clientWidth / 40}px`);
+      $('safetyGuide').classList.toggle('visible', $('toggleGuide').checked);
+    }
 
-      const vp = document.getElementById('posterViewport');
-      vp.style.background = paper;
-      vp.style.setProperty('--rabbet-px', `${rabbetPx}px`);
-
-      const ppMask = document.getElementById('passepartoutMask');
-      ppMask.style.display = getEdgeMode() === 'passepartout' ? 'block' : 'none';
-      ppMask.style.borderWidth = `${marginPx}px`;
-      ppMask.style.borderColor = paper;
-
-      const innerBorder = document.getElementById('posterInnerBorder');
-      innerBorder.style.inset = `${marginPx}px`;
-      innerBorder.style.borderWidth = `${borderW}px`;
-      innerBorder.style.borderColor = textCol;
-      innerBorder.style.display = borderW > 0 ? 'block' : 'none';
-
-      const fadeEl = document.getElementById('posterFade');
-      fadeEl.style.height = `${fadeH}%`;
-      fadeEl.style.background = `linear-gradient(to top, ${paper} 0%, ${paper} ${fadeSolid}%, ${paper}00 100%)`;
-
-      const textBox = document.getElementById('posterText');
-      textBox.style.fontFamily = font;
-      textBox.style.color = textCol;
-      textBox.style.bottom = `${Math.max(marginPx + 14, vp.clientHeight * 0.055)}px`;
-
-      const titleEl = document.getElementById('previewTitle');
-      titleEl.textContent = document.getElementById('inputTitle').value;
-      titleEl.style.fontSize = `${titleSize}px`;
-      titleEl.style.letterSpacing = `${tracking}em`;
-
-      const coordsEl = document.getElementById('previewCoords');
-      coordsEl.textContent = document.getElementById('inputCoords').value;
-      coordsEl.style.fontSize = `${Math.max(9, Math.round(titleSize * 0.54))}px`;
-
-      document.getElementById('lineL').style.background = textCol;
-      document.getElementById('lineR').style.background = textCol;
-
-      const subEl = document.getElementById('previewSubtitle');
-      subEl.textContent = document.getElementById('inputSubtitle').value;
-      subEl.style.fontSize = `${Math.max(10, Math.round(titleSize * 0.62))}px`;
-
-      const guide = document.getElementById('safetyGuide');
-      guide.classList.toggle('visible', document.getElementById('toggleGuide').checked);
-
+    function refreshAll() {
+      updateLabels();
+      refreshMap();
+      updateMarker();
+      drawPreviewOverlay();
       updateFramePreview();
+      scheduleAutosave();
+    }
+    function refreshOverlayOnly() {
+      updateLabels();
+      drawPreviewOverlay();
+      updateFramePreview();
+      scheduleAutosave();
     }
 
-    // --- FRAME PREVIEW ---
-    function updateFramePreview() {
-      const enabled = document.getElementById('toggleFrame').checked;
-      const frame = getFrame();
-      const shell = document.getElementById('frameShell');
-      const badge = document.getElementById('stageBadge');
+    // =====================================================================
+    // FRAME PREVIEW (CSS, with procedural grain)
+    // =====================================================================
+    function grainURI(kind, vertical, alpha) {
+      const f = kind === 'wood' ? (vertical ? '0.18 0.006' : '0.006 0.18') : (vertical ? '0.9 0.004' : '0.004 0.9');
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='${f}' numOctaves='3' seed='7'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0'/><feComponentTransfer><feFuncA type='table' tableValues='0 ${alpha}'/></feComponentTransfer></filter><rect width='240' height='240' filter='url(%23n)'/></svg>`;
+      return `url("data:image/svg+xml,${svg.replace(/</g, '%3C').replace(/>/g, '%3E')}")`;
+    }
+    const SIDE_LIGHT = { top: 'rgba(255,255,255,0.05)', bottom: 'rgba(0,0,0,0.07)', left: 'rgba(0,0,0,0)', right: 'rgba(0,0,0,0.04)' };
 
-      const pxPerCm = getPosterPxPerCm();
+    function updateFramePreview() {
+      const enabled = $('toggleFrame').checked;
+      const frame = getFrameById(state.frameId);
+      const shell = $('frameShell');
+      const pxPerCm = $('posterViewport').clientWidth / 40;
       const outsidePx = ((frame.outerW - 40) / 2) * pxPerCm;
       const facePx = frame.faceCm * pxPerCm;
-      const lipCm = frameLipCm(frame);
+      const lip = frameLipCm(frame);
 
       if (enabled) {
         shell.classList.add('framed');
         shell.style.padding = `${outsidePx}px`;
         const F = `${facePx}px`;
-        const stops = frame.stops;
         const sides = {
-          sideTop:    { dir: 'to bottom', size: `100% ${F}`, pos: 'top',    clip: `polygon(0 0, 100% 0, calc(100% - ${F}) ${F}, ${F} ${F})`, light: 'rgba(255,255,255,0.05)', vertical: false },
-          sideBottom: { dir: 'to top',    size: `100% ${F}`, pos: 'bottom', clip: `polygon(${F} calc(100% - ${F}), calc(100% - ${F}) calc(100% - ${F}), 100% 100%, 0 100%)`, light: 'rgba(0,0,0,0.07)', vertical: false },
-          sideLeft:   { dir: 'to right',  size: `${F} 100%`, pos: 'left',   clip: `polygon(0 0, ${F} ${F}, ${F} calc(100% - ${F}), 0 100%)`, light: 'rgba(0,0,0,0)', vertical: true },
-          sideRight:  { dir: 'to left',   size: `${F} 100%`, pos: 'right',  clip: `polygon(100% 0, 100% 100%, calc(100% - ${F}) calc(100% - ${F}), calc(100% - ${F}) ${F})`, light: 'rgba(0,0,0,0.04)', vertical: true }
+          sideTop: { dir: 'to bottom', size: `100% ${F}`, pos: 'top', clip: `polygon(0 0, 100% 0, calc(100% - ${F}) ${F}, ${F} ${F})`, light: SIDE_LIGHT.top, vertical: false },
+          sideBottom: { dir: 'to top', size: `100% ${F}`, pos: 'bottom', clip: `polygon(${F} calc(100% - ${F}), calc(100% - ${F}) calc(100% - ${F}), 100% 100%, 0 100%)`, light: SIDE_LIGHT.bottom, vertical: false },
+          sideLeft: { dir: 'to right', size: `${F} 100%`, pos: 'left', clip: `polygon(0 0, ${F} ${F}, ${F} calc(100% - ${F}), 0 100%)`, light: SIDE_LIGHT.left, vertical: true },
+          sideRight: { dir: 'to left', size: `${F} 100%`, pos: 'right', clip: `polygon(100% 0, 100% 100%, calc(100% - ${F}) calc(100% - ${F}), calc(100% - ${F}) ${F})`, light: SIDE_LIGHT.right, vertical: true }
         };
         Object.entries(sides).forEach(([id, sd]) => {
-          const el = document.getElementById(id);
+          const el = $(id);
           const layers = [`linear-gradient(${sd.light}, ${sd.light})`];
-          const sizes = ['100% 100%'];
-          const reps = ['no-repeat'];
-          if (frame.texture !== 'none') {
-            layers.push(grainURI(frame.texture, sd.vertical, frame.textureOpacity));
-            sizes.push('auto'); reps.push('repeat');
-          }
-          layers.push(`linear-gradient(${sd.dir}, ${stops})`);
-          sizes.push(sd.size); reps.push('no-repeat');
+          const sizes = ['100% 100%'], reps = ['no-repeat'];
+          if (frame.texture !== 'none') { layers.push(grainURI(frame.texture, sd.vertical, frame.textureOpacity)); sizes.push('auto'); reps.push('repeat'); }
+          layers.push(`linear-gradient(${sd.dir}, ${frame.stops})`); sizes.push(sd.size); reps.push('no-repeat');
           el.style.backgroundImage = layers.join(', ');
           el.style.backgroundSize = sizes.join(', ');
           el.style.backgroundRepeat = reps.join(', ');
           el.style.backgroundPosition = layers.map(() => sd.pos).join(', ');
           el.style.clipPath = sd.clip;
         });
-        const sh = document.getElementById('frameOpeningShadow');
-        sh.style.inset = F;
-        badge.textContent = `40 × 50 cm • ${frame.model} ${frame.colorName} (profilo ${fmtCm(frame.faceCm)} cm)`;
+        $('frameOpeningShadow').style.inset = F;
+        $('stageBadge').textContent = `40 × 50 cm • ${frame.model} ${frame.colorName} (profilo ${fmtCm(frame.faceCm)} cm)`;
       } else {
         shell.classList.remove('framed');
         shell.style.padding = '0px';
-        badge.textContent = `40 × 50 cm • Solo stampa (senza cornice)`;
+        $('stageBadge').textContent = '40 × 50 cm • Solo stampa (senza cornice)';
       }
+      $('stage').style.background = state.wall;
 
-      document.getElementById('stage').style.background = state.wallColor;
-
-      const specBox = document.getElementById('frameSpecBox');
-      specBox.innerHTML = `
+      $('frameSpecBox').innerHTML = `
         <strong>${frame.model} — ${frame.colorName}</strong><br />
-        Prezzo 40×50 cm: <strong>${frame.price}</strong><br />
+        Prezzo 40×50 cm: <strong>${frame.price}</strong> · Art. ${ikeaArticle(frame)}<br />
         Dimensioni telaio: <strong>${fmtCm(frame.outerW)} × ${fmtCm(frame.outerH)} cm</strong>, profondità ${frame.depth}<br />
         Profilo frontale visibile: <strong>~${fmtCm(frame.faceCm)} cm</strong><br />
-        Battuta sulla stampa: <strong>~${fmtCm(lipCm)} cm per lato</strong><br />
+        Battuta sulla stampa: <strong>~${fmtCm(lip)} cm per lato</strong><br />
         <span style="color:var(--ui-muted);font-size:11px;">Misure del telaio da IKEA.it; profilo e colori ricavati dalla foto prodotto 40×50.</span><br />
-        <a href="${frame.url}" target="_blank" rel="noopener noreferrer">Apri su IKEA.it ↗</a>
-      `;
+        <a href="${frame.url}" target="_blank" rel="noopener noreferrer">Apri su IKEA.it ↗</a>`;
     }
 
-    function fitPosterToStage() {
-      const stage = document.getElementById('stage');
-      const vp = document.getElementById('posterViewport');
-      const maxH = stage.clientHeight - 110;
-      const maxW = stage.clientWidth - 110;
-      let h = Math.min(maxH, maxW * 1.25);
-      h = Math.max(320, Math.min(h, 740));
-      const w = Math.round(h * 0.8);
-      vp.style.width = `${w}px`;
-      vp.style.height = `${Math.round(h)}px`;
-      map.resize();
-      updateOverlayUI();
+    // Canvas version of the frame, for saved thumbnails and comparisons.
+    function drawFrameCanvas(ctx, frame, px, py, pw, ph) {
+      const u = pw / 40;
+      const out = (frame.outerW - 40) / 2 * u, f = frame.faceCm * u;
+      const X0 = px - out, Y0 = py - out, X1 = px + pw + out, Y1 = py + ph + out;
+      const stops = frame.stops.split(/,\s*/).map(sv => { const [c, p] = sv.trim().split(/\s+/); return [c, parseFloat(p) / 100]; });
+      const sides = [
+        { poly: [[X0, Y0], [X1, Y0], [X1 - f, Y0 + f], [X0 + f, Y0 + f]], g: [0, Y0, 0, Y0 + f], light: SIDE_LIGHT.top },
+        { poly: [[X0, Y1], [X1, Y1], [X1 - f, Y1 - f], [X0 + f, Y1 - f]], g: [0, Y1, 0, Y1 - f], light: SIDE_LIGHT.bottom },
+        { poly: [[X0, Y0], [X0 + f, Y0 + f], [X0 + f, Y1 - f], [X0, Y1]], g: [X0, 0, X0 + f, 0], light: SIDE_LIGHT.left },
+        { poly: [[X1, Y0], [X1, Y1], [X1 - f, Y1 - f], [X1 - f, Y0 + f]], g: [X1, 0, X1 - f, 0], light: SIDE_LIGHT.right }
+      ];
+      sides.forEach(sd => {
+        ctx.save();
+        ctx.beginPath();
+        sd.poly.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.closePath();
+        ctx.clip();
+        const gr = ctx.createLinearGradient(...sd.g);
+        stops.forEach(([c, p]) => gr.addColorStop(clamp(p, 0, 1), c));
+        ctx.fillStyle = gr; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+        ctx.fillStyle = sd.light; ctx.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+        ctx.restore();
+      });
+      // shadow of the lip on the print
+      ctx.save();
+      ctx.beginPath(); ctx.rect(X0 + f, Y0 + f, X1 - X0 - 2 * f, Y1 - Y0 - 2 * f); ctx.clip();
+      ctx.shadowColor = 'rgba(0,0,0,0.28)'; ctx.shadowBlur = 5 * u / 12 * 3; ctx.shadowOffsetY = 2 * u / 12 * 2;
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 20;
+      ctx.strokeRect(X0 + f - 10, Y0 + f - 10, X1 - X0 - 2 * f + 20, Y1 - Y0 - 2 * f + 20);
+      ctx.restore();
     }
 
-    // --- POSTER BACKGROUND (paper) ---
-    function normalizeHex(v) {
-      let h = v.trim().replace(/^#/, '');
-      if (/^[0-9a-f]{3}$/i.test(h)) h = h.split('').map(c => c + c).join('');
-      return /^[0-9a-f]{6}$/i.test(h) ? '#' + h.toUpperCase() : null;
+    // =====================================================================
+    // HIGH-RESOLUTION RENDER (offscreen MapLibre at print pixel ratio)
+    // =====================================================================
+    // The offscreen map has the reference CSS size (480 px wide = 40 cm, plus bleed) and a pixelRatio
+    // that gives the requested DPI: vectors and labels are drawn natively at print resolution.
+    async function renderMapCanvas(cfg, dpi, bleedMm) {
+      const bleedRef = bleedMm / 10 * REF_PX_PER_CM;
+      const cssW = REF_W + 2 * bleedRef, cssH = REF_H + 2 * bleedRef;
+      const pr = (dpi / 2.54) / REF_PX_PER_CM;
+      const host = document.createElement('div');
+      host.style.cssText = `position:fixed;left:-20000px;top:0;width:${cssW}px;height:${cssH}px;visibility:hidden;`;
+      document.body.appendChild(host);
+      const m = new maplibregl.Map({
+        container: host, style: STYLE_URL, center: cfg.view.center, zoom: cfg.view.zoomRef, bearing: cfg.view.bearing,
+        pixelRatio: pr, interactive: false, attributionControl: false, preserveDrawingBuffer: true,
+        fadeDuration: 0, maxCanvasSize: [16384, 16384]
+      });
+      try {
+        await new Promise((resolve, reject) => { m.once('load', resolve); m.once('error', (e) => reject(e.error || e)); });
+        applyMapStyle(m, cfg, 1);
+        await new Promise(resolve => { m.once('idle', resolve); m.triggerRepaint(); });
+        const src = m.getCanvas();
+        const out = document.createElement('canvas');
+        out.width = Math.round(cssW * pr); out.height = Math.round(cssH * pr);
+        if (Math.abs(src.width - out.width) > 2 || Math.abs(src.height - out.height) > 2) {
+          throw new Error(`Il browser ha limitato la mappa a ${src.width}×${src.height} px (richiesti ${out.width}×${out.height}). Prova Chrome o una risoluzione più bassa.`);
+        }
+        const ctx = out.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(src, 0, 0, out.width, out.height);
+        const pinPt = m.project(cfg.pin.lngLat);
+        return { canvas: out, pr, pinPx: [pinPt.x * pr, pinPt.y * pr], bleedPx: bleedRef * pr };
+      } finally {
+        m.remove();
+        host.remove();
+      }
     }
-    function setPaper(color, fromText) {
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
+    }
+
+    // Full poster at print resolution: map, fade, pin, passe-partout, border, texts.
+    async function renderPoster(cfg, dpi, bleedMm, onStep) {
+      onStep && onStep('Rendering della mappa ad alta risoluzione…');
+      await ensureFonts(cfg);
+      const r = await renderMapCanvas(cfg, dpi, bleedMm);
+      const canvas = r.canvas, ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const W = Math.round(REF_W * r.pr), H = Math.round(REF_H * r.pr);
+      const geo = { s: r.pr, ox: Math.round(r.bleedPx), oy: Math.round(r.bleedPx), W, H, CW: canvas.width, CH: canvas.height };
+      onStep && onStep('Sfumatura e testi…');
+      await nextFrame();
+      const lay = layoutText(ctx, cfg, geo);
+      blendFadeInto(ctx, cfg, geo, fadeProfile(cfg, geo, lay.top));
+      if (cfg.pin.shape !== 'none') {
+        const g = pinSVG(cfg.pin, cfg.pin.size * r.pr);
+        const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.svg));
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 4 * r.pr; ctx.shadowOffsetY = 2 * r.pr;
+        ctx.drawImage(img, r.pinPx[0] - g.anchorX, r.pinPx[1] - g.anchorY, g.outer, g.outer);
+        ctx.restore();
+      }
+      drawPassepartoutAndBorder(ctx, cfg, geo);
+      drawTexts(ctx, cfg, geo, lay);
+      return { canvas, geo };
+    }
+
+    // Thumbnail with frame on the wall colour (saved with each version).
+    async function renderThumbnail(cfg) {
+      const { canvas } = await renderPoster(cfg, 36, 0);
+      const frame = getFrameById(cfg.frame.id);
+      const pw = 560, ph = 700, u = pw / 40;
+      const fr = cfg.frame.on ? frame : null;
+      const outW = fr ? fr.outerW : 40, outH = fr ? fr.outerH : 50;
+      const pad = 2.5 * u;
+      const c = document.createElement('canvas');
+      c.width = Math.round(outW * u + 2 * pad); c.height = Math.round(outH * u + 2 * pad);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = cfg.frame.wall; ctx.fillRect(0, 0, c.width, c.height);
+      const px = (c.width - pw) / 2, py = (c.height - ph) / 2;
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+      ctx.fillStyle = cfg.layout.paper;
+      const o = fr ? (fr.outerW - 40) / 2 * u : 0;
+      ctx.fillRect(px - o, py - o, pw + 2 * o, ph + 2 * o);
+      ctx.restore();
+      ctx.drawImage(canvas, px, py, pw, ph);
+      if (fr) drawFrameCanvas(ctx, fr, px, py, pw, ph);
+      return c.toDataURL('image/jpeg', 0.88);
+    }
+
+    // =====================================================================
+    // FILE WRITERS: PNG with DPI, PDF (RGB or CMYK with ICC output intent)
+    // =====================================================================
+    const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+    function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+    async function pngWithDpi(canvas, dpi) {
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      const ppm = Math.round(dpi / 0.0254);
+      const chunk = new Uint8Array(21);
+      const dv = new DataView(chunk.buffer);
+      dv.setUint32(0, 9);
+      chunk.set([0x70, 0x48, 0x59, 0x73], 4); // pHYs
+      dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+      dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+      const at = 33; // after signature (8) + IHDR (25)
+      return new Blob([buf.subarray(0, at), chunk, buf.subarray(at)], { type: 'image/png' });
+    }
+
+    async function deflateChunks(producer) {
+      const cs = new CompressionStream('deflate');
+      const writer = cs.writable.getWriter();
+      const result = new Response(cs.readable).arrayBuffer();
+      await producer(async (chunk) => { await writer.write(chunk); });
+      await writer.close();
+      return new Uint8Array(await result);
+    }
+
+    // Minimal PDF 1.6: one page, one full-bleed image, TrimBox at the 40×50 cut.
+    function buildPdf({ pageWmm, pageHmm, bleedMm, pxW, pxH, components, imageData, icc, iccName, title }) {
+      const pt = (mm) => (mm / 25.4 * 72);
+      const PW = pt(pageWmm), PH = pt(pageHmm), B = pt(bleedMm);
+      const f = (v) => v.toFixed(3);
+      const enc = new TextEncoder();
+      const parts = []; const offsets = []; let pos = 0;
+      const push = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); pos += b.length; };
+      const obj = (n, body, stream) => {
+        offsets[n] = pos;
+        push(`${n} 0 obj\n${body}\n`);
+        if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); }
+        push('endobj\n');
+      };
+      push('%PDF-1.6\n%\xE2\xE3\xCF\xD3\n');
+      const cmyk = components === 4;
+      const content = enc.encode(`q ${f(PW)} 0 0 ${f(PH)} 0 0 cm /Im0 Do Q`);
+      obj(1, `<< /Type /Catalog /Pages 2 0 R${cmyk ? ` /OutputIntents [<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (${iccName}) /Info (${iccName}) /DestOutputProfile 5 0 R >>]` : ''} >>`);
+      obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+      obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(PW)} ${f(PH)}] /BleedBox [0 0 ${f(PW)} ${f(PH)}] /TrimBox [${f(B)} ${f(B)} ${f(PW - B)} ${f(PH - B)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 6 0 R >>`);
+      obj(4, `<< /Type /XObject /Subtype /Image /Width ${pxW} /Height ${pxH} /ColorSpace ${cmyk ? '[/ICCBased 5 0 R]' : '/DeviceRGB'} /BitsPerComponent 8 /Filter /FlateDecode /Length ${imageData.length} >>`, imageData);
+      if (cmyk) obj(5, `<< /N 4 /Length ${icc.length} >>`, icc);
+      else obj(5, '<< >>');
+      obj(6, `<< /Length ${content.length} >>`, content);
+      obj(7, `<< /Title (${title.replace(/[()\\]/g, '')}) /Producer (IOTY) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14)}) >>`);
+      const xref = pos;
+      push(`xref\n0 8\n0000000000 65535 f \n`);
+      for (let i = 1; i <= 7; i++) push(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+      push(`trailer\n<< /Size 8 /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+      return new Blob(parts, { type: 'application/pdf' });
+    }
+
+    async function canvasToRgbDeflate(canvas, onProgress) {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const W = canvas.width, H = canvas.height, BAND = 128;
+      return deflateChunks(async (write) => {
+        for (let y = 0; y < H; y += BAND) {
+          const h = Math.min(BAND, H - y);
+          const d = ctx.getImageData(0, y, W, h).data;
+          const rgb = new Uint8Array(W * h * 3);
+          for (let i = 0, j = 0; i < d.length; i += 4, j += 3) { rgb[j] = d[i]; rgb[j + 1] = d[i + 1]; rgb[j + 2] = d[i + 2]; }
+          await write(rgb);
+          onProgress && onProgress(y / H);
+        }
+      });
+    }
+
+    // ---- CMYK via Little CMS (WebAssembly), loaded only when needed ----
+    const LCMS_BASE = 'https://cdn.jsdelivr.net/npm/lcms-wasm@1.0.5/dist/';
+    let lcmsPromise = null;
+    function getLcms() {
+      if (!lcmsPromise) {
+        lcmsPromise = (async () => {
+          const mod = await import(LCMS_BASE + 'lcms.js');
+          const lcms = await mod.instantiate({ locateFile: (name) => LCMS_BASE + name });
+          return { mod, lcms };
+        })().catch(e => { lcmsPromise = null; throw e; });
+      }
+      return lcmsPromise;
+    }
+    async function inspectIcc(bytes) {
+      const { mod, lcms } = await getLcms();
+      const p = lcms.cmsOpenProfileFromMem(bytes, bytes.length);
+      if (!p) throw new Error('File ICC non valido.');
+      const space = lcms.cmsGetColorSpaceASCII(p);
+      const name = lcms.cmsGetProfileInfoASCII(p, mod.cmsInfoDescription, 'en', 'US') || 'Profilo CMYK';
+      lcms.cmsCloseProfile(p);
+      return { space: String(space).trim(), name: String(name).trim() };
+    }
+    async function canvasToCmykDeflate(canvas, iccBytes, onProgress) {
+      const { mod, lcms } = await getLcms();
+      const srgb = lcms.cmsCreate_sRGBProfile();
+      const cmyk = lcms.cmsOpenProfileFromMem(iccBytes, iccBytes.length);
+      const tr = lcms.cmsCreateTransform(srgb, mod.TYPE_RGBA_8, cmyk, mod.TYPE_CMYK_8, mod.INTENT_RELATIVE_COLORIMETRIC, mod.cmsFLAGS_BLACKPOINTCOMPENSATION);
+      lcms.cmsCloseProfile(srgb); lcms.cmsCloseProfile(cmyk);
+      if (!tr) throw new Error('Impossibile creare la trasformazione sRGB → CMYK.');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const W = canvas.width, H = canvas.height, BAND = 128;
+      try {
+        return await deflateChunks(async (write) => {
+          for (let y = 0; y < H; y += BAND) {
+            const h = Math.min(BAND, H - y);
+            const d = ctx.getImageData(0, y, W, h).data;
+            const out = lcms.cmsDoTransform(tr, d, W * h);
+            // lcms-wasm 1.0.5 sizes the output with the input alpha channel too (5 bytes/px):
+            // the real CMYK data is the first 4 bytes per pixel, packed.
+            await write(Uint8Array.from(out.subarray(0, W * h * 4)));
+            onProgress && onProgress(y / H);
+            if ((y / BAND) % 8 === 0) await nextFrame();
+          }
+        });
+      } finally {
+        lcms.cmsDeleteTransform(tr);
+      }
+    }
+
+    // =====================================================================
+    // STORAGE (IndexedDB): versions + settings (CMYK profile)
+    // =====================================================================
+    let dbPromise = null;
+    function db() {
+      if (!dbPromise) dbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open('ioty', 1);
+        req.onupgradeneeded = () => { const d = req.result; d.createObjectStore('versions', { keyPath: 'id' }); d.createObjectStore('settings'); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      return dbPromise;
+    }
+    async function idb(store, mode, fn) {
+      const d = await db();
+      return new Promise((resolve, reject) => {
+        const tx = d.transaction(store, mode);
+        const req = fn(tx.objectStore(store));
+        tx.oncomplete = () => resolve(req && req.result);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+    const versionsAll = () => idb('versions', 'readonly', s => s.getAll());
+    const versionPut = (v) => idb('versions', 'readwrite', s => s.put(v));
+    const versionDel = (id) => idb('versions', 'readwrite', s => s.delete(id));
+    const settingGet = (k) => idb('settings', 'readonly', s => s.get(k));
+    const settingPut = (k, v) => idb('settings', 'readwrite', s => s.put(v, k));
+
+    let autosaveTimer = null;
+    function scheduleAutosave() {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(() => { try { localStorage.setItem('ioty-current', JSON.stringify(getConfig())); } catch (e) { } }, 400);
+    }
+
+    // =====================================================================
+    // EXPORT PANELS (editor and saved versions share the same component)
+    // =====================================================================
+    let cmykProfile = null; // { name, bytes }
+
+    function exportPanel(container, getCfg, baseName) {
+      container.innerHTML = `
+        <div class="export-opts">
+          <div><label>Risoluzione</label>
+            <select class="ex-dpi"><option value="300" selected>300 DPI (consigliata)</option><option value="240">240 DPI</option><option value="150">150 DPI (bozza)</option></select></div>
+          <div><label>Abbondanza per lato</label>
+            <select class="ex-bleed"><option value="0">Nessuna</option><option value="2">2 mm</option><option value="3" selected>3 mm</option><option value="5">5 mm</option></select></div>
+        </div>
+        <div class="export-dims ex-dims"></div>
+        <div class="export-buttons">
+          <button class="btn btn-primary ex-pdf-cmyk">PDF CMYK (quadricromia)</button>
+          <button class="btn ex-pdf-rgb">PDF RGB</button>
+          <button class="btn ex-png">PNG RGB</button>
+        </div>
+        <div class="export-status ex-status"></div>`;
+      const q = (c) => container.querySelector(c);
+      const dims = () => {
+        const dpi = Number(q('.ex-dpi').value), b = Number(q('.ex-bleed').value);
+        const w = 400 + 2 * b, h = 500 + 2 * b;
+        const pw = Math.round(w / 25.4 * dpi), ph = Math.round(h / 25.4 * dpi);
+        q('.ex-dims').innerHTML = `Pagina <strong>${w} × ${h} mm</strong> (taglio 400 × 500 mm${b ? `, +${b} mm di abbondanza per lato` : ''}) · <strong>${pw} × ${ph} px</strong>`;
+        return { dpi, bleed: b };
+      };
+      q('.ex-dpi').addEventListener('change', dims);
+      q('.ex-bleed').addEventListener('change', dims);
+      dims();
+      const status = q('.ex-status');
+      const run = async (kind) => {
+        const buttons = container.querySelectorAll('button');
+        const { dpi, bleed } = dims();
+        const cfg = getCfg();
+        if (kind === 'cmyk' && !cmykProfile) {
+          status.innerHTML = 'Per il CMYK serve un profilo ICC: caricalo in <strong>Esporta › Profilo colore CMYK</strong>.';
+          openTab('tab-export');
+          return;
+        }
+        buttons.forEach(b => b.disabled = true);
+        const t0 = performance.now();
+        try {
+          const { canvas } = await renderPoster(cfg, dpi, bleed, (m) => { status.textContent = m; });
+          const name = `${baseName()}-40x50-${dpi}dpi${bleed ? `-abb${bleed}mm` : ''}`;
+          let blob;
+          if (kind === 'png') {
+            status.textContent = 'Compressione PNG…';
+            blob = await pngWithDpi(canvas, dpi);
+            download(blob, `${name}-RGB.png`);
+          } else {
+            const isCmyk = kind === 'cmyk';
+            const data = isCmyk
+              ? await canvasToCmykDeflate(canvas, cmykProfile.bytes, p => { status.textContent = `Conversione CMYK (${cmykProfile.name})… ${Math.round(p * 100)}%`; })
+              : await canvasToRgbDeflate(canvas, p => { status.textContent = `Compressione PDF… ${Math.round(p * 100)}%`; });
+            blob = buildPdf({
+              pageWmm: 400 + 2 * bleed, pageHmm: 500 + 2 * bleed, bleedMm: bleed, pxW: canvas.width, pxH: canvas.height,
+              components: isCmyk ? 4 : 3, imageData: data, icc: isCmyk ? cmykProfile.bytes : null,
+              iccName: isCmyk ? cmykProfile.name.replace(/[()\\]/g, '') : '', title: name
+            });
+            download(blob, `${name}-${isCmyk ? 'CMYK' : 'RGB'}.pdf`);
+          }
+          status.textContent = `Fatto: ${canvas.width} × ${canvas.height} px, ${(blob.size / 1048576).toFixed(1)} MB, in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
+        } catch (err) {
+          console.error(err);
+          status.textContent = 'Errore: ' + (err && err.message ? err.message : err);
+        } finally {
+          buttons.forEach(b => b.disabled = false);
+        }
+      };
+      q('.ex-png').addEventListener('click', () => run('png'));
+      q('.ex-pdf-rgb').addEventListener('click', () => run('rgb'));
+      q('.ex-pdf-cmyk').addEventListener('click', () => run('cmyk'));
+    }
+
+    function download(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    const slugify = (s) => (s || 'poster').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 40) || 'poster';
+
+    function renderCmykBox() {
+      const box = $('cmykProfileBox');
+      box.innerHTML = `
+        <div class="info-box">${cmykProfile
+          ? `Profilo attivo: <strong>${escapeHtml(cmykProfile.name)}</strong>. Conversione sRGB → CMYK colorimetrica relativa con compensazione del punto nero; il profilo viene incorporato nel PDF come output intent.`
+          : `Nessun profilo caricato. Per la quadricromia serve il profilo ICC della stampa: chiedi a Prinko quale usano o scarica <strong>ISO Coated v2 (ECI)</strong> / <strong>PSO Coated v3</strong> dal sito eci.org e caricalo qui. Resta salvato in questo browser.`}</div>
+        <input type="file" id="iccFile" accept=".icc,.icm" hidden />
+        <button class="btn btn-small" id="btnIcc">${cmykProfile ? 'Cambia profilo ICC' : 'Carica profilo ICC (.icc)'}</button>
+        <div class="export-status" id="iccStatus"></div>`;
+      $('btnIcc').addEventListener('click', () => $('iccFile').click());
+      $('iccFile').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const st = $('iccStatus');
+        st.textContent = 'Verifica del profilo…';
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const info = await inspectIcc(bytes);
+          if (info.space !== 'CMYK') throw new Error(`il profilo è ${info.space}, serve un profilo CMYK.`);
+          cmykProfile = { name: info.name, bytes };
+          await settingPut('cmykProfile', cmykProfile);
+          renderCmykBox();
+        } catch (err) {
+          st.textContent = 'Profilo non valido: ' + (err.message || err);
+        }
+      });
+    }
+
+    // =====================================================================
+    // VERSIONS: save, list, compare, detail
+    // =====================================================================
+    let versions = [];
+    const selected = new Set();
+    let detailFromCompare = false;
+
+    async function loadVersions() {
+      versions = (await versionsAll()) || [];
+      versions.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      [...selected].forEach(id => { if (!versions.find(v => v.id === id)) selected.delete(id); });
+      renderVersions();
+    }
+
+    function frameLabel(cfg) {
+      if (!cfg.frame.on) return 'Senza cornice';
+      const f = getFrameById(cfg.frame.id);
+      return `${f.model} ${f.colorName}`;
+    }
+
+    function renderVersions() {
+      $('versionsCount').textContent = versions.length || '';
+      const list = $('versionsList');
+      if (!versions.length) { list.innerHTML = '<div class="empty-note">Nessuna versione salvata.</div>'; updateCompareBar(); return; }
+      list.innerHTML = versions.map(v => `
+        <div class="version-item ${selected.has(v.id) ? 'selected' : ''}" data-id="${v.id}">
+          <input type="checkbox" ${selected.has(v.id) ? 'checked' : ''} aria-label="Seleziona per il confronto" />
+          <img src="${v.thumb}" alt="" data-act="open" />
+          <div class="version-meta">
+            <div class="version-name" data-act="open" title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</div>
+            <div class="version-sub">${fmtDate(v.createdAt)} · ${escapeHtml(frameLabel(v.cfg))}</div>
+            <div class="version-actions">
+              <button data-act="open">Apri</button>
+              <button data-act="load">Carica</button>
+              <button data-act="del" class="del">Elimina</button>
+            </div>
+          </div>
+        </div>`).join('');
+      updateCompareBar();
+    }
+
+    function updateCompareBar() {
+      const n = selected.size;
+      $('btnCompare').disabled = n < 2;
+      $('btnCompare').textContent = n >= 2 ? `Confronta ${n}` : 'Confronta';
+      $('compareInfo').textContent = n === 0 ? 'Seleziona da 2 a 8 versioni da confrontare' : n === 1 ? '1 selezionata: scegline almeno un\'altra' : `${n} selezionate${n === 8 ? ' (massimo)' : ''}`;
+    }
+
+    $('versionsList').addEventListener('click', async (e) => {
+      const item = e.target.closest('.version-item');
+      if (!item) return;
+      const id = item.dataset.id;
+      if (e.target.matches('input[type="checkbox"]')) {
+        if (e.target.checked) {
+          if (selected.size >= 8) { e.target.checked = false; $('compareInfo').textContent = 'Puoi confrontare al massimo 8 versioni'; return; }
+          selected.add(id);
+        } else selected.delete(id);
+        item.classList.toggle('selected', e.target.checked);
+        updateCompareBar();
+        return;
+      }
+      const act = e.target.closest('[data-act]') && e.target.closest('[data-act]').dataset.act;
+      const v = versions.find(x => x.id === id);
+      if (!v || !act) return;
+      if (act === 'open') { detailFromCompare = false; openDetail(v); }
+      if (act === 'load') loadVersionIntoEditor(v);
+      if (act === 'del') deleteVersion(v);
+    });
+
+    async function deleteVersion(v) {
+      if (!confirm(`Eliminare la versione "${v.name}"?`)) return;
+      await versionDel(v.id);
+      selected.delete(v.id);
+      if (!$('detailView').hidden && $('detailView').dataset.id === v.id) closeOverlay('detailView');
+      await loadVersions();
+      if (!$('compareView').hidden) { if (selected.size >= 2) openCompare(); else closeOverlay('compareView'); }
+    }
+
+    function loadVersionIntoEditor(v) {
+      applyConfig(v.cfg);
+      closeOverlay('detailView'); closeOverlay('compareView');
+      $('saveStatus').textContent = `Caricata "${v.name}" nell'editor.`;
+    }
+
+    $('btnSaveVersion').addEventListener('click', async () => {
+      const btn = $('btnSaveVersion'), st = $('saveStatus');
+      btn.disabled = true;
+      st.textContent = 'Creo l\'anteprima…';
+      try {
+        const cfg = getConfig();
+        const thumb = await renderThumbnail(cfg);
+        const typed = $('versionName').value.trim();
+        const num = versions.length + 1;
+        const name = typed || `Versione ${num} · ${cfg.text.subtitle.trim() || 'Poster'}`;
+        const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, createdAt: new Date().toISOString(), cfg, thumb };
+        await versionPut(v);
+        $('versionName').value = '';
+        st.textContent = `Salvata: "${name}" — ${fmtDate(v.createdAt)}`;
+        await loadVersions();
+      } catch (err) {
+        console.error(err);
+        st.textContent = 'Errore nel salvataggio: ' + (err.message || err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $('btnCompare').addEventListener('click', openCompare);
+
+    function compareLayout(n) {
+      if (n <= 3) return [n, 1];
+      if (n === 4) return [2, 2];
+      if (n <= 6) return [3, 2];
+      return [4, 2];
+    }
+
+    function openCompare() {
+      const list = versions.filter(v => selected.has(v.id));
+      if (list.length < 2) return;
+      const [cols, rows] = compareLayout(list.length);
+      const grid = $('compareGrid');
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+      grid.innerHTML = list.map(v => `
+        <div class="compare-tile" data-id="${v.id}" style="background:${v.cfg.frame.wall}">
+          <div class="img-wrap"><img src="${v.thumb}" alt="" /></div>
+          <div class="compare-cap"><b>${escapeHtml(v.name)}</b><span>${fmtDate(v.createdAt)} · ${escapeHtml(frameLabel(v.cfg))} · ${escapeHtml(v.cfg.preset || 'Personalizzato')}</span></div>
+        </div>`).join('');
+      $('compareTitle').textContent = `Confronto di ${list.length} versioni`;
+      closeOverlay('detailView');
+      $('compareView').hidden = false;
+    }
+    $('compareGrid').addEventListener('click', (e) => {
+      const tile = e.target.closest('.compare-tile');
+      if (!tile) return;
+      const v = versions.find(x => x.id === tile.dataset.id);
+      if (v) { detailFromCompare = true; openDetail(v); }
+    });
+
+    function colorRow(label, hex) { return [label, `<i class="chip-color" style="background:${hex}"></i>${hex.toUpperCase()}`]; }
+    const PIN_NAMES = { heart: 'Cuore', pin: 'Pin classico', dot: 'Cerchio', star: 'Stella', none: 'Nessuno' };
+    const STYLE_NAMES = { italic: 'Corsivo', normal: 'Normale', caps: 'Maiuscoletto spaziato' };
+
+    function settingsGroups(cfg) {
+      const t = cfg.text, L = cfg.layout, p = cfg.pin, co = cfg.colors;
+      const fontName = (t.font.match(/'([^']+)'/) || [, t.font])[1];
+      return [
+        ['Mappa', [
+          ['Centro', `${cfg.view.center[1].toFixed(5)}, ${cfg.view.center[0].toFixed(5)}`],
+          ['Zoom', cfg.view.zoomRef.toFixed(2)], ['Rotazione', `${Math.round(cfg.view.bearing)}°`],
+          ['Spessore strade', `${cfg.roadWidth.toFixed(1)}×`], ['Etichette', cfg.labels ? 'Sì' : 'No']]],
+        ['Stile: ' + (cfg.preset || 'Personalizzato'), [
+          colorRow('Terra', co.land), colorRow('Acqua', co.water), colorRow('Edifici', co.building),
+          colorRow('Parchi', co.park), colorRow('Strade princ.', co.roadMajor), colorRow('Strade sec.', co.roadMinor)]],
+        ['Testi', [
+          ['Titolo', escapeHtml(t.title) || '—'], ['Seconda riga', t.line2On ? `${escapeHtml(t.line2)} (${t.line2Size}%, ${STYLE_NAMES[t.line2Style]})` : 'No'],
+          ['Coordinate', escapeHtml(t.coords) || '—'], ['Sottotitolo', escapeHtml(t.subtitle) || '—'],
+          ['Font', fontName], ['Dimensione titolo', t.titleSize], ['Spaziatura', `${t.tracking.toFixed(2)} em`], colorRow('Colore testi', t.color)]],
+        ['Segnaposto', [
+          ['Forma', PIN_NAMES[p.shape]], colorRow('Riempimento', p.fill),
+          p.strokeW > 0 ? colorRow(`Bordo (${p.strokeW})`, p.stroke) : ['Bordo', 'No'], ['Dimensione', p.size],
+          ['Posizione', `${p.lngLat[1].toFixed(5)}, ${p.lngLat[0].toFixed(5)}`]]],
+        ['Layout', [
+          colorRow('Sfondo', L.paper), ['Margine', L.edgeMode === 'passepartout' ? 'Passe-partout' : 'Trasparente'],
+          ['Distanza filetto', `${L.marginCm.toFixed(1)} cm`], ['Spessore filetto', L.borderW || 'Nessuno'],
+          ['Sfumatura', L.fadeOn ? `altezza ${L.fadeH}%, piena ${L.fadeSolid}%, morbidezza ${L.fadeSoft}%, intensità ${L.fadeStrength}%` : 'No']]],
+        ['Cornice e parete', [
+          ['Cornice', frameLabel(cfg)], ['Parete', `<i class="chip-color" style="background:${cfg.frame.wall}"></i>${escapeHtml(wallName(cfg.frame.wall))}`]]]
+      ];
+    }
+
+    function openDetail(v) {
+      const dv = $('detailView');
+      dv.dataset.id = v.id;
+      $('detailName').textContent = v.name;
+      $('detailDate').textContent = `Salvata il ${fmtDate(v.createdAt)}`;
+      $('detailBack').hidden = !detailFromCompare;
+      $('detailPreview').style.background = v.cfg.frame.wall;
+      $('detailPreview').innerHTML = `<img src="${v.thumb}" alt="" />`;
+      const f = getFrameById(v.cfg.frame.id);
+      $('detailFrame').innerHTML = `
+        <strong style="font-size:14px">${f.model} — ${f.colorName}</strong>, 40×50 cm<br />
+        Articolo IKEA <strong>${ikeaArticle(f)}</strong> · ${f.price}<br />
+        Telaio ${fmtCm(f.outerW)} × ${fmtCm(f.outerH)} cm · battuta ~${fmtCm(frameLipCm(f))} cm per lato
+        ${v.cfg.frame.on ? '' : '<br /><em>In questa versione l\'anteprima era senza cornice.</em>'}<br />
+        <a href="${f.url}" target="_blank" rel="noopener noreferrer">Compra su IKEA.it ↗</a>`;
+      $('detailSettings').innerHTML = settingsGroups(v.cfg).map(([title, rows]) => `
+        <div class="settings-group"><h4>${escapeHtml(title)}</h4>
+          ${rows.map(([k, val]) => `<div class="settings-row"><span>${k}</span><span>${val}</span></div>`).join('')}
+        </div>`).join('');
+      exportPanel($('exportPanelDetail'), () => v.cfg, () => slugify(v.name));
+      dv.hidden = false;
+    }
+    $('detailBack').addEventListener('click', () => closeOverlay('detailView'));
+    $('detailLoad').addEventListener('click', () => { const v = versions.find(x => x.id === $('detailView').dataset.id); if (v) loadVersionIntoEditor(v); });
+    $('detailDelete').addEventListener('click', () => { const v = versions.find(x => x.id === $('detailView').dataset.id); if (v) deleteVersion(v); });
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.close;
+      closeOverlay(id);
+      if (id === 'detailView' && detailFromCompare) closeOverlay('compareView');
+    }));
+    function closeOverlay(id) { $(id).hidden = true; }
+
+    // =====================================================================
+    // CONTROLS
+    // =====================================================================
+    function openTab(id) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === id));
+    }
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.tab)));
+
+    function setPaper(color, fromText, silent) {
       const hex = normalizeHex(color);
       if (!hex) return;
-      document.getElementById('colPaper').value = hex.toLowerCase();
-      const txt = document.getElementById('hexPaper');
-      if (!fromText) txt.value = hex;
-      txt.classList.remove('invalid');
+      $('colPaper').value = hex.toLowerCase();
+      if (!fromText) $('hexPaper').value = hex;
+      $('hexPaper').classList.remove('invalid');
       document.querySelectorAll('.bg-preset').forEach(b => b.classList.toggle('active', b.dataset.color === hex));
-      updateOverlayUI();
+      if (!silent) refreshOverlayOnly();
     }
-    document.getElementById('colPaper').addEventListener('input', (e) => setPaper(e.target.value));
-    document.getElementById('hexPaper').addEventListener('input', (e) => {
-      const ok = normalizeHex(e.target.value);
-      e.target.classList.toggle('invalid', !ok);
-      if (ok && e.target.value.replace('#', '').length === 6) setPaper(ok, true);
-    });
-    document.getElementById('hexPaper').addEventListener('change', (e) => {
-      const ok = normalizeHex(e.target.value);
-      if (ok) setPaper(ok); else { e.target.value = getPaper().toUpperCase(); e.target.classList.remove('invalid'); }
-    });
-    document.querySelectorAll('input[name="edgeMode"]').forEach(r => r.addEventListener('change', updateOverlayUI));
 
-    // --- BUILD PRESETS, WALLS, FRAMES ---
+    function renderPresetGrid() {
+      const grid = $('presetGrid');
+      const list = PRESETS.filter(p => state.presetCat === 'all' || p.cat === state.presetCat);
+      grid.innerHTML = list.map(p => `
+        <button class="preset-btn ${p.name === state.preset ? 'active' : ''}" data-name="${p.name}" title="${p.name}">
+          <span class="preset-swatch" style="background:linear-gradient(90deg, ${p.land} 0 50%, ${p.water} 50% 100%)"><i style="background:${p.roadMajor}"></i></span>
+          ${p.name}
+        </button>`).join('');
+      document.querySelectorAll('.preset-cat').forEach(c => c.classList.toggle('active', c.dataset.cat === state.presetCat));
+    }
+
+    function applyPreset(p) {
+      $('colBg').value = p.land.toLowerCase(); $('colWater').value = p.water.toLowerCase();
+      $('colBuilding').value = p.building.toLowerCase(); $('colPark').value = p.park.toLowerCase();
+      $('colRoadMajor').value = p.roadMajor.toLowerCase(); $('colRoadMinor').value = p.roadMinor.toLowerCase();
+      $('colText').value = p.text.toLowerCase(); $('colPin').value = p.pin.toLowerCase();
+      state.preset = p.name;
+      setPaper(p.land, false, true); // background follows the preset (change it after if you like)
+      renderPresetGrid();
+      refreshAll();
+    }
+
+    function syncSelectionsUI() {
+      renderPresetGrid();
+      document.querySelectorAll('.wall-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.wall));
+      document.querySelectorAll('.frame-chip').forEach(c => c.classList.toggle('active', c.dataset.frameId === state.frameId));
+      $('valBearing').textContent = `${Math.round(state.view.bearing)}°`;
+    }
+
     function initControls() {
-      const presetGrid = document.getElementById('presetGrid');
-      PRESETS.forEach(p => {
-        const b = document.createElement('button');
-        b.className = 'preset-btn';
-        b.innerHTML = `<div class="preset-swatch"><span style="background:${p.bg}"></span><span style="background:${p.water}"></span><span style="background:${p.roadMajor}"></span></div>${p.name}`;
-        b.addEventListener('click', () => {
-          document.getElementById('colBg').value = p.bg;
-          document.getElementById('colWater').value = p.water;
-          document.getElementById('colBuilding').value = p.building;
-          document.getElementById('colPark').value = p.park;
-          document.getElementById('colRoadMajor').value = p.roadMajor;
-          document.getElementById('colRoadMinor').value = p.roadMinor;
-          document.getElementById('colText').value = p.text;
-          document.getElementById('colPin').value = p.pin;
-          applyMapColors();
-          updateMarker();
-        });
-        presetGrid.appendChild(b);
+      $('presetCats').innerHTML = PRESET_CATS.map(c => {
+        const n = c.id === 'all' ? PRESETS.length : PRESETS.filter(p => p.cat === c.id).length;
+        return `<button class="preset-cat" data-cat="${c.id}">${c.name} ${n}</button>`;
+      }).join('');
+      $('presetCats').addEventListener('click', (e) => {
+        const b = e.target.closest('.preset-cat'); if (!b) return;
+        state.presetCat = b.dataset.cat; renderPresetGrid();
+      });
+      $('presetGrid').addEventListener('click', (e) => {
+        const b = e.target.closest('.preset-btn'); if (!b) return;
+        applyPreset(PRESETS.find(p => p.name === b.dataset.name));
+      });
+      renderPresetGrid();
+
+      $('bgPresets').innerHTML = PAPER_PRESETS.map(pp => `<button class="bg-preset" data-color="${pp.color}"><span class="dot" style="background:${pp.color}"></span>${pp.name}</button>`).join('');
+      $('bgPresets').addEventListener('click', (e) => { const b = e.target.closest('.bg-preset'); if (b) setPaper(b.dataset.color); });
+      $('colPaper').addEventListener('input', (e) => setPaper(e.target.value));
+      $('hexPaper').addEventListener('input', (e) => {
+        const ok = normalizeHex(e.target.value);
+        e.target.classList.toggle('invalid', !ok);
+        if (ok && e.target.value.replace('#', '').length === 6) setPaper(ok, true);
+      });
+      $('hexPaper').addEventListener('change', (e) => {
+        const ok = normalizeHex(e.target.value);
+        if (ok) setPaper(ok); else { e.target.value = normalizeHex($('colPaper').value); e.target.classList.remove('invalid'); }
       });
 
-      const bgPresets = document.getElementById('bgPresets');
-      PAPER_PRESETS.forEach(pp => {
-        const b = document.createElement('button');
-        b.className = 'bg-preset';
-        b.dataset.color = pp.color;
-        b.innerHTML = `<span class="dot" style="background:${pp.color}"></span>${pp.name}`;
-        b.addEventListener('click', () => setPaper(pp.color));
-        bgPresets.appendChild(b);
-      });
-      setPaper(getPaper());
-
-      const wallSwatches = document.getElementById('wallSwatches');
-      WALL_COLORS.forEach((w, idx) => {
-        const b = document.createElement('button');
-        b.className = 'wall-btn' + (idx === 0 ? ' active' : '');
-        b.style.background = w.color;
-        b.title = w.name;
-        b.addEventListener('click', () => {
-          document.querySelectorAll('.wall-btn').forEach(x => x.classList.remove('active'));
-          b.classList.add('active');
-          state.wallColor = w.color;
-          updateFramePreview();
-        });
-        wallSwatches.appendChild(b);
+      $('wallSwatches').innerHTML = WALL_COLORS.map(w => `<button class="wall-btn" data-color="${w.color}" title="${w.name}"><span style="background:${w.color}"></span>${w.name}</button>`).join('');
+      $('wallSwatches').addEventListener('click', (e) => {
+        const b = e.target.closest('.wall-btn'); if (!b) return;
+        state.wall = b.dataset.color; syncSelectionsUI(); updateFramePreview(); scheduleAutosave();
       });
 
-      const container = document.getElementById('frameSelectorContainer');
       const grouped = {};
-      IKEA_FRAMES.forEach(f => {
-        if (!grouped[f.model]) grouped[f.model] = [];
-        grouped[f.model].push(f);
+      IKEA_FRAMES.forEach(f => { (grouped[f.model] = grouped[f.model] || []).push(f); });
+      $('frameSelectorContainer').innerHTML = Object.keys(grouped).map(model => {
+        const prices = [...new Set(grouped[model].map(f => f.price))];
+        return `<div class="frame-group"><div class="frame-group-label"><span>${model}</span><span>${prices.length > 1 ? 'da ' : ''}${prices[0]}</span></div>
+          <div class="frame-options">${grouped[model].map(f => `<button class="frame-chip" data-frame-id="${f.id}"><span class="frame-dot" style="background:${f.swatch}"></span>${f.colorName}</button>`).join('')}</div></div>`;
+      }).join('');
+      $('frameSelectorContainer').addEventListener('click', (e) => {
+        const b = e.target.closest('.frame-chip'); if (!b) return;
+        state.frameId = b.dataset.frameId; syncSelectionsUI(); refreshOverlayOnly();
       });
 
-      Object.keys(grouped).forEach(model => {
-        const grp = document.createElement('div');
-        grp.className = 'frame-group';
-        const prices = [...new Set(grouped[model].map(f => f.price))];
-        grp.innerHTML = `<div class="frame-group-label"><span>${model}</span><span>${prices.length > 1 ? 'da ' : ''}${prices[0]}</span></div>`;
-        const opts = document.createElement('div');
-        opts.className = 'frame-options';
-        grouped[model].forEach(f => {
-          const chip = document.createElement('button');
-          chip.className = 'frame-chip' + (f.id === state.selectedFrameId ? ' active' : '');
-          chip.dataset.frameId = f.id;
-          chip.innerHTML = `<span class="frame-dot" style="background:${f.swatch}"></span>${f.colorName}`;
-          chip.addEventListener('click', () => {
-            document.querySelectorAll('.frame-chip').forEach(c => c.classList.remove('active'));
-            chip.classList.add('active');
-            state.selectedFrameId = f.id;
-            updateOverlayUI();
-          });
-          opts.appendChild(chip);
-        });
-        grp.appendChild(opts);
-        container.appendChild(grp);
+      // map colours: user edits make the style "Personalizzato"
+      ['colBg', 'colWater', 'colBuilding', 'colPark', 'colRoadMajor', 'colRoadMinor'].forEach(id => $(id).addEventListener('input', () => {
+        state.preset = ''; renderPresetGrid(); refreshMap(); updateLabels(); scheduleAutosave();
+      }));
+      ['roadWidth', 'toggleLabels'].forEach(id => $(id).addEventListener('input', () => { refreshMap(); updateLabels(); scheduleAutosave(); }));
+      $('mapBearing').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.view.bearing = v; $('valBearing').textContent = `${v}°`;
+        map.setBearing(v);
       });
+      ['inputTitle', 'toggleLine2', 'inputLine2', 'line2Size', 'line2Style', 'inputCoords', 'inputSubtitle', 'fontFamily', 'titleSize', 'titleTracking', 'colText',
+        'marginCm', 'borderWidth', 'toggleGuide', 'fadeOn', 'fadeHeight', 'fadeSolid', 'fadeSoft', 'fadeStrength', 'toggleFrame'
+      ].forEach(id => $(id).addEventListener('input', refreshOverlayOnly));
+      document.querySelectorAll('input[name="edgeMode"]').forEach(r => r.addEventListener('change', refreshOverlayOnly));
+      ['pinShape', 'colPin', 'colPinStroke', 'pinStrokeW', 'pinSize'].forEach(id => $(id).addEventListener('input', () => { updateMarker(); updateLabels(); scheduleAutosave(); }));
+
+      $('btnSyncCoords').addEventListener('click', () => {
+        const [lng, lat] = state.pinLngLat;
+        $('inputCoords').value = `${toDMS(lat, true)}  ${toDMS(lng, false)}`;
+        refreshOverlayOnly();
+      });
+      $('btnResetPalinuro').addEventListener('click', () => {
+        state.pinLngLat = [...DEFAULT_CENTER];
+        state.view = { center: [...DEFAULT_CENTER], zoomRef: DEFAULT_ZOOM_REF, bearing: 0 };
+        map.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM_REF + Math.log2(previewK()), bearing: 0 });
+        $('mapBearing').value = 0; $('valBearing').textContent = '0°';
+        $('inputCoords').value = `40° 01' 26" N  15° 17' 40" E`;
+        $('inputSubtitle').value = 'Scoglio del Coniglio, Palinuro';
+        updateMarker(); refreshOverlayOnly();
+      });
+      $('btnSearch').addEventListener('click', searchPlace);
+      $('placeSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchPlace(); });
+
+      exportPanel($('exportPanelMain'), getConfig, () => slugify($('inputSubtitle').value || $('inputTitle').value));
     }
 
-    // --- EVENT LISTENERS ---
-    ['colBg','colWater','colBuilding','colPark','colRoadMajor','colRoadMinor','roadWidth','toggleLabels'].forEach(id => {
-      document.getElementById(id).addEventListener('input', applyMapColors);
-    });
+    function toDMS(deg, isLat) {
+      const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
+      const abs = Math.abs(deg);
+      let d = Math.floor(abs), m = Math.floor((abs - d) * 60), s = Math.round(((abs - d) * 60 - m) * 60);
+      if (s === 60) { s = 0; m += 1; }
+      if (m === 60) { m = 0; d += 1; }
+      return `${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}' ${String(s).padStart(2, '0')}" ${dir}`;
+    }
 
-    document.getElementById('mapBearing').addEventListener('input', (e) => {
-      const v = Number(e.target.value);
-      document.getElementById('valBearing').textContent = `${v}°`;
-      map.setBearing(v);
-    });
-
-    ['inputTitle','inputCoords','inputSubtitle','fontFamily','titleSize','titleTracking','colText','marginCm','borderWidth','fadeHeight','fadeSolid','toggleGuide','toggleFrame'].forEach(id => {
-      document.getElementById(id).addEventListener('input', updateOverlayUI);
-    });
-
-    ['pinShape','colPin','pinSize'].forEach(id => {
-      document.getElementById(id).addEventListener('input', updateMarker);
-    });
-
-    document.getElementById('btnResetPalinuro').addEventListener('click', () => {
-      state.pinLngLat = [...DEFAULT_CENTER];
-      map.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, bearing: 0 });
-      document.getElementById('mapBearing').value = 0;
-      document.getElementById('valBearing').textContent = '0°';
-      document.getElementById('inputCoords').value = `40° 01' 26" N  15° 17' 40" E`;
-      document.getElementById('inputSubtitle').value = 'Scoglio del Coniglio, Palinuro';
-      updateMarker();
-      updateOverlayUI();
-    });
-
-    // Nominatim search
     async function searchPlace() {
-      const q = document.getElementById('placeSearch').value.trim();
+      const q = $('placeSearch').value.trim();
       if (!q) return;
-      const btn = document.getElementById('btnSearch');
-      btn.textContent = '...';
+      const btn = $('btnSearch');
+      btn.textContent = '…';
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
         const data = await res.json();
         if (data && data.length) {
-          const lat = parseFloat(data[0].lat);
-          const lon = parseFloat(data[0].lon);
+          const lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon);
           state.pinLngLat = [lon, lat];
-          map.flyTo({ center: [lon, lat], zoom: 14 });
-          document.getElementById('inputCoords').value = `${toDMS(lat, true)}  ${toDMS(lon, false)}`;
-          updateMarker();
-          updateOverlayUI();
+          map.flyTo({ center: [lon, lat], zoom: 13.7 + Math.log2(previewK()) });
+          $('inputCoords').value = `${toDMS(lat, true)}  ${toDMS(lon, false)}`;
+          updateMarker(); refreshOverlayOnly();
         } else {
           alert('Luogo non trovato. Prova con un nome più specifico.');
         }
@@ -1423,181 +2476,33 @@
         btn.textContent = 'Vai';
       }
     }
-    document.getElementById('btnSearch').addEventListener('click', searchPlace);
-    document.getElementById('placeSearch').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') searchPlace();
-    });
 
-    // --- HIGH-RES COMPOSITOR (4724 x 5906 px @ 300 DPI = 40 x 50 cm) ---
-    async function renderHighResPosterCanvas() {
-      const W = 4724;
-      const H = 5906;
-      const vp = document.getElementById('posterViewport');
-      const scale = W / vp.clientWidth;
-
-      const out = document.createElement('canvas');
-      out.width = W;
-      out.height = H;
-      const ctx = out.getContext('2d');
-
-      const bg = getPaper();
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      const mapCanvas = map.getCanvas();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(mapCanvas, 0, 0, W, H);
-
-      const fadeH = (Number(document.getElementById('fadeHeight').value) / 100) * H;
-      const fadeSolid = Number(document.getElementById('fadeSolid').value) / 100;
-      const grad = ctx.createLinearGradient(0, H, 0, H - fadeH);
-      grad.addColorStop(0, bg);
-      grad.addColorStop(fadeSolid, bg);
-      grad.addColorStop(1, bg + '00');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, H - fadeH, W, fadeH);
-
-      const shape = document.getElementById('pinShape').value;
-      if (shape !== 'none') {
-        const pt = map.project(state.pinLngLat);
-        const px = pt.x * scale;
-        const py = pt.y * scale;
-        const pinSize = Number(document.getElementById('pinSize').value) * scale;
-        const pinColor = document.getElementById('colPin').value;
-        const svgStr = createPinSVG(shape, pinColor, pinSize);
-        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
-        await new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            const dy = shape === 'pin' ? py - pinSize : py - pinSize / 2;
-            ctx.drawImage(img, px - pinSize / 2, dy, pinSize, pinSize);
-            URL.revokeObjectURL(url);
-            resolve();
-          };
-          img.onerror = resolve;
-          img.src = url;
-        });
-      }
-
-      const textCol = document.getElementById('colText').value;
-      const marginCm = Number(document.getElementById('marginCm').value);
-      const marginPx = (marginCm / 40) * W;
-      if (getEdgeMode() === 'passepartout') {
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, marginPx);
-        ctx.fillRect(0, H - marginPx, W, marginPx);
-        ctx.fillRect(0, 0, marginPx, H);
-        ctx.fillRect(W - marginPx, 0, marginPx, H);
-      }
-      const borderW = Number(document.getElementById('borderWidth').value) * scale;
-      if (borderW > 0) {
-        ctx.strokeStyle = textCol;
-        ctx.lineWidth = borderW;
-        // CSS draws the border inside the inset box: align the stroke the same way
-        ctx.strokeRect(marginPx + borderW / 2, marginPx + borderW / 2, W - 2 * marginPx - borderW, H - 2 * marginPx - borderW);
-      }
-
-      await document.fonts.ready;
-      const font = document.getElementById('fontFamily').value;
-      const titleSize = Number(document.getElementById('titleSize').value) * scale;
-      const trackingPx = Number(document.getElementById('titleTracking').value) * titleSize;
-      const coordsSize = Math.max(9, Math.round(Number(document.getElementById('titleSize').value) * 0.54)) * scale;
-      const subSize = Math.max(10, Math.round(Number(document.getElementById('titleSize').value) * 0.62)) * scale;
-
-      const titleText = document.getElementById('inputTitle').value.toUpperCase();
-      const coordsText = document.getElementById('inputCoords').value;
-      const subText = document.getElementById('inputSubtitle').value;
-
-      ctx.fillStyle = textCol;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-
-      const baseBottom = H - Math.max(marginPx + 14 * scale, H * 0.055);
-      const subY = baseBottom;
-      const coordsY = subY - subSize * 1.45;
-      const titleY = coordsY - coordsSize * 1.95;
-
-      function drawTrackedText(str, cx, y, spacing) {
-        const chars = Array.from(str);
-        const widths = chars.map(c => ctx.measureText(c).width);
-        const total = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
-        let curX = cx - total / 2;
-        chars.forEach((c, i) => {
-          ctx.fillText(c, curX + widths[i] / 2, y);
-          curX += widths[i] + spacing;
-        });
-      }
-
-      ctx.font = `500 ${titleSize}px ${font}`;
-      drawTrackedText(titleText, W / 2, titleY, trackingPx);
-
-      ctx.font = `400 ${coordsSize}px ${font}`;
-      const coordsWidth = ctx.measureText(coordsText).width + coordsText.length * (coordsSize * 0.06);
-      drawTrackedText(coordsText, W / 2, coordsY, coordsSize * 0.06);
-
-      const lineGap = 14 * scale;
-      const lineLen = 28 * scale;
-      const lineY = coordsY - coordsSize * 0.32;
-      ctx.strokeStyle = textCol;
-      ctx.globalAlpha = 0.7;
-      ctx.lineWidth = Math.max(2, scale * 1.1);
-      ctx.beginPath();
-      ctx.moveTo(W / 2 - coordsWidth / 2 - lineGap - lineLen, lineY);
-      ctx.lineTo(W / 2 - coordsWidth / 2 - lineGap, lineY);
-      ctx.moveTo(W / 2 + coordsWidth / 2 + lineGap, lineY);
-      ctx.lineTo(W / 2 + coordsWidth / 2 + lineGap + lineLen, lineY);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      ctx.font = `300 ${subSize}px ${font}`;
-      drawTrackedText(subText, W / 2, subY, subSize * 0.04);
-
-      return out;
+    function fitPosterToStage() {
+      const stage = $('stage');
+      // room for the widest frame (EDSBRUK, 47 × 57 cm) plus some wall around it
+      const needW = 47 * REF_PX_PER_CM + 60, needH = 57 * REF_PX_PER_CM + 60;
+      previewScale = Math.max(0.3, Math.min((stage.clientWidth - 40) / needW, (stage.clientHeight - 40) / needH));
+      $('frameShell').style.transform = `scale(${previewScale})`;
+      map.setPixelRatio(previewDensity());
+      map.resize();
+      syncMapView();
+      refreshAll();
     }
 
-    document.getElementById('btnExportPNG').addEventListener('click', async () => {
-      const status = document.getElementById('exportStatus');
-      status.textContent = 'Generazione PNG 40×50 cm (300 DPI) in corso...';
-      try {
-        const canvas = await renderHighResPosterCanvas();
-        const link = document.createElement('a');
-        link.download = 'ioty-poster-40x50-300dpi.png';
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        status.textContent = 'PNG 40×50 cm scaricato con successo.';
-      } catch (err) {
-        status.textContent = 'Errore durante l\'esportazione PNG.';
-        console.error(err);
-      }
-    });
-
-    document.getElementById('btnExportPDF').addEventListener('click', async () => {
-      const status = document.getElementById('exportStatus');
-      status.textContent = 'Generazione PDF 400×500 mm in corso...';
-      try {
-        const canvas = await renderHighResPosterCanvas();
-        const imgData = canvas.toDataURL('image/jpeg', 0.96);
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({
-          orientation: 'portrait',
-          unit: 'mm',
-          format: [400, 500],
-          compress: true
-        });
-        pdf.addImage(imgData, 'JPEG', 0, 0, 400, 500);
-        pdf.save('ioty-poster-40x50.pdf');
-        status.textContent = 'PDF 40×50 cm scaricato con successo.';
-      } catch (err) {
-        status.textContent = 'Errore durante l\'esportazione PDF.';
-        console.error(err);
-      }
-    });
-
+    // =====================================================================
+    // START
+    // =====================================================================
     initControls();
+    try {
+      const saved = JSON.parse(localStorage.getItem('ioty-current') || 'null');
+      if (saved && saved.v === 2) applyConfig(saved);
+    } catch (e) { /* ignore broken autosave */ }
+    syncSelectionsUI();
     window.addEventListener('resize', fitPosterToStage);
     fitPosterToStage();
+    document.fonts.ready.then(() => drawPreviewOverlay());
+    loadVersions().catch(err => console.error(err));
+    settingGet('cmykProfile').then(p => { cmykProfile = p || null; renderCmykBox(); }).catch(() => renderCmykBox());
   </script>
 </body>
 </html>

@@ -6,26 +6,16 @@
 
 ## Features
 
-- **100% Real Cartography**: Built with [MapLibre GL JS](https://maplibre.org/) and [OpenFreeMap](https://openfreemap.org/) vector tiles (OpenStreetMap data). Search any place worldwide via Nominatim or fine-tune pan, zoom, and rotation manually.
-- **Full Style Customization**:
-  - 5 one-click color presets (Cream, Night, Minimal, Sand, Sage)
-  - Custom color pickers for land, water, buildings, parks, major roads, and minor roads
-  - Adjustable road widths and optional map labels toggle
-- **Typography & Marker Controls**:
-  - Custom title, coordinates (with 1-click DMS sync from pin position), and subtitle
-  - Curated print fonts (*Montserrat*, *Playfair Display*, *Cormorant Garamond*, *Inter*)
-  - Click-to-place custom markers (Heart, Pin, Dot, Star)
-- **Poster background & edge mode**:
-  - Paper presets (Bianco, Carta, Avorio) or any custom colour via picker or hex input
-  - *Passe-partout* (plain paper outside the inner border) or *Margine trasparente* (map bleeds to the edge)
-- **IKEA 40×50 cm Frame Simulator**:
-  - All 17 IKEA.it 40×50 frames (FISKBO, KNOPPÄNG, HÄCKHAGTORN, LOMVIKEN, RÖDALM, SILVERHÖJDEN, KLOTKÖRSBÄR, EDSBRUK) with prices and links
-  - Outer size from IKEA's official measurements; front profile width and colour profile measured from each 40×50 product photo
-  - Per-frame lip over the print (from ~0.25 cm on LOMVIKEN to ~1 cm on RÖDALM), reflected in the safety guide and margin calculator
-- **Print-Ready Export**:
-  - **PNG 300 DPI** (`4724 × 5906 px`)
-  - **PDF 400 × 500 mm** via [jsPDF](https://github.com/parallax/jsPDF)
-  - Automatically excludes UI guides and frame mockups for clean lab printing
+- **Fixed design sheet**: the poster is always laid out on the same 40×50 reference sheet; resizing the window only scales the preview, never the composition. Preview and print files share the same drawing code (WYSIWYG).
+- **Real cartography**: [MapLibre GL JS](https://maplibre.org/) + [OpenFreeMap](https://openfreemap.org/) vector tiles (OpenStreetMap data), place search via Nominatim, pan/zoom/rotation.
+- **37 map presets** in 6 categories (Chiari, Caldi, Freschi, Verdi, Scuri, Colorati) plus custom colours for land, water, buildings, parks and roads.
+- **Texts**: title, optional second line for names (size, italic/normal/caps), coordinates synced from the pin, subtitle; the block recomposes itself when lines are added or removed.
+- **Pin**: heart, pin, dot or star with fill colour and optional outline (e.g. white).
+- **Poster background & edge**: paper presets (Bianco, Carta, Avorio) or any hex colour; *Passe-partout* or *Margine trasparente*; inner border distance and weight.
+- **Smooth bottom fade**: height, solid zone, softness and intensity; computed per pixel with dithering in print files (no banding).
+- **IKEA 40×50 frame simulator**: all 17 IKEA.it 40×50 frames with official outer sizes, profile and colours measured from product photos, per-frame lip; 8 wall colours.
+- **Versions**: save the whole configuration (auto or custom name, date and time), list and delete, compare 2–8 side by side, open a version to see every setting, the exact IKEA frame to buy and its print files.
+- **Print files**: 300/240/150 DPI, bleed 0/2/3/5 mm; PNG RGB (with DPI metadata), PDF RGB, PDF CMYK via Little CMS with your ICC profile embedded as output intent. The map is re-rendered natively at print resolution.
 
 ## Quick Start
 
@@ -45,5 +35,6 @@ No build step or dependencies required.
 ## Credits
 
 - Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
-- Vector tiles by [OpenFreeMap](https://openfreemap.org/)
-- Rendering by [MapLibre GL JS](https://maplibre.org/), PDF export by [jsPDF](https://github.com/parallax/jsPDF)
+- Vector tiles by [OpenFreeMap](https://openfreemap.org/), rendering by [MapLibre GL JS](https://maplibre.org/)
+- Several map themes adapted from [maptoposter](https://github.com/originalankur/maptoposter) (MIT)
+- CMYK conversion by [lcms-wasm](https://github.com/mattdesl/lcms-wasm) / Little CMS (MIT)
