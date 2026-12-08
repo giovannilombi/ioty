@@ -8,7 +8,7 @@
 
 - **Fixed design sheet**: the poster is always laid out on the same 40×50 reference sheet; resizing the window only scales the preview, never the composition. Preview and print files share the same drawing code (WYSIWYG).
 - **Real cartography**: [MapLibre GL JS](https://maplibre.org/) + [OpenFreeMap](https://openfreemap.org/) vector tiles (OpenStreetMap data), place search via Nominatim, pan/zoom/rotation.
-- **37 map presets** in 6 categories (Chiari, Caldi, Freschi, Verdi, Scuri, Colorati) plus custom colours for land, water, buildings, parks and roads.
+- **108 map presets** in 11 categories (Chiari, Monocromi, Caldi, Vintage, Mare, Verdi, Pastello, Scuri, Metallici, Colorati, plus *I miei*), with search. Every colour (map, text, pin, poster background) can be changed; edits can be saved into the preset, as a new personal preset, or reverted. Presets sync with the cloud.
 - **Texts**: title, optional second line for names (size, italic/normal/caps), coordinates synced from the pin, subtitle; the block recomposes itself when lines are added or removed.
 - **Pin**: heart, pin, dot or star with fill colour and optional outline (e.g. white).
 - **Poster background & edge**: paper presets (Bianco, Carta, Avorio) or any hex colour; *Passe-partout* or *Margine trasparente*; inner border distance and weight.

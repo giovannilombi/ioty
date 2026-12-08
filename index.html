@@ -603,6 +603,16 @@
     .preset-swatch { height: 22px; border: 1px solid rgba(255,255,255,0.08); position: relative; }
     .preset-swatch i { position: absolute; left: 6px; right: 6px; top: 50%; height: 2px; margin-top: -1px; }
 
+    .preset-swatch b { position: absolute; right: 4px; bottom: 2px; font: 600 10px/1 Georgia, serif; padding: 1px 3px; border-radius: 2px; }
+    .preset-btn .edited { color: var(--ui-accent); margin-left: 2px; }
+    .preset-btn .del-preset { display: none; }
+    .preset-bar:empty { display: none; }
+    .preset-bar { margin-top: 10px; background: rgba(224, 90, 71, 0.08); border: 1px solid rgba(224, 90, 71, 0.35); border-radius: 7px; padding: 9px 10px; font-size: 12px; line-height: 1.4; }
+    .preset-bar .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+    .preset-bar button { background: var(--ui-card); border: 1px solid var(--ui-border); color: var(--ui-text); border-radius: 5px; font-size: 11.5px; padding: 4px 9px; cursor: pointer; }
+    .preset-bar button.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+    .preset-bar button.danger { color: #ff9b8f; }
+
     /* Wall colours with labels */
     .wall-swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .wall-btn {
@@ -723,12 +733,13 @@
 
       <div class="section">
         <div class="section-title">Preset stile <span class="title-note" id="presetCurrent"></span></div>
+        <input type="text" id="presetSearch" placeholder="Cerca un preset…" style="margin-bottom:8px" />
         <div class="preset-cats" id="presetCats"></div>
         <div class="preset-grid" id="presetGrid"></div>
       </div>
 
       <div class="section">
-        <div class="section-title">Palette colori mappa</div>
+        <div class="section-title">Palette colori</div>
         <div class="color-grid">
           <div class="color-item"><span>Terra</span><input type="color" id="colBg" value="#EFECE6" /></div>
           <div class="color-item"><span>Mare / Acqua</span><input type="color" id="colWater" value="#6B90AC" /></div>
@@ -736,7 +747,11 @@
           <div class="color-item"><span>Parchi / Verde</span><input type="color" id="colPark" value="#E3E6DC" /></div>
           <div class="color-item"><span>Strade princ.</span><input type="color" id="colRoadMajor" value="#3B3A37" /></div>
           <div class="color-item"><span>Strade sec.</span><input type="color" id="colRoadMinor" value="#7A7770" /></div>
+          <div class="color-item"><span>Testi e linee</span><input type="color" id="colTextM" /></div>
+          <div class="color-item"><span>Segnaposto</span><input type="color" id="colPinM" /></div>
+          <div class="color-item"><span>Sfondo poster</span><input type="color" id="colPaperM" /></div>
         </div>
+        <div class="preset-bar" id="presetBar"></div>
       </div>
 
       <div class="section">
@@ -1088,19 +1103,24 @@
     // open-source maptoposter project (MIT), the others follow popular map-poster palettes.
     const PRESET_CATS = [
       { id: 'all', name: 'Tutti' },
+      { id: 'mine', name: 'I miei' },
       { id: 'light', name: 'Chiari' },
+      { id: 'mono', name: 'Monocromi' },
       { id: 'warm', name: 'Caldi' },
-      { id: 'cool', name: 'Freschi' },
+      { id: 'vintage', name: 'Vintage' },
+      { id: 'cool', name: 'Mare' },
       { id: 'green', name: 'Verdi' },
+      { id: 'pastel', name: 'Pastello' },
       { id: 'dark', name: 'Scuri' },
+      { id: 'metal', name: 'Metallici' },
       { id: 'pop', name: 'Colorati' }
     ];
     // [name, cat, land, water, building, park, roadMajor, roadMinor, text, pin]
     const PRESET_ROWS = [
       ['Minimal', 'light', '#F7F7F5', '#CBD5E1', '#E7E7E4', '#ECEEEB', '#222222', '#999999', '#1C1C1C', '#C81E1E'],
-      ['Bianco e nero', 'light', '#FFFFFF', '#D5D5D5', '#EFEFEF', '#F2F2F2', '#111111', '#555555', '#111111', '#C81E1E'],
-      ['Contrasto', 'light', '#FFFFFF', '#B0B0B0', '#E6E6E6', '#ECECEC', '#0F0F0F', '#404040', '#000000', '#D7263D'],
-      ['Inchiostro', 'light', '#FAF8F5', '#E8E4E0', '#EFEBE6', '#F0EDE8', '#4A4A4A', '#909090', '#2C2C2C', '#8B2500'],
+      ['Bianco e nero', 'mono', '#FFFFFF', '#D5D5D5', '#EFEFEF', '#F2F2F2', '#111111', '#555555', '#111111', '#C81E1E'],
+      ['Contrasto', 'mono', '#FFFFFF', '#B0B0B0', '#E6E6E6', '#ECECEC', '#0F0F0F', '#404040', '#000000', '#D7263D'],
+      ['Inchiostro', 'mono', '#FAF8F5', '#E8E4E0', '#EFEBE6', '#F0EDE8', '#4A4A4A', '#909090', '#2C2C2C', '#8B2500'],
       ['Crema', 'light', '#EFECE6', '#6B90AC', '#DFDAD0', '#E3E6DC', '#3B3A37', '#7A7770', '#2B2A28', '#B91C2E'],
       ['Scandinavo', 'light', '#F2F1EE', '#C9D3D6', '#E5E3DE', '#E3E6E0', '#3E4244', '#9A9D9C', '#2F3335', '#B5523B'],
       ['Grafite', 'light', '#F4F1EA', '#D6D2C8', '#E6E1D7', '#E7E3D9', '#3A3835', '#8D8880', '#2E2C29', '#A33B2B'],
@@ -1110,30 +1130,101 @@
       ['Autunno', 'warm', '#FBF7F0', '#D8CFC0', '#EFE6D8', '#E8E0D0', '#B8450A', '#D9A050', '#8B4513', '#8B2500'],
       ['Tramonto', 'warm', '#FDF5F0', '#F0D8D0', '#F7E6DD', '#F8E8E0', '#D87A5A', '#F0B8A8', '#C45C3E', '#C45C3E'],
       ['Rosa cipria', 'warm', '#F5E9E4', '#D9B8B5', '#EDDCD6', '#EADFD6', '#8E5B5B', '#BC9796', '#6E4343', '#B04A5A'],
-      ['Atlante vintage', 'warm', '#EFE4CC', '#B7C4B1', '#E3D5B8', '#DED6B8', '#5C4632', '#9C8466', '#4A3828', '#8E2C1E'],
+      ['Atlante vintage', 'vintage', '#EFE4CC', '#B7C4B1', '#E3D5B8', '#DED6B8', '#5C4632', '#9C8466', '#4A3828', '#8E2C1E'],
       ['Senape', 'warm', '#F3EBD6', '#9FB5B0', '#E6DCC2', '#E3DDC0', '#3D3A33', '#8F8770', '#2F2C26', '#C9962B'],
       ['Oceano', 'cool', '#F0F8FA', '#B8D8E8', '#E1EDF1', '#D8EAE8', '#2A7A9A', '#70B8D0', '#1A5F7A', '#E05A47'],
       ['Blu monocromo', 'cool', '#F5F8FA', '#D0E0F0', '#E6EDF4', '#E0EAF2', '#2A5580', '#7AA0C8', '#1A3A5C', '#C0392B'],
       ['Mediterraneo', 'cool', '#FBF8F2', '#3B74A8', '#EFE9DD', '#EAE6D6', '#2D3B4A', '#8E9AA6', '#1F3B57', '#D9822B'],
       ['Carta da zucchero', 'cool', '#EEF2F5', '#8FA9BF', '#DFE5EB', '#E3E8E6', '#3E546A', '#9AABBB', '#2E4053', '#C25B4E'],
       ['Rame e patina', 'cool', '#E8F0F0', '#C0D8D8', '#DCE6E4', '#D8E8E0', '#5A8A8A', '#88B4B4', '#2A5A5A', '#B87333'],
-      ['Pastello', 'cool', '#FAF7F2', '#D4E4ED', '#EEE9E2', '#E8EDE4', '#9BA4B0', '#C9C0C9', '#5D5A6D', '#C08497'],
-      ['Lavanda', 'cool', '#F3F0F6', '#C5C9E3', '#E6E1EC', '#E4E6E3', '#5B5378', '#A59FBC', '#463F60', '#9B4F7A'],
+      ['Pastello', 'pastel', '#FAF7F2', '#D4E4ED', '#EEE9E2', '#E8EDE4', '#9BA4B0', '#C9C0C9', '#5D5A6D', '#C08497'],
+      ['Lavanda', 'pastel', '#F3F0F6', '#C5C9E3', '#E6E1EC', '#E4E6E3', '#5B5378', '#A59FBC', '#463F60', '#9B4F7A'],
       ['Salvia', 'green', '#E8ECE6', '#6B8A8E', '#D8DFD5', '#DCE4D8', '#2F3B34', '#6F7E75', '#243029', '#C43E3E'],
       ['Foresta', 'green', '#F0F4F0', '#B8D4D4', '#E1E8E1', '#D4E8D4', '#3D6B55', '#7AAA90', '#2D4A3E', '#B5523B'],
       ['Oliva', 'green', '#F2F0E4', '#B6C2B0', '#E4E2D2', '#DCDEC4', '#4F5536', '#9A9D80', '#3C4128', '#A0522D'],
       ['Menta', 'green', '#F1F8F5', '#BFE3DC', '#E2EFEA', '#D7EDE3', '#2F6F5E', '#8CC2B2', '#245247', '#E07A5F'],
       ['Notte', 'dark', '#161D29', '#0C121B', '#202A3A', '#1A2431', '#D8DEE9', '#5E6C84', '#F0F4F8', '#E05A47'],
       ['Noir', 'dark', '#0B0B0B', '#1C1C1C', '#161616', '#141414', '#F2F2F2', '#7A7A7A', '#FFFFFF', '#E05A47'],
-      ['Blu mezzanotte', 'dark', '#0A1628', '#061020', '#132238', '#0F2235', '#C9A227', '#8B7355', '#D4AF37', '#D4AF37'],
+      ['Blu mezzanotte', 'metal', '#0A1628', '#061020', '#132238', '#0F2235', '#C9A227', '#8B7355', '#D4AF37', '#D4AF37'],
       ['Blueprint', 'dark', '#1A3A5C', '#0F2840', '#22476E', '#1E4570', '#C5DCF0', '#7BAED4', '#E8F4FF', '#F2C14E'],
       ['Smeraldo', 'dark', '#062C22', '#0D4536', '#0B3A2D', '#0F523E', '#2DB88F', '#1B7559', '#E3F9F1', '#4ADEB0'],
-      ['Antracite e oro', 'dark', '#2B2D31', '#1E2024', '#34363B', '#303236', '#D9B26F', '#7A7466', '#E9D9B0', '#D9B26F'],
+      ['Antracite e oro', 'metal', '#2B2D31', '#1E2024', '#34363B', '#303236', '#D9B26F', '#7A7466', '#E9D9B0', '#D9B26F'],
       ['Bordeaux', 'dark', '#3A1420', '#2A0E17', '#47202C', '#421C28', '#EBC9B5', '#A07080', '#F3DCCB', '#EBC9B5'],
       ['Neon', 'pop', '#0D0D1A', '#0A0A15', '#1A1A2E', '#151525', '#00FFFF', '#0098A0', '#00FFFF', '#FF00FF'],
       ['Corallo', 'pop', '#FFF6EE', '#4FB3BF', '#F9E3D3', '#CDE7B0', '#F25F5C', '#F7A072', '#247BA0', '#F25F5C'],
       ['Giallo pop', 'pop', '#F9D649', '#2B4C7E', '#F0C93B', '#E8C53A', '#1D1D1D', '#5A4C1A', '#1D1D1D', '#E03E2D'],
-      ['Riviera', 'pop', '#F7F3EA', '#2E9CCA', '#EFE6D4', '#B9D89B', '#E2725B', '#F0B48F', '#1E5F86', '#E2725B']
+      ['Riviera', 'pop', '#F7F3EA', '#2E9CCA', '#EFE6D4', '#B9D89B', '#E2725B', '#F0B48F', '#1E5F86', '#E2725B'],
+      ['Gesso', 'light', '#F6F5F1', '#DCE3E6', '#ECEAE4', '#EEEEE8', '#3C3C3A', '#A3A29D', '#2A2A28', '#B23A2E'],
+      ['Nebbia', 'light', '#F2F3F4', '#D5DCE2', '#E6E8EA', '#E9ECEA', '#4B5563', '#A0A8B3', '#374151', '#D9534F'],
+      ['Lino', 'light', '#F4EFE6', '#CFD6D2', '#E8E1D5', '#E6E3D6', '#5A5148', '#ADA294', '#3E3730', '#A64B3C'],
+      ['Porcellana', 'light', '#FAFAF8', '#C9D9E6', '#EFEFEC', '#EEF1EC', '#23344A', '#8FA0B5', '#1B2A3D', '#C0392B'],
+      ['Sabbia chiara', 'light', '#F7F2EA', '#D6DDDB', '#EDE6DA', '#EBE7DB', '#6B5E50', '#B3A797', '#4A4036', '#B5523B'],
+      ['Carta riciclata', 'light', '#EDE8DF', '#C4CBC6', '#E2DCD0', '#E0DED2', '#4F4A43', '#9A948A', '#3A3631', '#9E3B2F'],
+      ['Grigio perla', 'mono', '#EEEEEE', '#CFCFCF', '#E2E2E2', '#E6E6E6', '#2E2E2E', '#8A8A8A', '#1F1F1F', '#C62828'],
+      ['Solo inchiostro', 'mono', '#FFFFFF', '#E9E9E9', '#F3F3F3', '#F5F5F5', '#000000', '#3A3A3A', '#000000', '#000000'],
+      ['Negativo', 'mono', '#181818', '#000000', '#1B1B1B', '#161616', '#FFFFFF', '#9A9A9A', '#FFFFFF', '#FFFFFF'],
+      ['Ardesia', 'mono', '#3E4247', '#2C2F33', '#474B51', '#43474C', '#E8E8E6', '#9AA0A6', '#F1F1EF', '#E8C468'],
+      ['Seppia', 'mono', '#EADFC9', '#C7B79A', '#DDD0B6', '#DCD2B9', '#4A3A28', '#8E7A5E', '#3B2E20', '#7A2E1D'],
+      ['Blu cobalto', 'mono', '#F3F6FB', '#BCD0EE', '#E3EAF5', '#E6EDF6', '#1D3F8C', '#7D97CC', '#15306B', '#1D3F8C'],
+      ['Verde bottiglia', 'mono', '#F2F6F3', '#BFD6C8', '#E2EBE5', '#D9E8DE', '#1F4D36', '#7FA48D', '#173B29', '#B5523B'],
+      ['Bordeaux chiaro', 'mono', '#F8F1F2', '#E3C5CA', '#F0E2E4', '#EEE5E5', '#6D1A2A', '#B07983', '#561421', '#6D1A2A'],
+      ['Ocra', 'warm', '#F4E9D2', '#8FAAB0', '#E9DCC0', '#E6DFC4', '#7A4E1F', '#BC9466', '#5E3B17', '#B84A2A'],
+      ['Cotto', 'warm', '#F3E3D6', '#9DB7B8', '#E8D2C1', '#E5D9C6', '#9C4A2E', '#C98A6E', '#7A3620', '#9C4A2E'],
+      ['Cannella', 'warm', '#F5EBE1', '#C9B8A8', '#EBDCCD', '#E9E0D2', '#8A4B2E', '#C1937A', '#6B3720', '#A33B26'],
+      ['Deserto', 'warm', '#EFDFC4', '#7FA4AE', '#E4D1B1', '#E1D3B3', '#8B5A2B', '#C49A6C', '#6E4520', '#C1502E'],
+      ['Albicocca', 'warm', '#FCEEE2', '#F2C8AE', '#F6E0D0', '#F4E6D6', '#D27A4E', '#EBAE8E', '#A9532E', '#D9534F'],
+      ['Mattone', 'warm', '#F1E6DC', '#B7C6C6', '#E6D6C9', '#E4DACD', '#8E3B2C', '#C08575', '#6E2B1F', '#8E3B2C'],
+      ['Caffellatte', 'warm', '#EFE6DA', '#C2B6A6', '#E3D7C7', '#E2D9CA', '#5B4433', '#A08B76', '#47352A', '#9E4A32'],
+      ['Terra di Siena', 'warm', '#F2E4D0', '#A9B9A8', '#E6D3B8', '#E2D6BA', '#A0522D', '#CC9068', '#7C3E21', '#A0522D'],
+      ['Pergamena', 'vintage', '#F1E6CC', '#BFC9B3', '#E6D8B9', '#E2D9B9', '#5B4330', '#A08868', '#46331F', '#8E2C1E'],
+      ['Carta nautica', 'vintage', '#F2EAD3', '#A9C3C4', '#E7DCC0', '#E4DDC2', '#3D4E5C', '#8C9AA3', '#2E3D4A', '#A33B2B'],
+      ['Atlante 1950', 'vintage', '#EFE3C2', '#9DB9B6', '#E4D5B0', '#DAD7AE', '#7A3E2B', '#B98C64', '#4D3423', '#7A3E2B'],
+      ['Mappa del tesoro', 'vintage', '#E8D5A9', '#9FB6A3', '#DDC797', '#D6C795', '#5A3E22', '#9C7A4F', '#45301A', '#A3271E'],
+      ['Cartolina', 'vintage', '#F3EBDD', '#9CC0C9', '#E9DECB', '#D9E2C6', '#C2563B', '#E0A07F', '#2E5B6E', '#C2563B'],
+      ['Rotativa', 'vintage', '#F0ECE2', '#BDC3C2', '#E4DFD3', '#E3E0D4', '#2B2B2B', '#8A877F', '#1E1E1E', '#B03A2E'],
+      ['Tipografia', 'vintage', '#F6F1E5', '#D3D6D1', '#EBE5D7', '#EAE6D8', '#1A1A1A', '#7D7A73', '#111111', '#D23F31'],
+      ['Laguna', 'cool', '#EEF4F2', '#7FB7BE', '#E0EAE7', '#D9E9E1', '#2F6F73', '#8DB8B6', '#1F5357', '#E07A5F'],
+      ['Fiordo', 'cool', '#E9EEF1', '#5F8496', '#DCE3E7', '#DCE6E1', '#2C4250', '#8A9CA7', '#1F313C', '#C25B4E'],
+      ['Capri', 'cool', '#F7F5EF', '#1E7FB8', '#EDE8DD', '#E2E8D6', '#2A4D69', '#8EA2B2', '#1B3A55', '#F2B134'],
+      ['Ghiaccio', 'cool', '#F4F8FA', '#CFE3EC', '#E8EFF3', '#E6EFF0', '#5C7C8C', '#AFC3CD', '#3E5A69', '#5C7C8C'],
+      ['Petrolio', 'cool', '#E8EEEE', '#2E5E66', '#D9E2E2', '#D3E0DC', '#1D3E44', '#7E9A9D', '#15303A', '#C8913A'],
+      ['Baltico', 'cool', '#EDF1F4', '#9DB4C8', '#DDE4EB', '#DFE6E4', '#34495E', '#8FA1B2', '#263646', '#D35400'],
+      ['Turchese', 'cool', '#F2FAF9', '#64C4C0', '#E3F1EF', '#D5EDE6', '#1B7F7A', '#86C9C3', '#135E5A', '#F2A65A'],
+      ['Muschio', 'green', '#EEF0E6', '#A7BDB5', '#E1E5D6', '#D5DDC4', '#4B5A32', '#97A383', '#39452A', '#A0522D'],
+      ['Eucalipto', 'green', '#EEF3F0', '#B3CBC6', '#E0E9E5', '#D6E5DD', '#4D6B63', '#9BB5AE', '#3A524B', '#C9785D'],
+      ['Bosco notturno', 'green', '#1E2B24', '#111B16', '#26352C', '#233229', '#C9D8C5', '#6F8A76', '#E3ECDF', '#E0A458'],
+      ['Prato', 'green', '#F3F6EA', '#A8CFD6', '#E6EBDA', '#CFE3B4', '#4F6B2E', '#A1B67E', '#3B5222', '#D9534F'],
+      ['Pistacchio', 'green', '#F2F5E8', '#BFD9CF', '#E5EAD8', '#DCE8C4', '#5F7A3A', '#A8BC85', '#45592A', '#C0504D'],
+      ['Giada', 'green', '#EAF3EE', '#8CC2AE', '#DCEAE2', '#CFE5D8', '#2E6B55', '#7FAF9B', '#21503F', '#D98E48'],
+      ['Cipria e salvia', 'pastel', '#F8F1EE', '#C9DCD2', '#EFE5E1', '#E2EBE2', '#A37C82', '#CDB3B6', '#7D5C62', '#C77D8A'],
+      ['Lilla', 'pastel', '#F6F2F8', '#CFC8E6', '#ECE5F0', '#E8EAE6', '#7E6E9E', '#B6ABCB', '#5F5180', '#C77DA0'],
+      ['Pesca e menta', 'pastel', '#FFF4EC', '#C7E8DF', '#F8E6DA', '#DFF0E6', '#E08E6D', '#F1BFA6', '#995640', '#E08E6D'],
+      ['Burro', 'pastel', '#FDF8E7', '#CDE0E5', '#F5EED3', '#EEF0D6', '#B59A5A', '#D9C796', '#806C3C', '#D98E73'],
+      ['Azzurro polvere', 'pastel', '#F2F6F9', '#BED3E4', '#E5ECF2', '#E5EDE8', '#6F8BA6', '#AABDCF', '#4F6A85', '#E39B8B'],
+      ['Zucchero filato', 'pastel', '#FBF1F5', '#C9E4F0', '#F3E4EB', '#E6F1EC', '#C47B9A', '#E3B6C8', '#9A5674', '#7FB3D5'],
+      ['Mezzanotte argento', 'dark', '#171F2D', '#03060A', '#1A2333', '#162030', '#C9D1DC', '#5D6B80', '#E5E9EF', '#C9D1DC'],
+      ['Antracite e rame', 'dark', '#26282B', '#16181A', '#303236', '#2C2E31', '#C8794B', '#6E5A4C', '#E7C1A4', '#C8794B'],
+      ['Notte rosa', 'dark', '#1B1F3B', '#0B0D1E', '#252A4D', '#222746', '#F2A7B8', '#7A6A9A', '#F7D6DE', '#F2A7B8'],
+      ['Carbone e senape', 'dark', '#1C1C1C', '#2A2A2A', '#252525', '#222222', '#E3B341', '#6E6A5C', '#F0E6CF', '#E3B341'],
+      ['Inchiostro blu', 'dark', '#0E2235', '#050E18', '#17304A', '#132B42', '#A9C6E0', '#4E6E8E', '#DDE9F5', '#F2C14E'],
+      ['Verde notte', 'dark', '#0F2420', '#060F0E', '#173029', '#142C25', '#B8E0C8', '#4E7A68', '#E0F2E8', '#F2A65A'],
+      ['Prugna', 'dark', '#2A1A2E', '#130B15', '#352339', '#312035', '#E8C1D9', '#8A6A8E', '#F4DDEB', '#E8C1D9'],
+      ['Cosmo', 'dark', '#191B25', '#05060C', '#151827', '#121422', '#8FB8FF', '#3D4A73', '#DCE6FF', '#FFB84D'],
+      ['Nero e oro', 'metal', '#141414', '#262626', '#161616', '#141414', '#C9A24D', '#6E5B33', '#D9B866', '#C9A24D'],
+      ['Crema e oro', 'metal', '#F5EFE2', '#D8CFBC', '#EAE2D0', '#E8E2D2', '#B08D3E', '#D1BD8A', '#806529', '#B08D3E'],
+      ['Rame', 'metal', '#F3E9E1', '#C9B3A5', '#E8DACF', '#E6DDD3', '#A8582E', '#CF9B7D', '#7E3F1F', '#A8582E'],
+      ['Argento', 'metal', '#F4F5F6', '#C7CDD3', '#E6E8EA', '#E9EBEC', '#6E7681', '#AEB4BB', '#4A5059', '#6E7681'],
+      ['Blu e oro', 'metal', '#14243D', '#0A1425', '#1D3150', '#1A2C48', '#D4AF37', '#7A6A42', '#E8CF7A', '#D4AF37'],
+      ['Verde e ottone', 'metal', '#1E3328', '#122019', '#263E31', '#23392D', '#C2A15A', '#6F7B5A', '#E2CF9E', '#C2A15A'],
+      ['Bianco e rame', 'metal', '#FFFFFF', '#E6DCD5', '#F3EEEA', '#F2EFEC', '#B5653A', '#D9A88C', '#8E4A25', '#B5653A'],
+      ['Mondrian', 'pop', '#FFFFFF', '#1D4E9E', '#F1F1F1', '#F7D046', '#111111', '#555555', '#111111', '#D7263D'],
+      ['Memphis', 'pop', '#FFF3E2', '#5BC0BE', '#FBE3CE', '#F9D56E', '#EE4266', '#8B8BD8', '#2E294E', '#EE4266'],
+      ['Agrumi', 'pop', '#FFF8E7', '#3FA7D6', '#FCEBC9', '#C5E384', '#F26B21', '#F7B05B', '#1B4965', '#F26B21'],
+      ['Pop rosa', 'pop', '#FFE8EE', '#7FD1D9', '#FAD4DE', '#C8E8C1', '#E5386D', '#F08CA9', '#3D1F4F', '#E5386D'],
+      ['Bauhaus', 'pop', '#F2EBDD', '#1F4E8C', '#E7DFCF', '#E8C14F', '#C8342B', '#2B2B2B', '#1A1A1A', '#C8342B'],
+      ['Tropicale', 'pop', '#FFF9EF', '#20B2AA', '#F9EBD6', '#9BD770', '#FF6F59', '#FFB38A', '#0B6E6E', '#FF6F59'],
+      ['Anni Settanta', 'pop', '#F4E4C1', '#4E8A8B', '#EAD5A8', '#D9C17A', '#D9622B', '#E3A04F', '#6B3E26', '#D9622B'],
+      ['Lavanda e limone', 'pop', '#F6F3FB', '#B7B3E6', '#ECE7F6', '#F2EBA4', '#5D4FA8', '#A59DD8', '#3F3480', '#F2C14E']
     ];
     const PRESETS = PRESET_ROWS.map(r => ({
       name: r[0], cat: r[1], land: r[2], water: r[3], building: r[4], park: r[5],
@@ -1643,7 +1734,8 @@
       $('valFadeStrength').textContent = `${L.fadeStrength}%`;
       $('line2Panel').classList.toggle('disabled', !t.line2On);
       $('fadePanel').classList.toggle('disabled', !L.fadeOn);
-      $('presetCurrent').textContent = state.preset || 'Personalizzato';
+      $('colTextM').value = $('colText').value; $('colPinM').value = $('colPin').value; $('colPaperM').value = $('colPaper').value;
+      updatePresetBar();
 
       const frame = getFrameById(state.frameId);
       const lip = frameLipCm(frame);
@@ -2058,7 +2150,7 @@
       };
       const pr = getPrefs();
       q('.ex-dpi').value = String(pr.dpi); q('.ex-bleed').value = String(pr.bleed);
-      const onPref = () => { const d = dims(); setPrefs({ dpi: d.dpi, bleed: d.bleed, at: new Date().toISOString() }); };
+      const onPref = () => { const d = dims(); setPrefs({ ...getPrefs(), dpi: d.dpi, bleed: d.bleed, at: new Date().toISOString() }); };
       q('.ex-dpi').addEventListener('change', onPref);
       q('.ex-bleed').addEventListener('change', onPref);
       q('.ex-dpi').addEventListener('prefs-sync', dims);
@@ -2117,6 +2209,7 @@
       document.querySelectorAll('.ex-dpi').forEach(el => { el.value = String(p.dpi); });
       document.querySelectorAll('.ex-bleed').forEach(el => { el.value = String(p.bleed); });
       document.querySelectorAll('.ex-dpi').forEach(el => el.dispatchEvent(new Event('prefs-sync')));
+      if (fromCloud && typeof renderPresetGrid === 'function' && $('presetGrid')) { renderPresetGrid(); updateLabels(); }
       if (!fromCloud && typeof cloudPushPrefs === 'function') cloudPushPrefs();
     }
 
@@ -2434,27 +2527,132 @@
       if (!silent) refreshOverlayOnly();
     }
 
-    function renderPresetGrid() {
-      const grid = $('presetGrid');
-      const list = PRESETS.filter(p => state.presetCat === 'all' || p.cat === state.presetCat);
-      grid.innerHTML = list.map(p => `
-        <button class="preset-btn ${p.name === state.preset ? 'active' : ''}" data-name="${p.name}" title="${p.name}">
-          <span class="preset-swatch" style="background:linear-gradient(90deg, ${p.land} 0 50%, ${p.water} 50% 100%)"><i style="background:${p.roadMajor}"></i></span>
-          ${p.name}
-        </button>`).join('');
-      document.querySelectorAll('.preset-cat').forEach(c => c.classList.toggle('active', c.dataset.cat === state.presetCat));
+    // ---- Presets: built-in + your edits of them + your own presets (all synced with the prefs) ----
+    const PALETTE = [['land', 'colBg'], ['water', 'colWater'], ['building', 'colBuilding'], ['park', 'colPark'], ['roadMajor', 'colRoadMajor'],
+      ['roadMinor', 'colRoadMinor'], ['text', 'colText'], ['pin', 'colPin'], ['paper', 'colPaper']];
+    const presetEdits = () => getPrefs().presetEdits || {};
+    const myPresets = () => getPrefs().myPresets || [];
+    function savePresetPrefs(edits, mine) {
+      const p = getPrefs();
+      setPrefs({ ...p, presetEdits: edits, myPresets: mine, at: new Date().toISOString() });
+    }
+    const builtIn = (name) => PRESETS.find(p => p.name === name);
+    function effectivePreset(name) {
+      const base = builtIn(name) || myPresets().find(p => p.name === name);
+      if (!base) return null;
+      const e = builtIn(name) ? presetEdits()[name] : null;
+      const out = { ...base, ...(e || {}) };
+      if (!out.paper) out.paper = out.land;
+      return out;
+    }
+    function currentPalette() {
+      const o = {};
+      PALETTE.forEach(([k, id]) => { o[k] = normalizeHex($(id).value); });
+      return o;
+    }
+    function presetModified() {
+      const e = state.preset && effectivePreset(state.preset);
+      if (!e) return false;
+      const c = currentPalette();
+      return PALETTE.some(([k]) => normalizeHex(e[k]) !== c[k]);
+    }
+    function allPresets() {
+      const edits = presetEdits();
+      return [...myPresets().map(p => ({ ...p, cat: 'mine', mine: true })), ...PRESETS.map(p => ({ ...p, ...(edits[p.name] || {}), edited: !!edits[p.name] }))];
     }
 
-    function applyPreset(p) {
-      $('colBg').value = p.land.toLowerCase(); $('colWater').value = p.water.toLowerCase();
-      $('colBuilding').value = p.building.toLowerCase(); $('colPark').value = p.park.toLowerCase();
-      $('colRoadMajor').value = p.roadMajor.toLowerCase(); $('colRoadMinor').value = p.roadMinor.toLowerCase();
-      $('colText').value = p.text.toLowerCase(); $('colPin').value = p.pin.toLowerCase();
+    function renderPresetGrid() {
+      const q = ($('presetSearch').value || '').trim().toLowerCase();
+      const all = allPresets();
+      $('presetCats').innerHTML = PRESET_CATS.map(c => {
+        const n = c.id === 'all' ? all.length : all.filter(p => p.cat === c.id).length;
+        if (c.id === 'mine' && !n) return '';
+        return `<button class="preset-cat ${c.id === state.presetCat ? 'active' : ''}" data-cat="${c.id}">${c.name} ${n}</button>`;
+      }).join('');
+      const list = all.filter(p => (state.presetCat === 'all' || p.cat === state.presetCat) && (!q || p.name.toLowerCase().includes(q)));
+      $('presetGrid').innerHTML = list.length ? list.map(p => {
+        const paper = p.paper || p.land;
+        return `<button class="preset-btn ${p.name === state.preset ? 'active' : ''}" data-name="${escapeHtml(p.name)}" title="${escapeHtml(p.name)}${p.edited ? ' (colori modificati da te)' : ''}">
+          <span class="preset-swatch" style="background:linear-gradient(90deg, ${p.land} 0 50%, ${p.water} 50% 100%)"><i style="background:${p.roadMajor}"></i><b style="background:${paper};color:${p.text}">Aa</b></span>
+          ${escapeHtml(p.name)}${p.edited || p.mine ? '<span class="edited">•</span>' : ''}
+        </button>`;
+      }).join('') : '<div class="hint" style="grid-column:1/-1">Nessun preset trovato.</div>';
+    }
+
+    function applyPreset(name) {
+      const p = effectivePreset(name);
+      if (!p) return;
+      PALETTE.forEach(([k, id]) => { if (k !== 'paper') $(id).value = normalizeHex(p[k]).toLowerCase(); });
       state.preset = p.name;
-      setPaper(p.land, false, true); // background follows the preset (change it after if you like)
+      setPaper(p.paper || p.land, false, true);
       renderPresetGrid();
       refreshAll();
     }
+
+    function updatePresetBar() {
+      const bar = $('presetBar');
+      const name = state.preset;
+      const isMine = !!myPresets().find(p => p.name === name);
+      const edited = !!(builtIn(name) && presetEdits()[name]);
+      const mod = presetModified();
+      $('presetCurrent').textContent = name ? `${name}${mod ? ' (modificato)' : ''}` : 'Personalizzato';
+      let html = '';
+      if (name && mod) {
+        html = `Hai modificato i colori di <strong>${escapeHtml(name)}</strong>.
+          <div class="actions">
+            <button class="primary" data-pact="save">${isMine ? 'Aggiorna il mio preset' : 'Salva nel preset'}</button>
+            <button data-pact="saveas">Salva come nuovo…</button>
+            <button data-pact="undo">Annulla modifiche</button>
+          </div>`;
+      } else if (!name) {
+        html = `Colori personalizzati.<div class="actions"><button class="primary" data-pact="saveas">Salva come nuovo preset…</button></div>`;
+      } else if (edited) {
+        html = `<strong>${escapeHtml(name)}</strong> usa i colori che hai salvato tu.<div class="actions"><button data-pact="reset">Torna ai colori originali</button></div>`;
+      } else if (isMine) {
+        html = `<strong>${escapeHtml(name)}</strong> è un tuo preset.<div class="actions"><button data-pact="rename">Rinomina…</button><button class="danger" data-pact="delete">Elimina preset</button></div>`;
+      }
+      if (bar.dataset.html !== html) { bar.innerHTML = html; bar.dataset.html = html; }
+    }
+
+    function uniquePresetName(base) {
+      const taken = new Set(allPresets().map(p => p.name.toLowerCase()));
+      return !taken.has(base.toLowerCase());
+    }
+    $('presetBar').addEventListener('click', (e) => {
+      const act = e.target.closest('[data-pact]') && e.target.closest('[data-pact]').dataset.pact;
+      if (!act) return;
+      const name = state.preset;
+      const edits = { ...presetEdits() };
+      let mine = myPresets().map(p => ({ ...p }));
+      const pal = currentPalette();
+      if (act === 'save') {
+        const m = mine.find(p => p.name === name);
+        if (m) Object.assign(m, pal); else edits[name] = pal;
+        savePresetPrefs(edits, mine);
+      } else if (act === 'saveas' || act === 'rename') {
+        const suggestion = act === 'rename' ? name : (name ? `${name} (mio)` : 'Il mio preset');
+        let nn = prompt(act === 'rename' ? 'Nuovo nome del preset:' : 'Nome del nuovo preset:', suggestion);
+        if (!nn) return;
+        nn = nn.trim().slice(0, 40);
+        if (!nn || (nn.toLowerCase() !== (name || '').toLowerCase() && !uniquePresetName(nn))) { alert('Esiste già un preset con questo nome.'); return; }
+        if (act === 'rename') mine.find(p => p.name === name).name = nn;
+        else mine = [{ name: nn, ...pal }, ...mine];
+        savePresetPrefs(edits, mine);
+        state.preset = nn; state.presetCat = 'mine';
+      } else if (act === 'undo') {
+        applyPreset(name); return;
+      } else if (act === 'reset') {
+        delete edits[name];
+        savePresetPrefs(edits, mine);
+        applyPreset(name); return;
+      } else if (act === 'delete') {
+        if (!confirm(`Eliminare il preset "${name}"? I colori attuali restano nella mappa.`)) return;
+        mine = mine.filter(p => p.name !== name);
+        savePresetPrefs(edits, mine);
+        state.preset = ''; if (!mine.length) state.presetCat = 'all';
+      }
+      renderPresetGrid(); updatePresetBar(); scheduleAutosave();
+    });
 
     function syncSelectionsUI() {
       renderPresetGrid();
@@ -2464,17 +2662,14 @@
     }
 
     function initControls() {
-      $('presetCats').innerHTML = PRESET_CATS.map(c => {
-        const n = c.id === 'all' ? PRESETS.length : PRESETS.filter(p => p.cat === c.id).length;
-        return `<button class="preset-cat" data-cat="${c.id}">${c.name} ${n}</button>`;
-      }).join('');
+      $('presetSearch').addEventListener('input', () => { if ($('presetSearch').value.trim()) state.presetCat = 'all'; renderPresetGrid(); });
       $('presetCats').addEventListener('click', (e) => {
         const b = e.target.closest('.preset-cat'); if (!b) return;
         state.presetCat = b.dataset.cat; renderPresetGrid();
       });
       $('presetGrid').addEventListener('click', (e) => {
         const b = e.target.closest('.preset-btn'); if (!b) return;
-        applyPreset(PRESETS.find(p => p.name === b.dataset.name));
+        applyPreset(b.dataset.name);
       });
       renderPresetGrid();
 
@@ -2511,9 +2706,13 @@
 
       // map colours: user edits make the style "Personalizzato"
       ['colBg', 'colWater', 'colBuilding', 'colPark', 'colRoadMajor', 'colRoadMinor'].forEach(id => $(id).addEventListener('input', () => {
-        state.preset = ''; renderPresetGrid(); refreshMap(); updateLabels(); scheduleAutosave();
+        refreshMap(); updateLabels(); scheduleAutosave();
       }));
       ['roadWidth', 'toggleLabels'].forEach(id => $(id).addEventListener('input', () => { refreshMap(); updateLabels(); scheduleAutosave(); }));
+      [['colTextM', 'colText'], ['colPinM', 'colPin'], ['colPaperM', 'colPaper']].forEach(([m, orig]) => $(m).addEventListener('input', () => {
+        $(orig).value = $(m).value;
+        $(orig).dispatchEvent(new Event('input'));
+      }));
       $('mapBearing').addEventListener('input', (e) => {
         const v = Number(e.target.value);
         state.view.bearing = v; $('valBearing').textContent = `${v}°`;
@@ -2646,7 +2845,8 @@
     async function cloudPushPrefs() {
       if (!cloudUser) return;
       const p = getPrefs();
-      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, prefs: { dpi: p.dpi, bleed: p.bleed }, prefs_at: p.at || new Date().toISOString(), updated_at: new Date().toISOString() });
+      const { at, ...prefs } = p;
+      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, prefs, prefs_at: at || new Date().toISOString(), updated_at: new Date().toISOString() });
       if (error) { cloudError = error.message; updateCloudStatus(); }
     }
 
