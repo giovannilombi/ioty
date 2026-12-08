@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOTY — Custom Map Poster Studio (40×50 cm)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@300;400;500;600&family=Montserrat:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --ui-bg: #0f1115;
+      --ui-panel: #161920;
+      --ui-card: #1e222b;
+      --ui-border: #2a303c;
+      --ui-text: #eef1f6;
+      --ui-muted: #9aa3b2;
+      --ui-accent: #e05a47;
+      --ui-accent-hover: #f06a57;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--ui-bg);
+      color: var(--ui-text);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 390px;
+      min-width: 360px;
+      background: var(--ui-panel);
+      border-right: 1px solid var(--ui-border);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      z-index: 20;
+    }
+
+    .brand {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--ui-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .brand span {
+      font-size: 11px;
+      color: var(--ui-muted);
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-bottom: 1px solid var(--ui-border);
+      background: #12151b;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--ui-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 11px 4px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--ui-text); }
+    .tab-btn.active {
+      color: #fff;
+      border-bottom-color: var(--ui-accent);
+      background: rgba(224, 90, 71, 0.08);
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px 28px;
+      display: none;
+    }
+    .tab-content.active { display: block; }
+
+    .section {
+      margin-bottom: 18px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--ui-border);
+    }
+    .section:last-child { border-bottom: none; }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ui-muted);
+      margin-bottom: 10px;
+    }
+
+    .field { margin-bottom: 11px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #d6dce6;
+      margin-bottom: 5px;
+    }
+    .field label .val { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+
+    input[type="text"], select {
+      width: 100%;
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      color: var(--ui-text);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--ui-accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ui-accent);
+      cursor: pointer;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .color-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .color-item input[type="color"] {
+      width: 26px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .preset-btn {
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      border-radius: 6px;
+      padding: 6px 4px;
+      color: var(--ui-text);
+      font-size: 10.5px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .preset-btn:hover { border-color: var(--ui-accent); }
+    .preset-swatch {
+      width: 100%;
+      height: 16px;
+      border-radius: 3px;
+      display: flex;
+      overflow: hidden;
+    }
+    .preset-swatch span { flex: 1; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      padding: 9px 11px;
+      border-radius: 7px;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--ui-accent);
+      cursor: pointer;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--ui-border);
+      background: var(--ui-card);
+      color: var(--ui-text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #262b36; }
+    .btn-primary {
+      background: var(--ui-accent);
+      border-color: var(--ui-accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--ui-accent-hover); }
+    .btn-small { padding: 7px 10px; font-size: 12px; }
+
+    .search-row {
+      display: flex;
+      gap: 6px;
+    }
+    .search-row button {
+      width: auto;
+      white-space: nowrap;
+      padding: 8px 12px;
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--ui-border);
+      border-radius: 7px;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #cbd3df;
+      margin-bottom: 10px;
+    }
+    .warn-box {
+      background: rgba(235, 168, 52, 0.12);
+      border: 1px solid rgba(235, 168, 52, 0.45);
+      color: #f7d388;
+      border-radius: 7px;
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+
+    /* Frame selector */
+    .frame-group { margin-bottom: 12px; }
+    .frame-group-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ui-muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .frame-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .frame-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      color: var(--ui-text);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .frame-chip.active {
+      border-color: var(--ui-accent);
+      background: rgba(224, 90, 71, 0.14);
+    }
+    .frame-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+
+    .frame-spec {
+      background: var(--ui-card);
+      border: 1px solid var(--ui-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .frame-spec a {
+      color: #7eb6ff;
+      text-decoration: none;
+      display: inline-block;
+      margin-top: 6px;
+      font-weight: 500;
+    }
+    .frame-spec a:hover { text-decoration: underline; }
+
+    .wall-swatches {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .wall-btn {
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .wall-btn.active { border-color: var(--ui-accent); }
+
+    /* Workspace / Preview Stage */
+    .stage {
+      flex: 1;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: #e9e7e2;
+      transition: background 0.25s ease;
+      overflow: hidden;
+      padding: 24px;
+    }
+
+    .stage-badge {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      background: rgba(15, 17, 21, 0.78);
+      color: #eef1f6;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      backdrop-filter: blur(6px);
+      z-index: 10;
+    }
+
+    /* Frame wrapper */
+    .frame-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.22s ease;
+    }
+
+    .frame-shell.framed {
+      box-shadow:
+        0 26px 55px rgba(0, 0, 0, 0.28),
+        0 8px 18px rgba(0, 0, 0, 0.16);
+    }
+
+    /* Poster container: exact 4:5 (40x50 cm) aspect ratio */
+    .poster-viewport {
+      position: relative;
+      width: 480px;
+      height: 600px;
+      overflow: hidden;
+      background: #EFECE6;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.16);
+    }
+    .frame-shell.framed .poster-viewport {
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .maplibregl-ctrl-bottom-left,
+    .maplibregl-ctrl-bottom-right {
+      display: none !important;
+    }
+
+    /* Bottom gradient fade */
+    .poster-fade {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Inner decorative border */
+    .poster-inner-border {
+      position: absolute;
+      pointer-events: none;
+      z-index: 4;
+      border-style: solid;
+    }
+
+    /* Typography block */
+    .poster-text {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 6.5%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 5;
+      padding: 0 8%;
+    }
+    .poster-title {
+      font-weight: 500;
+      text-transform: uppercase;
+      line-height: 1.25;
+      margin-bottom: 10px;
+    }
+    .poster-coords-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+    .poster-coords-line {
+      height: 1px;
+      width: 28px;
+      opacity: 0.7;
+    }
+    .poster-coords {
+      font-weight: 400;
+      letter-spacing: 0.08em;
+    }
+    .poster-subtitle {
+      font-weight: 300;
+      letter-spacing: 0.04em;
+      opacity: 0.9;
+    }
+
+    /* Safety guide overlay (0.5 cm rabbet) */
+    .safety-guide {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      display: none;
+    }
+    .safety-guide.visible { display: block; }
+    .safety-guide::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: var(--rabbet-px, 6px) solid rgba(224, 90, 71, 0.28);
+    }
+    .safety-guide::after {
+      content: '';
+      position: absolute;
+      inset: var(--rabbet-px, 6px);
+      border: 1px dashed rgba(224, 90, 71, 0.9);
+    }
+
+    /* Realistic frame lip overlay covering the outer 0.5 cm of the print when framed */
+    .frame-rabbet-mask {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      display: none;
+    }
+    .frame-shell.framed .frame-rabbet-mask {
+      display: block;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Custom Marker */
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.22));
+    }
+
+    .export-status {
+      font-size: 12px;
+      color: var(--ui-muted);
+      margin-top: 8px;
+      min-height: 18px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>IOTY</h1>
+      <span>40 × 50 cm</span>
+    </div>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="tab-map">Mappa</button>
+      <button class="tab-btn" data-tab="tab-text">Testi</button>
+      <button class="tab-btn" data-tab="tab-layout">Layout</button>
+      <button class="tab-btn" data-tab="tab-frame">Cornici</button>
+      <button class="tab-btn" data-tab="tab-export">Esporta</button>
+    </nav>
+
+    <!-- TAB 1: MAPPA -->
+    <section id="tab-map" class="tab-content active">
+      <div class="section">
+        <div class="section-title">Cerca luogo (OpenStreetMap)</div>
+        <div class="search-row">
+          <input type="text" id="placeSearch" placeholder="Es. Scoglio del Coniglio, Palinuro" />
+          <button class="btn btn-primary btn-small" id="btnSearch">Vai</button>
+        </div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-small" id="btnResetPalinuro">Centra su Scoglio del Coniglio, Palinuro</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Preset Stile</div>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Palette Colori Mappa</div>
+        <div class="color-grid">
+          <div class="color-item"><span>Terra / Carta</span><input type="color" id="colBg" value="#EFECE6" /></div>
+          <div class="color-item"><span>Mare / Acqua</span><input type="color" id="colWater" value="#6B90AC" /></div>
+          <div class="color-item"><span>Edifici</span><input type="color" id="colBuilding" value="#DFDAD0" /></div>
+          <div class="color-item"><span>Parchi / Verde</span><input type="color" id="colPark" value="#E3E6DC" /></div>
+          <div class="color-item"><span>Strade Princ.</span><input type="color" id="colRoadMajor" value="#3B3A37" /></div>
+          <div class="color-item"><span>Strade Sec.</span><input type="color" id="colRoadMinor" value="#7A7770" /></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Dettagli Cartografici</div>
+        <div class="field">
+          <label>Spessore strade <span class="val" id="valRoadWidth">1.0×</span></label>
+          <input type="range" id="roadWidth" min="0.4" max="2.2" step="0.1" value="1.0" />
+        </div>
+        <div class="field">
+          <label>Rotazione mappa <span class="val" id="valBearing">0°</span></label>
+          <input type="range" id="mapBearing" min="-180" max="180" step="1" value="0" />
+        </div>
+        <div class="toggle-row">
+          <span>Mostra etichette mappa</span>
+          <input type="checkbox" id="toggleLabels" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TESTI & CUORE -->
+    <section id="tab-text" class="tab-content">
+      <div class="section">
+        <div class="section-title">Testi del Poster</div>
+        <div class="field">
+          <label>Titolo principale</label>
+          <input type="text" id="inputTitle" value="TUTTO È INIZIATO DA QUI" />
+        </div>
+        <div class="field">
+          <label>Coordinate</label>
+          <input type="text" id="inputCoords" value="40° 01' 26&quot; N  15° 17' 40&quot; E" />
+        </div>
+        <div class="field">
+          <label>Luogo / Sottotitolo</label>
+          <input type="text" id="inputSubtitle" value="Scoglio del Coniglio, Palinuro" />
+        </div>
+        <button class="btn btn-small" id="btnSyncCoords">Sincronizza coordinate dal segnaposto</button>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Tipografia</div>
+        <div class="field">
+          <label>Font</label>
+          <select id="fontFamily">
+            <option value="'Montserrat', sans-serif" selected>Montserrat (Minimal Moderno)</option>
+            <option value="'Playfair Display', serif">Playfair Display (Editoriale)</option>
+            <option value="'Cormorant Garamond', serif">Cormorant Garamond (Classico)</option>
+            <option value="'Inter', sans-serif">Inter (Pulito)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Dimensione titolo <span class="val" id="valTitleSize">20 px</span></label>
+          <input type="range" id="titleSize" min="13" max="30" step="1" value="20" />
+        </div>
+        <div class="field">
+          <label>Spaziatura lettere <span class="val" id="valTracking">0.18 em</span></label>
+          <input type="range" id="titleTracking" min="0.02" max="0.35" step="0.01" value="0.18" />
+        </div>
+        <div class="color-item">
+          <span>Colore testi e linee</span>
+          <input type="color" id="colText" value="#2B2A28" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Segnaposto</div>
+        <div class="toggle-row">
+          <span>Sposta segnaposto con click sulla mappa</span>
+          <input type="checkbox" id="toggleClickPin" />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label>Forma</label>
+            <select id="pinShape">
+              <option value="heart" selected>Cuore</option>
+              <option value="pin">Pin classico</option>
+              <option value="dot">Cerchio</option>
+              <option value="star">Stella</option>
+              <option value="none">Nessuno</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Colore</label>
+            <div class="color-item" style="height:35px;">
+              <span>Segno</span>
+              <input type="color" id="colPin" value="#B91C2E" />
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Dimensione segnaposto <span class="val" id="valPinSize">26 px</span></label>
+          <input type="range" id="pinSize" min="14" max="54" step="1" value="26" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LAYOUT -->
+    <section id="tab-layout" class="tab-content">
+      <div class="section">
+        <div class="section-title">Formato Stampa</div>
+        <div class="info-box">
+          <strong>40 × 50 cm verticale</strong> (400 × 500 mm)<br />
+          Proporzione esatta <strong>4:5</strong>. Le cornici IKEA 40×50 cm hanno una battuta interna di circa <strong>0,5 cm per lato</strong> che copre il bordo esterno della stampa.
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Bordo Interno & Margine di Sicurezza</div>
+        <div class="field">
+          <label>Margine filetto nero <span class="val" id="valMarginCm">1.8 cm</span></label>
+          <input type="range" id="marginCm" min="0.8" max="4.0" step="0.1" value="1.8" />
+        </div>
+        <div class="info-box" id="marginCalcBox">
+          Margine visibile oltre la battuta cornice (0,5 cm): <strong>1.3 cm</strong>
+        </div>
+        <div class="field">
+          <label>Spessore filetto nero <span class="val" id="valBorderPx">1.5 px</span></label>
+          <input type="range" id="borderWidth" min="0" max="4" step="0.5" value="1.5" />
+        </div>
+        <div class="toggle-row">
+          <span>Mostra guida battuta cornice (0,5 cm)</span>
+          <input type="checkbox" id="toggleGuide" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Sfumatura Inferiore</div>
+        <div class="field">
+          <label>Altezza sfumatura <span class="val" id="valFadeHeight">34%</span></label>
+          <input type="range" id="fadeHeight" min="15" max="55" step="1" value="34" />
+        </div>
+        <div class="field">
+          <label>Zona piena per testi <span class="val" id="valFadeSolid">58%</span></label>
+          <input type="range" id="fadeSolid" min="30" max="80" step="1" value="58" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CORNICI IKEA -->
+    <section id="tab-frame" class="tab-content">
+      <div class="section">
+        <div class="section-title">Anteprima Cornice</div>
+        <div class="toggle-row">
+          <span>Mostra cornice IKEA 40×50 cm</span>
+          <input type="checkbox" id="toggleFrame" checked />
+        </div>
+        <div class="field">
+          <label>Colore parete di sfondo</label>
+          <div class="wall-swatches" id="wallSwatches"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Modelli e Colori Disponibili</div>
+        <div id="frameSelectorContainer"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Scheda Cornice Selezionata</div>
+        <div class="frame-spec" id="frameSpecBox"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ESPORTA -->
+    <section id="tab-export" class="tab-content">
+      <div class="section">
+        <div class="section-title">Esportazione Stampa (Prinko / PhotoSì)</div>
+        <div class="info-box">
+          L'esportazione salva <strong>solo il poster 40×50 cm</strong> (senza cornice IKEA e senza guide di sicurezza), con testi, filetto e segnaposto disegnati in alta definizione.<br /><br />
+          • <strong>PNG 300 DPI:</strong> 4724 × 5906 px<br />
+          • <strong>PDF Stampa:</strong> 400 × 500 mm
+        </div>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button class="btn btn-primary" id="btnExportPNG">Scarica PNG 40×50 cm (300 DPI)</button>
+          <button class="btn" id="btnExportPDF">Scarica PDF 40×50 cm (400×500 mm)</button>
+        </div>
+        <div class="export-status" id="exportStatus"></div>
+      </div>
+    </section>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="stage-badge" id="stageBadge">40 × 50 cm • Anteprima reale</div>
+    <div class="frame-shell framed" id="frameShell">
+      <div class="poster-viewport" id="posterViewport">
+        <div id="map"></div>
+        <div class="poster-fade" id="posterFade"></div>
+        <div class="poster-inner-border" id="posterInnerBorder"></div>
+        <div class="poster-text" id="posterText">
+          <div class="poster-title" id="previewTitle">TUTTO È INIZIATO DA QUI</div>
+          <div class="poster-coords-row">
+            <span class="poster-coords-line" id="lineL"></span>
+            <span class="poster-coords" id="previewCoords">40° 01' 26" N  15° 17' 40" E</span>
+            <span class="poster-coords-line" id="lineR"></span>
+          </div>
+          <div class="poster-subtitle" id="previewSubtitle">Scoglio del Coniglio, Palinuro</div>
+        </div>
+        <div class="safety-guide" id="safetyGuide"></div>
+        <div class="frame-rabbet-mask" id="frameRabbetMask"></div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Default location: Scoglio del Coniglio, Palinuro
+    const DEFAULT_CENTER = [15.29433, 40.02382];
+    const DEFAULT_ZOOM = 14.2;
+
+    const PRESETS = [
+      {
+        name: 'Crema',
+        bg: '#EFECE6', water: '#6B90AC', building: '#DFDAD0', park: '#E3E6DC',
+        roadMajor: '#3B3A37', roadMinor: '#7A7770', text: '#2B2A28', pin: '#B91C2E'
+      },
+      {
+        name: 'Notte',
+        bg: '#161D29', water: '#0C121B', building: '#202A3A', park: '#1A2431',
+        roadMajor: '#D8DEE9', roadMinor: '#5E6C84', text: '#F0F4F8', pin: '#E05A47'
+      },
+      {
+        name: 'Minimal',
+        bg: '#F7F7F5', water: '#CBD5E1', building: '#E7E7E4', park: '#ECEEEB',
+        roadMajor: '#222222', roadMinor: '#999999', text: '#1C1C1C', pin: '#C81E1E'
+      },
+      {
+        name: 'Sabbia',
+        bg: '#F2E7D8', water: '#7898A8', building: '#E4D5C2', park: '#E5DFCE',
+        roadMajor: '#4A3B32', roadMinor: '#8C7A6B', text: '#3A2E27', pin: '#B83B2A'
+      },
+      {
+        name: 'Salvia',
+        bg: '#E8ECE6', water: '#6B8A8E', building: '#D8DFD5', park: '#DCE4D8',
+        roadMajor: '#2F3B34', roadMinor: '#6F7E75', text: '#243029', pin: '#C43E3E'
+      }
+    ];
+
+    const WALL_COLORS = [
+      { name: 'Bianco Caldo', color: '#ECEAE4' },
+      { name: 'Grigio Chiaro', color: '#D8DCE0' },
+      { name: 'Tortora', color: '#CFC6B8' },
+      { name: 'Antracite', color: '#2B2F36' }
+    ];
+
+    // IKEA Frames Catalog (exact models, colors, prices & realistic face widths from screenshots)
+    const IKEA_FRAMES = [
+      {
+        id: 'fiskbo-nero',
+        model: 'FISKBO',
+        colorName: 'Nero',
+        swatch: '#1c1c1e',
+        price: '€ 7,95',
+        available40x50: true,
+        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
+        profileCm: 1.9,
+        cssBorder: '#1b1b1d',
+        cssGradient: 'linear-gradient(135deg, #2b2b2e 0%, #151517 50%, #242427 100%)',
+        url: 'https://www.ikea.com/it/it/search/?q=FISKBO%2040x50%20nero'
+      },
+      {
+        id: 'lomviken-alluminio',
+        model: 'LOMVIKEN',
+        colorName: 'Alluminio',
+        swatch: '#cfd4d8',
+        price: '€ 17,00',
+        available40x50: true,
+        material: 'Alluminio anodizzato; protezione frontale in plastica polistirenica.',
+        profileCm: 1.4,
+        cssBorder: '#c8cdd2',
+        cssGradient: 'linear-gradient(135deg, #e5e8eb 0%, #aeb5bc 50%, #dce0e4 100%)',
+        url: 'https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-10314316/'
+      },
+      {
+        id: 'rodalm-nero',
+        model: 'RÖDALM',
+        colorName: 'Nero',
+        swatch: '#18181a',
+        price: '€ 14,00',
+        available40x50: true,
+        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
+        profileCm: 2.0,
+        cssBorder: '#171719',
+        cssGradient: 'linear-gradient(145deg, #2a2a2d 0%, #121214 60%, #222225 100%)',
+        url: 'https://www.ikea.com/it/it/p/roedalm-cornice-nero-90548910/'
+      },
+      {
+        id: 'rodalm-bianco',
+        model: 'RÖDALM',
+        colorName: 'Bianco',
+        swatch: '#f4f4f0',
+        price: '€ 14,00',
+        available40x50: true,
+        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
+        profileCm: 2.0,
+        cssBorder: '#f2f2ee',
+        cssGradient: 'linear-gradient(145deg, #ffffff 0%, #e7e7e2 60%, #f6f6f2 100%)',
+        url: 'https://www.ikea.com/it/it/p/roedalm-cornice-bianco-40548922/'
+      },
+      {
+        id: 'rodalm-rovere',
+        model: 'RÖDALM',
+        colorName: 'Effetto rovere',
+        swatch: '#b99c72',
+        price: '€ 15,00',
+        available40x50: true,
+        material: 'Fibra di legno, lamina effetto rovere; protezione frontale in plastica polistirenica.',
+        profileCm: 2.0,
+        cssBorder: '#b6976c',
+        cssGradient: 'repeating-linear-gradient(90deg, #bfa278 0px, #b09064 6px, #c4a77d 12px)',
+        url: 'https://www.ikea.com/it/it/search/?q=R%C3%96DALM%2040x50%20rovere'
+      },
+      {
+        id: 'knoppang-bianco',
+        model: 'KNOPPÄNG',
+        colorName: 'Bianco',
+        swatch: '#f5f5f3',
+        price: '€ 9,95',
+        available40x50: true,
+        material: 'Fibra di legno, lamina di carta; protezione frontale in plastica polistirenica.',
+        profileCm: 1.7,
+        cssBorder: '#f4f4f2',
+        cssGradient: 'linear-gradient(135deg, #ffffff 0%, #e4e4e0 55%, #f7f7f5 100%)',
+        url: 'https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-40427294/'
+      },
+      {
+        id: 'silverhojden-oro',
+        model: 'SILVERHÖJDEN',
+        colorName: 'Color oro',
+        swatch: '#c7aa68',
+        price: '€ 15,00',
+        available40x50: true,
+        material: 'Fibra di legno, lamina effetto oro spazzolato; protezione frontale in plastica.',
+        profileCm: 2.2,
+        cssBorder: '#c2a45d',
+        cssGradient: 'linear-gradient(135deg, #dfc584 0%, #a98b44 48%, #d7bc7a 100%)',
+        url: 'https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-30370405/'
+      },
+      {
+        id: 'edsbruk-nero',
+        model: 'EDSBRUK',
+        colorName: 'Mordente nero',
+        swatch: '#262524',
+        price: '€ 19,95',
+        available40x50: true,
+        material: 'Pino massiccio, mordente nero, vernice acrilica trasparente; plastica polistirenica.',
+        profileCm: 3.2,
+        cssBorder: '#232221',
+        cssGradient: 'repeating-linear-gradient(135deg, #2d2c2a 0px, #1c1b1a 5px, #292826 10px)',
+        url: 'https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-30427628/'
+      },
+      {
+        id: 'yllevad-bianco',
+        model: 'YLLEVAD',
+        colorName: 'Bianco (solo 21×30)',
+        swatch: '#f1f1f1',
+        price: '€ 1,75 (21×30)',
+        available40x50: false,
+        material: 'Plastica ABS, plastica polistirenica. Attenzione: non prodotta nel formato 40×50 cm.',
+        profileCm: 1.4,
+        cssBorder: '#efefef',
+        cssGradient: 'linear-gradient(135deg, #ffffff 0%, #e5e5e5 100%)',
+        url: 'https://www.ikea.com/it/it/p/yllevad-cornice-bianco-80429757/'
+      }
+    ];
+
+    const state = {
+      pinLngLat: [...DEFAULT_CENTER],
+      selectedFrameId: 'rodalm-rovere',
+      wallColor: WALL_COLORS[0].color
+    };
+
+    // --- TABS ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // --- MAPLIBRE INIT ---
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://tiles.openfreemap.org/styles/positron',
+      center: DEFAULT_CENTER,
+      zoom: DEFAULT_ZOOM,
+      preserveDrawingBuffer: true,
+      attributionControl: false
+    });
+
+    let pinMarker = null;
+
+    function createPinSVG(shape, color, size) {
+      if (shape === 'none') return '';
+      if (shape === 'heart') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+      }
+      if (shape === 'pin') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>`;
+      }
+      if (shape === 'star') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${color}" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="8"/></svg>`;
+    }
+
+    function updateMarker() {
+      const shape = document.getElementById('pinShape').value;
+      const color = document.getElementById('colPin').value;
+      const size = Number(document.getElementById('pinSize').value);
+      document.getElementById('valPinSize').textContent = `${size} px`;
+
+      if (pinMarker) pinMarker.remove();
+      if (shape === 'none') return;
+
+      const el = document.createElement('div');
+      el.className = 'custom-marker';
+      el.innerHTML = createPinSVG(shape, color, size);
+      pinMarker = new maplibregl.Marker({ element: el, anchor: shape === 'pin' ? 'bottom' : 'center' })
+        .setLngLat(state.pinLngLat)
+        .addTo(map);
+    }
+
+    function applyMapColors() {
+      if (!map.isStyleLoaded()) return;
+      const bg = document.getElementById('colBg').value;
+      const water = document.getElementById('colWater').value;
+      const building = document.getElementById('colBuilding').value;
+      const park = document.getElementById('colPark').value;
+      const roadMajor = document.getElementById('colRoadMajor').value;
+      const roadMinor = document.getElementById('colRoadMinor').value;
+      const widthMult = Number(document.getElementById('roadWidth').value);
+      const showLabels = document.getElementById('toggleLabels').checked;
+
+      document.getElementById('valRoadWidth').textContent = `${widthMult.toFixed(1)}×`;
+
+      const layers = map.getStyle().layers || [];
+      layers.forEach(layer => {
+        const id = layer.id.toLowerCase();
+        try {
+          if (layer.type === 'background') {
+            map.setPaintProperty(layer.id, 'background-color', bg);
+          } else if (layer.type === 'symbol') {
+            map.setLayoutProperty(layer.id, 'visibility', showLabels ? 'visible' : 'none');
+          } else if (id.includes('water') && layer.type === 'fill') {
+            map.setPaintProperty(layer.id, 'fill-color', water);
+          } else if (id.includes('waterway') && layer.type === 'line') {
+            map.setPaintProperty(layer.id, 'line-color', water);
+          } else if (id.includes('building') && layer.type === 'fill') {
+            map.setPaintProperty(layer.id, 'fill-color', building);
+            if (layer.paint && layer.paint['fill-outline-color'] !== undefined) {
+              map.setPaintProperty(layer.id, 'fill-outline-color', building);
+            }
+          } else if ((id.includes('park') || id.includes('landuse') || id.includes('landcover') || id.includes('wood') || id.includes('grass')) && layer.type === 'fill') {
+            map.setPaintProperty(layer.id, 'fill-color', park);
+          } else if ((id.includes('road') || id.includes('highway') || id.includes('street') || id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary') || id.includes('path')) && layer.type === 'line') {
+            const isMajor = id.includes('motorway') || id.includes('trunk') || id.includes('primary') || id.includes('secondary');
+            map.setPaintProperty(layer.id, 'line-color', isMajor ? roadMajor : roadMinor);
+            const baseW = isMajor ? 1.5 : 0.75;
+            map.setPaintProperty(layer.id, 'line-width', baseW * widthMult);
+          } else if (id.includes('boundary') && layer.type === 'line') {
+            map.setLayoutProperty(layer.id, 'visibility', 'none');
+          }
+        } catch (e) {}
+      });
+
+      updateOverlayUI();
+    }
+
+    map.on('load', () => {
+      applyMapColors();
+      updateMarker();
+    });
+
+    map.on('click', (e) => {
+      if (!document.getElementById('toggleClickPin').checked) return;
+      state.pinLngLat = [e.lngLat.lng, e.lngLat.lat];
+      updateMarker();
+    });
+
+    // --- DMS CONVERTER ---
+    function toDMS(deg, isLat) {
+      const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
+      const abs = Math.abs(deg);
+      const d = Math.floor(abs);
+      const mFloat = (abs - d) * 60;
+      const m = Math.floor(mFloat);
+      const s = Math.round((mFloat - m) * 60);
+      return `${String(d).padStart(2, '0')}° ${String(m).padStart(2, '0')}' ${String(s).padStart(2, '0')}" ${dir}`;
+    }
+
+    document.getElementById('btnSyncCoords').addEventListener('click', () => {
+      const [lng, lat] = state.pinLngLat;
+      document.getElementById('inputCoords').value = `${toDMS(lat, true)}  ${toDMS(lng, false)}`;
+      updateOverlayUI();
+    });
+
+    // --- OVERLAY & LAYOUT UI ---
+    function getPosterPxPerCm() {
+      const vp = document.getElementById('posterViewport');
+      return vp.clientWidth / 40; // 40 cm width
+    }
+
+    function updateOverlayUI() {
+      const bg = document.getElementById('colBg').value;
+      const textCol = document.getElementById('colText').value;
+      const font = document.getElementById('fontFamily').value;
+      const titleSize = Number(document.getElementById('titleSize').value);
+      const tracking = Number(document.getElementById('titleTracking').value);
+      const marginCm = Number(document.getElementById('marginCm').value);
+      const borderW = Number(document.getElementById('borderWidth').value);
+      const fadeH = Number(document.getElementById('fadeHeight').value);
+      const fadeSolid = Number(document.getElementById('fadeSolid').value);
+
+      document.getElementById('valTitleSize').textContent = `${titleSize} px`;
+      document.getElementById('valTracking').textContent = `${tracking.toFixed(2)} em`;
+      document.getElementById('valMarginCm').textContent = `${marginCm.toFixed(1)} cm`;
+      document.getElementById('valBorderPx').textContent = `${borderW} px`;
+      document.getElementById('valFadeHeight').textContent = `${fadeH}%`;
+      document.getElementById('valFadeSolid').textContent = `${fadeSolid}%`;
+
+      const visibleMargin = Math.max(0, marginCm - 0.5).toFixed(1);
+      document.getElementById('marginCalcBox').innerHTML =
+        `Margine visibile oltre la battuta cornice (0,5 cm): <strong>${visibleMargin} cm</strong>` +
+        (marginCm < 1.0 ? '<br><span style="color:#f7d388;">Consigliato almeno 1.2 cm per sicurezza di taglio e cornice.</span>' : '');
+
+      const pxPerCm = getPosterPxPerCm();
+      const marginPx = marginCm * pxPerCm;
+      const rabbetPx = 0.5 * pxPerCm;
+
+      const vp = document.getElementById('posterViewport');
+      vp.style.background = bg;
+      vp.style.setProperty('--rabbet-px', `${rabbetPx}px`);
+
+      const innerBorder = document.getElementById('posterInnerBorder');
+      innerBorder.style.inset = `${marginPx}px`;
+      innerBorder.style.borderWidth = `${borderW}px`;
+      innerBorder.style.borderColor = textCol;
+      innerBorder.style.display = borderW > 0 ? 'block' : 'none';
+
+      const fadeEl = document.getElementById('posterFade');
+      fadeEl.style.height = `${fadeH}%`;
+      fadeEl.style.background = `linear-gradient(to top, ${bg} 0%, ${bg} ${fadeSolid}%, rgba(255,255,255,0) 100%)`;
+
+      const textBox = document.getElementById('posterText');
+      textBox.style.fontFamily = font;
+      textBox.style.color = textCol;
+      textBox.style.bottom = `${Math.max(marginPx + 14, vp.clientHeight * 0.055)}px`;
+
+      const titleEl = document.getElementById('previewTitle');
+      titleEl.textContent = document.getElementById('inputTitle').value;
+      titleEl.style.fontSize = `${titleSize}px`;
+      titleEl.style.letterSpacing = `${tracking}em`;
+
+      const coordsEl = document.getElementById('previewCoords');
+      coordsEl.textContent = document.getElementById('inputCoords').value;
+      coordsEl.style.fontSize = `${Math.max(9, Math.round(titleSize * 0.54))}px`;
+
+      document.getElementById('lineL').style.background = textCol;
+      document.getElementById('lineR').style.background = textCol;
+
+      const subEl = document.getElementById('previewSubtitle');
+      subEl.textContent = document.getElementById('inputSubtitle').value;
+      subEl.style.fontSize = `${Math.max(10, Math.round(titleSize * 0.62))}px`;
+
+      const guide = document.getElementById('safetyGuide');
+      guide.classList.toggle('visible', document.getElementById('toggleGuide').checked);
+
+      updateFramePreview();
+    }
+
+    // --- FRAME PREVIEW ---
+    function updateFramePreview() {
+      const enabled = document.getElementById('toggleFrame').checked;
+      const frame = IKEA_FRAMES.find(f => f.id === state.selectedFrameId) || IKEA_FRAMES[0];
+      const shell = document.getElementById('frameShell');
+      const rabbetMask = document.getElementById('frameRabbetMask');
+      const badge = document.getElementById('stageBadge');
+
+      const pxPerCm = getPosterPxPerCm();
+      const profilePx = frame.profileCm * pxPerCm;
+      const rabbetPx = 0.5 * pxPerCm;
+
+      if (enabled) {
+        shell.classList.add('framed');
+        const outerPad = Math.max(4, profilePx - rabbetPx);
+        shell.style.padding = `${outerPad}px`;
+        shell.style.background = frame.cssGradient;
+        rabbetMask.style.border = `${rabbetPx}px solid ${frame.cssBorder}`;
+        badge.textContent = `40 × 50 cm • ${frame.model} ${frame.colorName} (${frame.profileCm} cm)`;
+      } else {
+        shell.classList.remove('framed');
+        shell.style.padding = '0px';
+        shell.style.background = 'transparent';
+        rabbetMask.style.border = 'none';
+        badge.textContent = `40 × 50 cm • Solo stampa (senza cornice)`;
+      }
+
+      document.getElementById('stage').style.background = state.wallColor;
+
+      const specBox = document.getElementById('frameSpecBox');
+      specBox.innerHTML = `
+        <strong>${frame.model} — ${frame.colorName}</strong><br />
+        Prezzo 40×50 cm: <strong>${frame.price}</strong><br />
+        Larghezza profilo: <strong>~${frame.profileCm} cm</strong> (battuta ~0,5 cm)<br />
+        Materiale: ${frame.material}<br />
+        <a href="${frame.url}" target="_blank" rel="noopener noreferrer">Apri su IKEA.it ↗</a>
+        ${!frame.available40x50 ? '<div class="warn-box">Attenzione: YLLEVAD è disponibile su IKEA.it solo nei formati 13×18 e 21×30 cm, non in 40×50 cm.</div>' : ''}
+      `;
+    }
+
+    function fitPosterToStage() {
+      const stage = document.getElementById('stage');
+      const vp = document.getElementById('posterViewport');
+      const maxH = stage.clientHeight - 110;
+      const maxW = stage.clientWidth - 110;
+      let h = Math.min(maxH, maxW * 1.25);
+      h = Math.max(320, Math.min(h, 740));
+      const w = Math.round(h * 0.8);
+      vp.style.width = `${w}px`;
+      vp.style.height = `${Math.round(h)}px`;
+      map.resize();
+      updateOverlayUI();
+    }
+
+    // --- BUILD PRESETS, WALLS, FRAMES ---
+    function initControls() {
+      const presetGrid = document.getElementById('presetGrid');
+      PRESETS.forEach(p => {
+        const b = document.createElement('button');
+        b.className = 'preset-btn';
+        b.innerHTML = `<div class="preset-swatch"><span style="background:${p.bg}"></span><span style="background:${p.water}"></span><span style="background:${p.roadMajor}"></span></div>${p.name}`;
+        b.addEventListener('click', () => {
+          document.getElementById('colBg').value = p.bg;
+          document.getElementById('colWater').value = p.water;
+          document.getElementById('colBuilding').value = p.building;
+          document.getElementById('colPark').value = p.park;
+          document.getElementById('colRoadMajor').value = p.roadMajor;
+          document.getElementById('colRoadMinor').value = p.roadMinor;
+          document.getElementById('colText').value = p.text;
+          document.getElementById('colPin').value = p.pin;
+          applyMapColors();
+          updateMarker();
+        });
+        presetGrid.appendChild(b);
+      });
+
+      const wallSwatches = document.getElementById('wallSwatches');
+      WALL_COLORS.forEach((w, idx) => {
+        const b = document.createElement('button');
+        b.className = 'wall-btn' + (idx === 0 ? ' active' : '');
+        b.style.background = w.color;
+        b.title = w.name;
+        b.addEventListener('click', () => {
+          document.querySelectorAll('.wall-btn').forEach(x => x.classList.remove('active'));
+          b.classList.add('active');
+          state.wallColor = w.color;
+          updateFramePreview();
+        });
+        wallSwatches.appendChild(b);
+      });
+
+      const container = document.getElementById('frameSelectorContainer');
+      const grouped = {};
+      IKEA_FRAMES.forEach(f => {
+        if (!grouped[f.model]) grouped[f.model] = [];
+        grouped[f.model].push(f);
+      });
+
+      Object.keys(grouped).forEach(model => {
+        const grp = document.createElement('div');
+        grp.className = 'frame-group';
+        grp.innerHTML = `<div class="frame-group-label"><span>${model}</span><span>${grouped[model][0].price}</span></div>`;
+        const opts = document.createElement('div');
+        opts.className = 'frame-options';
+        grouped[model].forEach(f => {
+          const chip = document.createElement('button');
+          chip.className = 'frame-chip' + (f.id === state.selectedFrameId ? ' active' : '');
+          chip.dataset.frameId = f.id;
+          chip.innerHTML = `<span class="frame-dot" style="background:${f.swatch}"></span>${f.colorName}`;
+          chip.addEventListener('click', () => {
+            document.querySelectorAll('.frame-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            state.selectedFrameId = f.id;
+            updateFramePreview();
+          });
+          opts.appendChild(chip);
+        });
+        grp.appendChild(opts);
+        container.appendChild(grp);
+      });
+    }
+
+    // --- EVENT LISTENERS ---
+    ['colBg','colWater','colBuilding','colPark','colRoadMajor','colRoadMinor','roadWidth','toggleLabels'].forEach(id => {
+      document.getElementById(id).addEventListener('input', applyMapColors);
+    });
+
+    document.getElementById('mapBearing').addEventListener('input', (e) => {
+      const v = Number(e.target.value);
+      document.getElementById('valBearing').textContent = `${v}°`;
+      map.setBearing(v);
+    });
+
+    ['inputTitle','inputCoords','inputSubtitle','fontFamily','titleSize','titleTracking','colText','marginCm','borderWidth','fadeHeight','fadeSolid','toggleGuide','toggleFrame'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateOverlayUI);
+    });
+
+    ['pinShape','colPin','pinSize'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateMarker);
+    });
+
+    document.getElementById('btnResetPalinuro').addEventListener('click', () => {
+      state.pinLngLat = [...DEFAULT_CENTER];
+      map.flyTo({ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM, bearing: 0 });
+      document.getElementById('mapBearing').value = 0;
+      document.getElementById('valBearing').textContent = '0°';
+      document.getElementById('inputCoords').value = `40° 01' 26" N  15° 17' 40" E`;
+      document.getElementById('inputSubtitle').value = 'Scoglio del Coniglio, Palinuro';
+      updateMarker();
+      updateOverlayUI();
+    });
+
+    // Nominatim search
+    async function searchPlace() {
+      const q = document.getElementById('placeSearch').value.trim();
+      if (!q) return;
+      const btn = document.getElementById('btnSearch');
+      btn.textContent = '...';
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (data && data.length) {
+          const lat = parseFloat(data[0].lat);
+          const lon = parseFloat(data[0].lon);
+          state.pinLngLat = [lon, lat];
+          map.flyTo({ center: [lon, lat], zoom: 14 });
+          document.getElementById('inputCoords').value = `${toDMS(lat, true)}  ${toDMS(lon, false)}`;
+          updateMarker();
+          updateOverlayUI();
+        } else {
+          alert('Luogo non trovato. Prova con un nome più specifico.');
+        }
+      } catch (err) {
+        alert('Errore durante la ricerca su OpenStreetMap.');
+      } finally {
+        btn.textContent = 'Vai';
+      }
+    }
+    document.getElementById('btnSearch').addEventListener('click', searchPlace);
+    document.getElementById('placeSearch').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchPlace();
+    });
+
+    // --- HIGH-RES COMPOSITOR (4724 x 5906 px @ 300 DPI = 40 x 50 cm) ---
+    async function renderHighResPosterCanvas() {
+      const W = 4724;
+      const H = 5906;
+      const vp = document.getElementById('posterViewport');
+      const scale = W / vp.clientWidth;
+
+      const out = document.createElement('canvas');
+      out.width = W;
+      out.height = H;
+      const ctx = out.getContext('2d');
+
+      const bg = document.getElementById('colBg').value;
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const mapCanvas = map.getCanvas();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(mapCanvas, 0, 0, W, H);
+
+      const fadeH = (Number(document.getElementById('fadeHeight').value) / 100) * H;
+      const fadeSolid = Number(document.getElementById('fadeSolid').value) / 100;
+      const grad = ctx.createLinearGradient(0, H, 0, H - fadeH);
+      grad.addColorStop(0, bg);
+      grad.addColorStop(fadeSolid, bg);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, H - fadeH, W, fadeH);
+
+      const shape = document.getElementById('pinShape').value;
+      if (shape !== 'none') {
+        const pt = map.project(state.pinLngLat);
+        const px = pt.x * scale;
+        const py = pt.y * scale;
+        const pinSize = Number(document.getElementById('pinSize').value) * scale;
+        const pinColor = document.getElementById('colPin').value;
+        const svgStr = createPinSVG(shape, pinColor, pinSize);
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const dy = shape === 'pin' ? py - pinSize : py - pinSize / 2;
+            ctx.drawImage(img, px - pinSize / 2, dy, pinSize, pinSize);
+            URL.revokeObjectURL(url);
+            resolve();
+          };
+          img.onerror = resolve;
+          img.src = url;
+        });
+      }
+
+      const textCol = document.getElementById('colText').value;
+      const marginCm = Number(document.getElementById('marginCm').value);
+      const marginPx = (marginCm / 40) * W;
+      const borderW = Number(document.getElementById('borderWidth').value) * scale;
+      if (borderW > 0) {
+        ctx.strokeStyle = textCol;
+        ctx.lineWidth = borderW;
+        ctx.strokeRect(marginPx, marginPx, W - marginPx * 2, H - marginPx * 2);
+      }
+
+      await document.fonts.ready;
+      const font = document.getElementById('fontFamily').value;
+      const titleSize = Number(document.getElementById('titleSize').value) * scale;
+      const trackingPx = Number(document.getElementById('titleTracking').value) * titleSize;
+      const coordsSize = Math.max(9, Math.round(Number(document.getElementById('titleSize').value) * 0.54)) * scale;
+      const subSize = Math.max(10, Math.round(Number(document.getElementById('titleSize').value) * 0.62)) * scale;
+
+      const titleText = document.getElementById('inputTitle').value.toUpperCase();
+      const coordsText = document.getElementById('inputCoords').value;
+      const subText = document.getElementById('inputSubtitle').value;
+
+      ctx.fillStyle = textCol;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+
+      const baseBottom = H - Math.max(marginPx + 14 * scale, H * 0.055);
+      const subY = baseBottom;
+      const coordsY = subY - subSize * 1.45;
+      const titleY = coordsY - coordsSize * 1.95;
+
+      function drawTrackedText(str, cx, y, spacing) {
+        const chars = Array.from(str);
+        const widths = chars.map(c => ctx.measureText(c).width);
+        const total = widths.reduce((a, b) => a + b, 0) + spacing * Math.max(0, chars.length - 1);
+        let curX = cx - total / 2;
+        chars.forEach((c, i) => {
+          ctx.fillText(c, curX + widths[i] / 2, y);
+          curX += widths[i] + spacing;
+        });
+      }
+
+      ctx.font = `500 ${titleSize}px ${font}`;
+      drawTrackedText(titleText, W / 2, titleY, trackingPx);
+
+      ctx.font = `400 ${coordsSize}px ${font}`;
+      const coordsWidth = ctx.measureText(coordsText).width + coordsText.length * (coordsSize * 0.06);
+      drawTrackedText(coordsText, W / 2, coordsY, coordsSize * 0.06);
+
+      const lineGap = 14 * scale;
+      const lineLen = 28 * scale;
+      const lineY = coordsY - coordsSize * 0.32;
+      ctx.strokeStyle = textCol;
+      ctx.globalAlpha = 0.7;
+      ctx.lineWidth = Math.max(2, scale * 1.1);
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - coordsWidth / 2 - lineGap - lineLen, lineY);
+      ctx.lineTo(W / 2 - coordsWidth / 2 - lineGap, lineY);
+      ctx.moveTo(W / 2 + coordsWidth / 2 + lineGap, lineY);
+      ctx.lineTo(W / 2 + coordsWidth / 2 + lineGap + lineLen, lineY);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.font = `300 ${subSize}px ${font}`;
+      drawTrackedText(subText, W / 2, subY, subSize * 0.04);
+
+      return out;
+    }
+
+    document.getElementById('btnExportPNG').addEventListener('click', async () => {
+      const status = document.getElementById('exportStatus');
+      status.textContent = 'Generazione PNG 40×50 cm (300 DPI) in corso...';
+      try {
+        const canvas = await renderHighResPosterCanvas();
+        const link = document.createElement('a');
+        link.download = 'ioty-poster-40x50-300dpi.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        status.textContent = 'PNG 40×50 cm scaricato con successo.';
+      } catch (err) {
+        status.textContent = 'Errore durante l\'esportazione PNG.';
+        console.error(err);
+      }
+    });
+
+    document.getElementById('btnExportPDF').addEventListener('click', async () => {
+      const status = document.getElementById('exportStatus');
+      status.textContent = 'Generazione PDF 400×500 mm in corso...';
+      try {
+        const canvas = await renderHighResPosterCanvas();
+        const imgData = canvas.toDataURL('image/jpeg', 0.96);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({
+          orientation: 'portrait',
+          unit: 'mm',
+          format: [400, 500],
+          compress: true
+        });
+        pdf.addImage(imgData, 'JPEG', 0, 0, 400, 500);
+        pdf.save('ioty-poster-40x50.pdf');
+        status.textContent = 'PDF 40×50 cm scaricato con successo.';
+      } catch (err) {
+        status.textContent = 'Errore durante l\'esportazione PDF.';
+        console.error(err);
+      }
+    });
+
+    initControls();
+    window.addEventListener('resize', fitPosterToStage);
+    fitPosterToStage();
+  </script>
+</body>
+</html>
