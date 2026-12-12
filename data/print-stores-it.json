@@ -1,0 +1,251 @@
+{
+ "verified": "2026-12-12",
+ "note": "Prezzi pieni di listino per 1 copia, IVA inclusa. Le promozioni valgono solo se hanno una data di fine (promo.until).",
+ "stores": [
+  {
+   "id": "myposter",
+   "name": "myposter",
+   "paper": "Carta HP premium lucida 250 g",
+   "files": "PDF, JPG, PNG, TIFF",
+   "custom": true,
+   "ship": 6.99,
+   "url": "https://www.myposter.it/stampa-poster",
+   "urlTpl": "https://www.myposter.it/configurator-photo-frame/?matSize=0&matType=mat-none&isCollage=false&materialType=poster&formatType={wmm}x{hmm}&platform=w&locale=it-IT",
+   "sizes": {
+    "21x30": 12.79,
+    "30x40": 16.49,
+    "40x50": 21.99,
+    "50x70": 27.49,
+    "60x90": 50.49,
+    "61x91": 65.99,
+    "70x100": 54.49,
+    "30x30": 16.49,
+    "50x50": 27.49
+   },
+   "notes": "Misura libera al millimetro. 25×25, 32×32 e 35×35: prezzo pieno non verificato. Il 12/12 c'erano sconti senza data di fine."
+  },
+  {
+   "id": "prinko",
+   "name": "Prinko",
+   "paper": "Photo Glossy lucida 200 g",
+   "files": "PDF CMYK, JPG, TIFF",
+   "custom": true,
+   "ship": 17.08,
+   "url": "https://www.prinko.it/poster-personalizzati/carta-fotografica",
+   "sizes": {
+    "21x30": 25.77,
+    "30x40": 26.26,
+    "40x50": 26.95,
+    "50x70": 28.24,
+    "61x91": 30.0,
+    "70x100": 31.25,
+    "25x25": 25.77,
+    "30x30": 26.0,
+    "32x32": 26.11,
+    "35x35": 26.28,
+    "50x50": 27.38
+   },
+   "notes": "Misura libera: inserisci base e altezza. Prezzo con la data di spedizione più economica."
+  },
+  {
+   "id": "photosi",
+   "name": "PhotoSì",
+   "paper": "Fujicolor Crystal Archive opaca 237 g",
+   "files": "solo JPG in RGB",
+   "custom": false,
+   "ship": null,
+   "shipEst": 3.99,
+   "url": "https://www.photosi.com/it/stampe/stampa-foto-professionale/ingrandimenti-professionali",
+   "sizes": {
+    "20x30": 3.5,
+    "24x24": 4.99,
+    "24x30": 4.99,
+    "30x30": 9.9,
+    "30x40": 9.9,
+    "30x45": 9.9,
+    "35x35": 14.9,
+    "35x50": 14.9,
+    "40x40": 15.9,
+    "40x50": 15.9,
+    "40x60": 15.9,
+    "50x50": 19.9,
+    "50x60": 19.9,
+    "50x70": 19.9,
+    "50x75": 19.9,
+    "60x80": 29.9,
+    "70x100": 39.9
+   },
+   "notes": "Spedizione visibile solo al checkout (circa 4 € secondo fonti non ufficiali)."
+  },
+  {
+   "id": "cewe",
+   "name": "CEWE",
+   "paper": "Stampa digitale opaca",
+   "files": "JPG, PNG",
+   "custom": false,
+   "ship": null,
+   "url": "https://www.cewe.it/fotoquadri/premium-poster.html",
+   "sizes": {
+    "20x20": 4.2,
+    "20x30": 6.0,
+    "30x30": 7.55,
+    "30x40": 7.55,
+    "40x40": 10.85,
+    "40x50": 12.95,
+    "50x50": 12.95,
+    "50x70": 16.5,
+    "60x90": 21.4,
+    "70x100": 27.3
+   },
+   "notes": "Spedizione non verificata; gratuita sopra 40 € con il codice FREEPOST."
+  },
+  {
+   "id": "saal",
+   "name": "Saal Digital",
+   "paper": "Fujifilm fotografica lucida 250 g",
+   "files": "JPG, PNG, TIFF in RGB (no CMYK)",
+   "custom": true,
+   "ship": null,
+   "url": "https://www.saal-digital.it/poster-fineart/",
+   "sizes": {
+    "21x30": {
+     "full": null,
+     "promo": {
+      "price": 4.49,
+      "until": "2026-12-13"
+     }
+    },
+    "30x40": {
+     "full": null,
+     "promo": {
+      "price": 7.49,
+      "until": "2026-12-13"
+     }
+    },
+    "40x50": {
+     "full": null,
+     "promo": {
+      "price": 11.99,
+      "until": "2026-12-13"
+     }
+    },
+    "50x70": {
+     "full": null,
+     "promo": {
+      "price": 20.99,
+      "until": "2026-12-13"
+     }
+    },
+    "60x90": {
+     "full": null,
+     "promo": {
+      "price": 31.99,
+      "until": "2026-12-13"
+     }
+    },
+    "70x100": {
+     "full": null,
+     "promo": {
+      "price": 38.99,
+      "until": "2026-12-13"
+     }
+    },
+    "30x30": {
+     "full": null,
+     "promo": {
+      "price": 7.49,
+      "until": "2026-12-13"
+     }
+    },
+    "50x50": {
+     "full": null,
+     "promo": {
+      "price": 15.99,
+      "until": "2026-12-13"
+     }
+    }
+   },
+   "notes": "Prezzi letti durante una promozione valida fino al 13/12/2026: il prezzo pieno non è verificato. Misura personalizzata disponibile."
+  },
+  {
+   "id": "photocity",
+   "name": "Photocity",
+   "paper": "Fujifilm lucida o satinata",
+   "files": "JPG",
+   "custom": false,
+   "ship": 4.99,
+   "shipLabel": "punto di ritiro BRT (corriere da 6,50 €)",
+   "url": "https://www.photocity.it/stampe/info/poster.aspx",
+   "sizes": {
+    "30x40": 5.95,
+    "35x35": 11.5,
+    "40x50": 14.5,
+    "50x70": 17.5,
+    "70x100": 16.9
+   },
+   "notes": "Il 70×100 è su carta Fine Art lucida senza bordo."
+  },
+  {
+   "id": "whitewall",
+   "name": "WhiteWall",
+   "paper": "Fuji Crystal DP II",
+   "files": "JPG, TIFF",
+   "custom": true,
+   "ship": [
+    [
+     25,
+     5.95
+    ],
+    [
+     60,
+     8.95
+    ],
+    [
+     100,
+     9.95
+    ],
+    [
+     125,
+     12.95
+    ]
+   ],
+   "url": "https://www.whitewall.com/it/stampa-fotografica/fuji-crystal-dp-ii",
+   "sizes": {
+    "21x30": 10.95,
+    "30x40": 12.95,
+    "40x50": 15.95,
+    "50x70": 22.95,
+    "60x90": 34.95,
+    "70x100": 44.95,
+    "30x30": 11.95,
+    "50x50": 16.95
+   },
+   "notes": "Il 21×30 è un A4 (21×29,7). Misura libera al centimetro, prezzo da verificare."
+  },
+  {
+   "id": "pixart",
+   "name": "Pixartprinting",
+   "paper": "Fotografica lucida 220 g",
+   "files": "PDF in scala 1:1",
+   "custom": true,
+   "ship": null,
+   "flat": 41.64,
+   "url": "https://www.pixartprinting.it/grande-formato/stampa-poster-altissima-qualita/",
+   "sizes": {},
+   "notes": "Prezzo minimo fisso per qualsiasi misura fino a 70×100, con la consegna più lenta. Spedizione non verificata."
+  }
+ ],
+ "ikea": {
+  "source": "https://www.ikea.com/it/it/customer-service/services/click-collect/",
+  "pickup": {
+   "fee": 5,
+   "freeFamilyOver": 29
+  },
+  "home": {
+   "fee": 5,
+   "familyOver59": 1,
+   "min": 10,
+   "largeNote": "61×91 e 70×100 possono essere esclusi dai pacchi: in quel caso 19 € con IKEA Family o 29 €. Verifica nel carrello."
+  }
+ }
+}

@@ -19,6 +19,7 @@
 - **Versions**: save the whole configuration (auto or custom name, date and time), list and delete, compare 2–8 side by side, open a version to see every setting, the exact IKEA frame to buy and its print files.
 - **Cloud sync (Supabase)**: sign in with email and password to keep versions, the current configuration and the CMYK profile in sync across browsers and computers. Schema and row-level security in `supabase/schema.sql`.
 - **Backup**: download all versions, the current configuration and the CMYK profile as one JSON file and import it in another browser or computer (no duplicates on re-import).
+- **Costs**: a "Costi" button (bottom bar, version detail, Export) opens a breakdown of frame, IKEA delivery or pickup, print and print shipping. It shows the cheapest of 8 print stores for the format and lists all the others with direct links; when a store lacks the size it proposes the smallest larger sheet to trim. Full list prices with verification date in `data/print-stores-it.json`; promotions only with an end date.
 - **Print files**: 300/240/150 DPI, bleed 0/2/3/5 mm, in the poster size, another size of the same proportion family, or the whole family as a zip; PNG RGB (with DPI metadata), PDF RGB, PDF CMYK via Little CMS with your ICC profile embedded as output intent. The map is re-rendered natively at print resolution.
 
 ## Quick Start
