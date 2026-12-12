@@ -825,6 +825,18 @@
     .cost-store a { color: var(--ui-accent-hover); font-weight: 600; text-decoration: none; }
     .tagc { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: #EEF0F3; color: var(--ui-muted); margin-left: 4px; }
     .tagc.trim { background: #FFF1D6; color: #8A5A00; } .tagc.best { background: #EAF0FF; color: #1E3FAE; } .tagc.promo { background: #E3F4E8; color: #1D6B3A; }
+    .map-tools { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); z-index: 25; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; background: #fff; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 6px 20px rgba(20,24,32,0.14); }
+    .mt { width: 40px; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border: none; border-radius: 8px; background: transparent; color: var(--ui-text); cursor: pointer; padding: 4px 0; }
+    .mt:hover { background: var(--ui-bg); }
+    .mt[aria-expanded="true"], .mt.on { background: #EAF0FF; color: #1E3FAE; }
+    .mt small { font-size: 10px; font-weight: 600; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+    .mt-sep { width: 24px; height: 1px; background: var(--ui-border); margin: 2px 0; }
+    .mt-pop { position: absolute; right: calc(100% + 10px); bottom: 0; width: 250px; padding: 14px; background: #fff; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 10px 30px rgba(20,24,32,0.18); font-size: 13px; display: flex; flex-direction: column; gap: 10px; }
+    .mt-pop[hidden] { display: none; }
+    .mt-pop p, .mt-pop small { margin: 0; color: var(--ui-muted); font-size: 12px; line-height: 1.4; }
+    .mt-row { display: flex; align-items: center; gap: 8px; }
+    .mt-row input { width: 17px; height: 17px; accent-color: var(--ui-accent); }
+    .mt-pop .disabled { opacity: 0.4; pointer-events: none; }
     @media (max-width: 1200px) {
       .top-label, .lbl-long, .others .lbl { display: none; }
       .lbl-short { display: inline; }
@@ -1222,6 +1234,24 @@
 
   <main class="stage-wrap">
   <div class="stage" id="stage">
+    <div class="map-tools" role="toolbar" aria-label="Controlli della mappa">
+      <button class="mt" id="mtZoomIn" title="Avvicina" aria-label="Avvicina"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="mt" id="mtZoomOut" title="Allontana" aria-label="Allontana"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <span class="mt-sep"></span>
+      <button class="mt" id="mtRotL" title="Ruota a sinistra di 5° (Maiusc: 1°)" aria-label="Ruota a sinistra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6"/><path d="M5.5 15a7 7 0 1 0 1.6-7.3L4 10"/></svg></button>
+      <button class="mt mt-north" id="mtNorth" title="Torna al nord" aria-label="Torna al nord"><span id="mtNorthIcon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="currentColor"/><path d="M12 12l-4 9h8z"/></svg></span><small id="mtBearing">0°</small></button>
+      <button class="mt" id="mtRotR" title="Ruota a destra di 5° (Maiusc: 1°)" aria-label="Ruota a destra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4v6h-6"/><path d="M18.5 15a7 7 0 1 1-1.6-7.3L20 10"/></svg></button>
+      <span class="mt-sep"></span>
+      <button class="mt" id="mt3d" title="Prospettiva ed edifici 3D" aria-label="Prospettiva ed edifici 3D" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><small>3D</small></button>
+      <div class="mt-pop" id="mtPop" hidden>
+        <strong>Prospettiva</strong>
+        <p>Bloccata di default, così la mappa resta dritta. Sbloccala solo per vedute inclinate.</p>
+        <label class="mt-row"><input type="checkbox" id="perspOn" /> Sblocca l'inclinazione</label>
+        <div class="field" id="pitchField"><label>Inclinazione <span class="val" id="valPitch">0°</span></label><input type="range" id="mapPitch" min="0" max="60" step="1" value="0" /></div>
+        <label class="mt-row" id="b3dRow"><input type="checkbox" id="buildings3d" /> Edifici in 3D</label>
+        <small id="b3dHint">Si vedono meglio da vicino e con un po' di inclinazione.</small>
+      </div>
+    </div>
     <div class="stage-badge" id="stageBadge" hidden>40 × 50 cm</div>
     <div class="frame-shell framed" id="frameShell">
       <div class="poster-viewport" id="posterViewport">
@@ -1612,7 +1642,8 @@
       const c = (id) => $(id).checked;
       return {
         v: 2,
-        view: { center: [...state.view.center], zoomRef: state.view.zoomRef, bearing: state.view.bearing },
+        view: { center: [...state.view.center], zoomRef: state.view.zoomRef, bearing: state.view.bearing, pitch: state.persp ? Math.round((state.view.pitch || 0) * 10) / 10 : 0 },
+        buildings3d: c('buildings3d'),
         preset: state.preset,
         colors: { land: v('colBg'), water: v('colWater'), building: v('colBuilding'), park: v('colPark'), roadMajor: v('colRoadMajor'), roadMinor: v('colRoadMinor') },
         roadWidth: n('roadWidth'), minorRatio: n('minorRatio'), buildings: c('toggleBuildings'),
@@ -1636,7 +1667,9 @@
     function applyConfig(cfg) {
       const set = (id, val) => { if (val !== undefined && val !== null) $(id).value = val; };
       const chk = (id, val) => { if (val !== undefined) $(id).checked = !!val; };
-      state.view = { center: [...cfg.view.center], zoomRef: cfg.view.zoomRef, bearing: cfg.view.bearing || 0 };
+      state.view = { center: [...cfg.view.center], zoomRef: cfg.view.zoomRef, bearing: cfg.view.bearing || 0, pitch: cfg.view.pitch || 0 };
+      state.persp = (cfg.view.pitch || 0) > 0;
+      $('perspOn').checked = state.persp; $('buildings3d').checked = !!cfg.buildings3d;
       state.preset = cfg.preset || '';
       const co = cfg.colors;
       set('colBg', co.land.toLowerCase()); set('colWater', co.water.toLowerCase()); set('colBuilding', co.building.toLowerCase());
@@ -1671,8 +1704,21 @@
     // MAP STYLE
     // =====================================================================
     // k = map CSS width / REF_W. Line widths scale with k so the look is identical at any size.
+    function apply3dBuildings(m, cfg) {
+      const ID = 'ioty-3d-buildings';
+      const on = !!cfg.buildings3d && cfg.buildings !== false;
+      if (!on) { if (m.getLayer(ID)) m.removeLayer(ID); return; }
+      const flat = (m.getStyle().layers || []).find(l => l.type === 'fill' && l.id.toLowerCase().includes('building'));
+      if (!flat) return;
+      if (!m.getLayer(ID)) {
+        m.addLayer({ id: ID, type: 'fill-extrusion', source: flat.source, 'source-layer': flat['source-layer'], minzoom: 13,
+          paint: { 'fill-extrusion-height': ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 8], 8], 'fill-extrusion-base': ['to-number', ['coalesce', ['get', 'render_min_height'], 0], 0], 'fill-extrusion-opacity': 0.92 } });
+      }
+      m.setPaintProperty(ID, 'fill-extrusion-color', cfg.colors.building);
+    }
     function applyMapStyle(m, cfg, k) {
       if (!m.isStyleLoaded()) return;
+      try { apply3dBuildings(m, cfg); } catch (e) { /* style without building source */ }
       const co = cfg.colors;
       const widthMult = cfg.roadWidth * k;
       const minorRatio = cfg.minorRatio !== undefined ? cfg.minorRatio : 0.5;
@@ -1921,7 +1967,9 @@
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM_REF,
       preserveDrawingBuffer: true,
-      attributionControl: false
+      attributionControl: false,
+      maxPitch: 0, // tilt locked unless "Sblocca l'inclinazione" is on
+      maxZoom: 19
     });
     let pinMarker = null;
     let syncingView = false;
@@ -1934,16 +1982,16 @@
 
     function syncMapView() {
       syncingView = true;
-      map.jumpTo({ center: state.view.center, zoom: state.view.zoomRef + Math.log2(previewK()), bearing: state.view.bearing });
+      map.setMaxPitch(state.persp ? 60 : 0);
+      map.jumpTo({ center: state.view.center, zoom: state.view.zoomRef + Math.log2(previewK()), bearing: state.view.bearing, pitch: state.persp ? (state.view.pitch || 0) : 0 });
       syncingView = false;
     }
 
     map.on('move', () => {
       if (syncingView) return;
       const c = map.getCenter();
-      state.view = { center: [c.lng, c.lat], zoomRef: map.getZoom() - Math.log2(previewK()), bearing: map.getBearing() };
-      $('mapBearing').value = Math.round(state.view.bearing);
-      $('valBearing').textContent = `${Math.round(state.view.bearing)}°`;
+      state.view = { center: [c.lng, c.lat], zoomRef: map.getZoom() - Math.log2(previewK()), bearing: map.getBearing(), pitch: map.getPitch() };
+      updateViewControls();
     });
     map.on('moveend', () => scheduleAutosave());
     map.on('load', () => { refreshMap(); updateMarker(); });
@@ -1954,7 +2002,10 @@
       scheduleAutosave();
     });
 
+    let styleRetry = false;
     function refreshMap() {
+      // while tiles are loading the style is "not loaded": apply as soon as the map is idle
+      if (!map.isStyleLoaded()) { if (!styleRetry) { styleRetry = true; map.once('idle', () => { styleRetry = false; refreshMap(); }); } return; }
       applyMapStyle(map, getConfig(), previewK());
     }
 
@@ -2168,6 +2219,7 @@
       document.body.appendChild(host);
       const m = new maplibregl.Map({
         container: host, style: STYLE_URL, center: cfg.view.center, zoom: cfg.view.zoomRef, bearing: cfg.view.bearing,
+        pitch: cfg.view.pitch || 0, maxPitch: 85,
         pixelRatio: pr, interactive: false, attributionControl: false, preserveDrawingBuffer: true,
         fadeDuration: 0, maxCanvasSize: [16384, 16384]
       });
@@ -2914,6 +2966,7 @@
         ['Mappa', [
           ['Centro', `${cfg.view.center[1].toFixed(5)}, ${cfg.view.center[0].toFixed(5)}`],
           ['Zoom', cfg.view.zoomRef.toFixed(2)], ['Rotazione', `${Math.round(cfg.view.bearing)}°`],
+          ['Inclinazione', cfg.view.pitch ? `${Math.round(cfg.view.pitch)}°` : 'No'], ['Edifici in 3D', cfg.buildings3d ? 'Sì' : 'No'],
           ['Spessore strade', `${cfg.roadWidth.toFixed(1)}×`],
           ['Strade secondarie', cfg.minorRatio === 0 ? 'Nascoste' : `${Math.round((cfg.minorRatio !== undefined ? cfg.minorRatio : 0.5) * 100)}% delle principali`],
           ['Edifici', cfg.buildings === false ? 'No' : 'Sì'], ['Etichette', cfg.labels ? 'Sì' : 'No']]],
@@ -3535,6 +3588,39 @@
         if (!dCurrent && !dQueue.length) fillQueue(); else if (!dCurrent) showNextCard();
       }
     }
+
+    // ---- map toolbar beside the preview: zoom, rotation, perspective (locked by default) ----
+    function updateViewControls() {
+      const b = Math.round(((state.view.bearing % 360) + 540) % 360 - 180);
+      $('mapBearing').value = b; $('valBearing').textContent = `${b}°`;
+      $('mtBearing').textContent = `${b}°`;
+      $('mtNorthIcon').style.transform = `rotate(${-b}deg)`;
+      $('mapPitch').value = Math.round(state.view.pitch || 0);
+      $('valPitch').textContent = `${Math.round(state.view.pitch || 0)}°`;
+      $('pitchField').classList.toggle('disabled', !state.persp);
+      $('mt3d').classList.toggle('on', state.persp || $('buildings3d').checked);
+      $('b3dRow').classList.toggle('disabled', !$('toggleBuildings').checked);
+      $('b3dHint').textContent = $('toggleBuildings').checked ? 'Si vedono meglio da vicino e con un po\' di inclinazione.' : 'Per usarli attiva prima «Mostra edifici» nella scheda Mappa.';
+    }
+    const rotateBy = (deg) => { userTouched = true; map.easeTo({ bearing: map.getBearing() + deg, duration: 200 }); };
+    $('mtZoomIn').addEventListener('click', () => { userTouched = true; map.zoomIn({ duration: 200 }); });
+    $('mtZoomOut').addEventListener('click', () => { userTouched = true; map.zoomOut({ duration: 200 }); });
+    $('mtRotL').addEventListener('click', (e) => rotateBy(e.shiftKey ? -1 : -5));
+    $('mtRotR').addEventListener('click', (e) => rotateBy(e.shiftKey ? 1 : 5));
+    $('mtNorth').addEventListener('click', () => { userTouched = true; map.easeTo({ bearing: 0, duration: 250 }); });
+    $('mt3d').addEventListener('click', () => { const p = $('mtPop'); p.hidden = !p.hidden; $('mt3d').setAttribute('aria-expanded', String(!p.hidden)); });
+    document.addEventListener('click', (e) => { if (!$('mtPop').hidden && !e.target.closest('.map-tools')) { $('mtPop').hidden = true; $('mt3d').setAttribute('aria-expanded', 'false'); } });
+    $('perspOn').addEventListener('change', (e) => {
+      userTouched = true;
+      state.persp = e.target.checked;
+      map.setMaxPitch(state.persp ? 60 : 0);
+      if (state.persp && !(state.view.pitch > 0)) map.easeTo({ pitch: 40, duration: 300 });
+      if (!state.persp) map.easeTo({ pitch: 0, duration: 300 });
+      updateViewControls(); scheduleAutosave();
+    });
+    $('mapPitch').addEventListener('input', (e) => { userTouched = true; map.setPitch(Number(e.target.value)); });
+    $('buildings3d').addEventListener('change', () => { userTouched = true; refreshMap(); updateViewControls(); updateLabels(); scheduleAutosave(); });
+    $('toggleBuildings').addEventListener('input', updateViewControls);
 
     // =====================================================================
     // CONTROLS
