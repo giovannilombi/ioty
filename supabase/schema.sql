@@ -133,3 +133,12 @@ create or replace function public.ioty_is_admin(p_email text)
 returns boolean language sql security definer set search_path = '' as $$ select exists (select 1 from private.admins a where lower(a.email) = lower(p_email)); $$;
 revoke all on function public.ioty_is_admin(text) from public, anon, authenticated;
 grant execute on function public.ioty_is_admin(text) to service_role;
+
+-- ---------------------------------------------------------------------
+-- Least privilege: only what the app uses (RLS still applies on top)
+-- ---------------------------------------------------------------------
+revoke all on public.ioty_versions, public.ioty_state, public.ioty_projects from anon, authenticated;
+grant select, insert, update, delete on public.ioty_versions to authenticated;
+grant select, insert, update on public.ioty_state to authenticated;
+grant select, insert, update on public.ioty_projects to authenticated;
+alter default privileges in schema public revoke all on tables from anon;
