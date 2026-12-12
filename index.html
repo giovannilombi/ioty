@@ -694,6 +694,34 @@
     .chip-color { width: 11px; height: 11px; border-radius: 2px; border: 1px solid rgba(0,0,0,0.2); display: inline-block; }
     .detail-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
+    .code-tag { display: inline-block; font: 600 10.5px/1.5 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; padding: 0 5px; border-radius: 4px; background: rgba(224, 90, 71, 0.16); color: #ffb3a8; vertical-align: 1px; }
+    .stage-overlay .code-tag { background: #f3ded9; color: #a3372a; }
+
+    /* Format & frame picker, visual catalogue */
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--ui-border); border-radius: 7px; overflow: hidden; margin-bottom: 10px; }
+    .seg button { background: var(--ui-card); border: none; color: var(--ui-muted); padding: 8px 4px; font-size: 12px; cursor: pointer; }
+    .seg button.on { background: rgba(224, 90, 71, 0.18); color: #fff; }
+    .size-group h5, .picker-h { font-size: 11px; color: var(--ui-muted); font-weight: 600; margin: 8px 0 5px; }
+    .size-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .size-chip { background: var(--ui-card); border: 1px solid var(--ui-border); color: var(--ui-text); border-radius: 6px; padding: 5px 8px; font-size: 12px; cursor: pointer; }
+    .size-chip small { color: var(--ui-muted); margin-left: 3px; }
+    .size-chip.on { border-color: var(--ui-accent); background: rgba(224, 90, 71, 0.16); }
+    .size-chip:disabled { opacity: 0.35; cursor: default; }
+    .fcards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .fcard { background: var(--ui-card); border: 1px solid var(--ui-border); border-radius: 8px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; text-align: left; color: var(--ui-text); padding: 0; font: inherit; }
+    .fcard.on { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+    .fcard-media { display: grid; grid-template-columns: 1fr 1fr; background: #ECEAE4; height: 86px; }
+    .fcard-media img { width: 100%; height: 86px; object-fit: contain; display: block; background: #fff; }
+    .fcard-media .illu { width: 100%; height: 86px; object-fit: contain; background: #ECEAE4; }
+    .fcard-body { padding: 6px 8px 7px; font-size: 11.5px; line-height: 1.35; }
+    .fcard-body b { font-size: 12px; }
+    .fcard-body small { color: var(--ui-muted); display: block; }
+    .fcard-body .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .fcard-body .tag { font-size: 10px; padding: 1px 6px; border-radius: 99px; background: rgba(255,255,255,0.07); color: var(--ui-muted); }
+    .fcard-body a { color: var(--ui-accent); font-size: 11px; text-decoration: none; }
+    .fcard.none .fcard-media { display: flex; align-items: center; justify-content: center; color: var(--ui-muted); font-size: 12px; }
+    .poster-viewport.with-mat { box-shadow: 0 0 0 2px #fdfcf9, 0 0 0 3px rgba(0,0,0,0.10), inset 0 1px 4px rgba(0,0,0,0.18); }
+
     /* Discover (swipe) */
     .stage-overlay.discover { background: #e9e7e2; align-items: center; justify-content: center; gap: 18px; padding: 20px; }
     .discover-stack { position: relative; flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
@@ -737,7 +765,7 @@
   <aside class="sidebar">
     <div class="brand">
       <h1>IOTY</h1>
-      <span>40 × 50 cm</span>
+      <span id="brandFormat">40 × 50 cm</span>
     </div>
 
     <nav class="tabs">
@@ -915,8 +943,7 @@
       <div class="section">
         <div class="section-title">Formato stampa</div>
         <div class="info-box">
-          <strong>40 × 50 cm verticale</strong> (400 × 500 mm), proporzione 4:5.
-          La battuta della cornice copre il bordo esterno della stampa: <span id="lipInfo"></span>
+          <span id="formatInfo"></span>
         </div>
       </div>
 
@@ -955,7 +982,7 @@
           <input type="range" id="borderWidth" min="0" max="4" step="0.5" value="1.5" />
         </div>
         <div class="toggle-row">
-          <span>Mostra guida battuta cornice</span>
+          <span>Mostra zona coperta dalla cornice</span>
           <input type="checkbox" id="toggleGuide" />
         </div>
       </div>
@@ -991,20 +1018,28 @@
     <!-- TAB: CORNICI -->
     <section id="tab-frame" class="tab-content">
       <div class="section">
-        <div class="section-title">Anteprima cornice</div>
+        <div class="section-title">Formato e cornice</div>
+        <div class="seg" id="pickMode">
+          <button data-mode="size">Scegli la dimensione</button>
+          <button data-mode="frame">Scegli la cornice</button>
+        </div>
+        <div id="formatPicker"></div>
+        <div class="toggle-row" id="matRow" style="margin-top:10px">
+          <span>Passe-partout <small id="matHint" style="display:block;color:var(--ui-muted);font-size:11px"></small></span>
+          <input type="checkbox" id="toggleMat" />
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Anteprima</div>
         <div class="toggle-row">
-          <span>Mostra cornice IKEA 40×50 cm</span>
+          <span>Mostra la cornice nell'anteprima</span>
           <input type="checkbox" id="toggleFrame" checked />
         </div>
         <div class="field">
           <label>Colore parete</label>
           <div class="wall-swatches" id="wallSwatches"></div>
         </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">Modelli e colori disponibili</div>
-        <div id="frameSelectorContainer"></div>
       </div>
 
       <div class="section">
@@ -1031,6 +1066,7 @@
           <span id="compareInfo">Seleziona da 2 a 8 versioni da confrontare</span>
           <button class="btn btn-primary btn-small" id="btnCompare" disabled>Confronta</button>
         </div>
+        <input type="text" id="versionSearch" placeholder="Cerca per nome o codice (es. K7MX4P)" style="margin-bottom:8px" />
         <div class="versions-list" id="versionsList"></div>
       </div>
 
@@ -1078,6 +1114,7 @@
           <span id="likesInfo">Seleziona da 2 a 8 design da confrontare</span>
           <button class="btn btn-primary btn-small" id="btnCompareLikes" disabled>Confronta</button>
         </div>
+        <input type="text" id="likeSearch" placeholder="Cerca per nome o codice" style="margin-bottom:8px" />
         <div class="versions-list" id="likesList"></div>
       </div>
     </section>
@@ -1373,64 +1410,11 @@
       { name: 'Avorio', color: '#EFE6CF' }
     ];
 
-    // IKEA 40×50 cm frames (IKEA.it, dicembre 2026).
-    // outerW/outerH and depth: official "Larghezza/Altezza telaio" and "Profondità struttura".
-    // faceCm: visible front profile measured on the 40×50 product photo (scaled on the official outer width).
-    // Frame lip over the print = faceCm - (outerW - 40) / 2.
-    // stops: colour profile across the face (outer edge -> inner edge), sampled from the same photo.
-    const IKEA_FRAMES = [
-      { id: "fiskbo-cornice-nero-50295655", model: "FISKBO", colorName: "Nero", price: "€ 7,95", outerW: 43.0, outerH: 53.0, faceCm: 2.1, depth: "1 cm", swatch: "#212121", texture: "none", textureOpacity: 0,
-        stops: "#ececec 0%, #393939 8%, #222222 15%, #222222 23%, #222222 31%, #222222 38%, #212121 46%, #202020 54%, #202020 62%, #1f1f1f 69%, #1e1e1e 77%, #1f1f1f 85%, #1b1b1b 92%, #2c2c2c 100%",
-        url: "https://www.ikea.com/it/it/p/fiskbo-cornice-nero-50295655/" },
-      { id: "fiskbo-cornice-bianco-00300386", model: "FISKBO", colorName: "Bianco", price: "€ 7,95", outerW: 43.0, outerH: 53.0, faceCm: 2.1, depth: "1 cm", swatch: "#e5e5e3", texture: "none", textureOpacity: 0,
-        stops: "#efeeed 0%, #e3e3e0 8%, #e3e3e1 15%, #e4e4e2 23%, #e5e5e3 31%, #e5e5e3 38%, #e5e5e3 46%, #e6e6e4 54%, #e6e6e4 62%, #e6e6e4 69%, #e6e6e4 77%, #e7e7e5 85%, #e9e9e7 92%, #dfdfdd 100%",
-        url: "https://www.ikea.com/it/it/p/fiskbo-cornice-bianco-00300386/" },
-      { id: "fiskbo-cornice-blu-grigio-scuro-40584934", model: "FISKBO", colorName: "Blu-grigio scuro", price: "€ 7,95", outerW: 43.0, outerH: 53.0, faceCm: 2.1, depth: "1 cm", swatch: "#56778f", texture: "none", textureOpacity: 0,
-        stops: "#d9e4ea 0%, #4a7088 8%, #55758f 15%, #53768f 23%, #54768f 31%, #55778f 38%, #55778f 46%, #567890 54%, #567890 62%, #577991 69%, #577992 77%, #577a91 85%, #597b94 92%, #4f6f83 100%",
-        url: "https://www.ikea.com/it/it/p/fiskbo-cornice-blu-grigio-scuro-40584934/" },
-      { id: "knoppaeng-cornice-nero-50387136", model: "KNOPPÄNG", colorName: "Nero", price: "€ 9,95", outerW: 42.0, outerH: 52.0, faceCm: 1.85, depth: "2 cm", swatch: "#353535", texture: "none", textureOpacity: 0,
-        stops: "#fefefe 0%, #343433 8%, #2e2e2e 15%, #3c3c3c 23%, #393939 31%, #353535 38%, #363636 46%, #363636 54%, #353535 62%, #353535 69%, #353535 77%, #2d2d2e 85%, #252524 92%, #6a6a67 100%",
-        url: "https://www.ikea.com/it/it/p/knoppaeng-cornice-nero-50387136/" },
-      { id: "knoppaeng-cornice-bianco-40427294", model: "KNOPPÄNG", colorName: "Bianco", price: "€ 9,95", outerW: 42.0, outerH: 52.0, faceCm: 1.85, depth: "2 cm", swatch: "#e4e4e0", texture: "none", textureOpacity: 0,
-        stops: "#fcfcfa 0%, #e9eae5 8%, #e7e7e2 15%, #e4e4df 23%, #e9e9e4 31%, #deded9 38%, #e0e0dc 46%, #e2e2dd 54%, #e3e3de 62%, #e3e4df 69%, #e4e5e0 77%, #ecece8 85%, #e5e6e1 92%, #eaeae5 100%",
-        url: "https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-40427294/" },
-      { id: "haeckhagtorn-cornice-pino-30614111", model: "HÄCKHAGTORN", colorName: "Pino", price: "€ 5,95", outerW: 42.0, outerH: 52.0, faceCm: 1.45, depth: "1 cm", swatch: "#ead2b3", texture: "wood", textureOpacity: 0.24,
-        stops: "#fefdfa 0%, #e9d3b5 8%, #ead1b2 15%, #ead2b4 23%, #ead2b3 31%, #ead1b3 38%, #e9d0b1 46%, #ead1b1 54%, #ebd3b5 62%, #ebd4b7 69%, #ebd2b4 77%, #ecd3b3 85%, #e9d1af 92%, #e4d3c1 100%",
-        url: "https://www.ikea.com/it/it/p/haeckhagtorn-cornice-pino-30614111/" },
-      { id: "lomviken-cornice-nero-70286768", model: "LOMVIKEN", colorName: "Nero", price: "€ 17,00", outerW: 41.5, outerH: 51.5, faceCm: 1.0, depth: "2 cm", swatch: "#201f1e", texture: "none", textureOpacity: 0,
-        stops: "#f5f5f5 0%, #0f0f0d 8%, #222221 15%, #212120 23%, #1f1f1e 31%, #20201f 38%, #1f1f1e 46%, #1d1c1c 54%, #212020 62%, #201f1e 69%, #1f1f1e 77%, #1d1d1c 85%, #20201e 92%, #1e1d19 100%",
-        url: "https://www.ikea.com/it/it/p/lomviken-cornice-nero-70286768/" },
-      { id: "lomviken-cornice-alluminio-10314316", model: "LOMVIKEN", colorName: "Alluminio", price: "€ 17,00", outerW: 41.5, outerH: 51.5, faceCm: 1.0, depth: "2 cm", swatch: "#d5d5d5", texture: "brushed", textureOpacity: 0.42,
-        stops: "#fefefe 0%, #cbcbcb 8%, #d0d0d0 15%, #d3d3d3 23%, #d3d3d3 31%, #d4d4d4 38%, #d5d5d5 46%, #d6d6d6 54%, #d6d6d6 62%, #d5d5d5 69%, #d5d5d5 77%, #d6d6d6 85%, #d5d5d5 92%, #d3d3d3 100%",
-        url: "https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-10314316/" },
-      { id: "roedalm-cornice-nero-90548910", model: "RÖDALM", colorName: "Nero", price: "€ 14,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#191919", texture: "none", textureOpacity: 0,
-        stops: "#a1a1a1 0%, #181818 8%, #1a1a1a 15%, #191919 23%, #191919 31%, #191919 38%, #191919 46%, #191919 54%, #191919 62%, #191919 69%, #1a1a1a 77%, #1a1a1a 85%, #1a1a1a 92%, #6e6e6e 100%",
-        url: "https://www.ikea.com/it/it/p/roedalm-cornice-nero-90548910/" },
-      { id: "roedalm-cornice-bianco-80548915", model: "RÖDALM", colorName: "Bianco", price: "€ 14,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#eeefe9", texture: "none", textureOpacity: 0,
-        stops: "#f8f8f6 0%, #eeefea 8%, #eeefe9 15%, #eeefe9 23%, #eeefe9 31%, #eeefe9 38%, #eeefe9 46%, #eeefe9 54%, #eeefe9 62%, #eeefe9 69%, #eeefe9 77%, #eeefe9 85%, #eeefe9 92%, #e1e2dc 100%",
-        url: "https://www.ikea.com/it/it/p/roedalm-cornice-bianco-80548915/" },
-      { id: "roedalm-cornice-effetto-rovere-40566398", model: "RÖDALM", colorName: "Effetto rovere", price: "€ 15,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#b6996f", texture: "wood", textureOpacity: 0.55,
-        stops: "#fcf4eb 0%, #bc9b70 8%, #b4996f 15%, #b3966c 23%, #b99b71 31%, #b6996e 38%, #b5976c 46%, #b6996f 54%, #b6986c 62%, #b89b6f 69%, #b5986e 77%, #b3966a 85%, #ba9c72 92%, #b09778 100%",
-        url: "https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-40566398/" },
-      { id: "roedalm-cornice-effetto-noce-10548914", model: "RÖDALM", colorName: "Effetto noce", price: "€ 15,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#503b24", texture: "wood", textureOpacity: 0.51,
-        stops: "#f8f3f0 0%, #4f3924 8%, #503a24 15%, #503b25 23%, #503a24 31%, #4f3a23 38%, #503b25 46%, #4f3b25 54%, #503b25 62%, #513c25 69%, #523d26 77%, #513d27 85%, #513b24 92%, #635548 100%",
-        url: "https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-10548914/" },
-      { id: "roedalm-cornice-effetto-betulla-10548909", model: "RÖDALM", colorName: "Effetto betulla", price: "€ 15,00", outerW: 42.0, outerH: 52.0, faceCm: 2.05, depth: "3 cm", swatch: "#ddcdb0", texture: "wood", textureOpacity: 0.18,
-        stops: "#fdf6ed 0%, #dccdae 8%, #ddcdb1 15%, #ddcdb0 23%, #ddceb0 31%, #ddceb0 38%, #ddcdb1 46%, #ddcdb0 54%, #dbccaf 62%, #dbcbaf 69%, #dcccaf 77%, #ddcdb0 85%, #decdb2 92%, #d0c4ad 100%",
-        url: "https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-10548909/" },
-      { id: "silverhoejden-cornice-color-oro-30370405", model: "SILVERHÖJDEN", colorName: "Color oro", price: "€ 15,00", outerW: 43.0, outerH: 53.0, faceCm: 1.95, depth: "2 cm", swatch: "#c9ad6d", texture: "brushed", textureOpacity: 0.23,
-        stops: "#fffdf6 0%, #c2aa65 8%, #977c39 15%, #977c39 23%, #a78c4a 31%, #b59958 38%, #d0b474 46%, #d9bd7e 54%, #d2b776 62%, #ceb172 69%, #d1b575 77%, #caae6e 85%, #c2a667 92%, #c2a666 100%",
-        url: "https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-30370405/" },
-      { id: "klotkoersbaer-cornice-effetto-rovere-marrone-scuro-40610075", model: "KLOTKÖRSBÄR", colorName: "Effetto rovere marrone scuro", price: "€ 13,00", outerW: 43.0, outerH: 53.0, faceCm: 2.25, depth: "2 cm", swatch: "#2c241f", texture: "wood", textureOpacity: 0.18,
-        stops: "#fefdfc 0%, #2f2823 8%, #2c241f 15%, #26201b 23%, #27201c 31%, #2b231f 38%, #2e2722 46%, #2e2521 54%, #2b231f 62%, #29221e 69%, #2c241f 77%, #2b231e 85%, #302722 92%, #6e6964 100%",
-        url: "https://www.ikea.com/it/it/p/klotkoersbaer-cornice-effetto-rovere-marrone-scuro-40610075/" },
-      { id: "edsbruk-cornice-mordente-nero-30427628", model: "EDSBRUK", colorName: "Mordente nero", price: "€ 19,95", outerW: 47.0, outerH: 57.0, faceCm: 4.0, depth: "2.5 cm", swatch: "#303030", texture: "wood", textureOpacity: 0.18,
-        stops: "#919191 0%, #2f2f2f 8%, #303030 15%, #313131 23%, #363636 31%, #3b3b3b 38%, #2b2b2b 46%, #333333 54%, #3c3c3c 62%, #363636 69%, #333333 77%, #2e2e2e 85%, #313131 92%, #535354 100%",
-        url: "https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-30427628/" },
-      { id: "edsbruk-cornice-bianco-40427326", model: "EDSBRUK", colorName: "Bianco", price: "€ 19,95", outerW: 47.0, outerH: 57.0, faceCm: 4.0, depth: "2.5 cm", swatch: "#f0efec", texture: "none", textureOpacity: 0,
-        stops: "#fdfefb 0%, #efefec 8%, #f0f0ec 15%, #f0efec 23%, #efeeeb 31%, #eeeee9 38%, #f0efec 46%, #f0efeb 54%, #f0efec 62%, #efeeeb 69%, #f0efec 77%, #f0f0ed 85%, #f0f0ed 92%, #eeeeeb 100%",
-        url: "https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-40427326/" }
-    ];
+    // IKEA Italia frames, 21×30 and up, vertical and square (data/ikea-frames-it.json, 2026-12-12).
+    // picW/picH: print size; outerW/outerH: frame; mat: passe-partout (inW/inH = visible window);
+    // faceCm: visible front profile measured on each size's photo; lipCm: how much of the print the frame covers.
+    const IKEA_FRAMES = [{"id":"edsbruk-cornice-bianco-90427319","model":"EDSBRUK","colorName":"Bianco","colorFamily":"Bianco","material":"Legno massiccio","price":"€ 9,95","picW":21.0,"picH":30.0,"outerW":28.0,"outerH":37.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#f1f0ed","texture":"none","textureOpacity":0,"stops":"#fcfcfa 0%, #f1f0ed 8%, #f1f0ed 15%, #f1f0ed 23%, #efeeeb 31%, #efeeeb 38%, #f2f1ef 46%, #f1f1ee 54%, #f0f0ed 62%, #edede9 69%, #f0f0ed 77%, #f2f2ef 85%, #f2f1ef 92%, #dadad9 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-90427319/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-bianco__0706489_pe725877_s5.jpg"},{"id":"edsbruk-cornice-bianco-30427322","model":"EDSBRUK","colorName":"Bianco","colorFamily":"Bianco","material":"Legno massiccio","price":"€ 15,00","picW":30.0,"picH":40.0,"outerW":37.0,"outerH":47.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#f0f0ed","texture":"none","textureOpacity":0,"stops":"#fdfdfb 0%, #f0efec 8%, #f0f0ed 15%, #f0f0ed 23%, #eeedea 31%, #efedec 38%, #f1f0ed 46%, #f1f0ed 54%, #f0f0ed 62%, #edede9 69%, #efefec 77%, #f1f0ed 85%, #f0f0ed 92%, #dedddb 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-30427322/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-bianco__0706492_pe725880_s5.jpg"},{"id":"edsbruk-cornice-bianco-40427326","model":"EDSBRUK","colorName":"Bianco","colorFamily":"Bianco","material":"Legno massiccio","price":"€ 19,95","picW":40.0,"picH":50.0,"outerW":47.0,"outerH":57.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#f0efec","texture":"none","textureOpacity":0,"stops":"#fdfefb 0%, #efefec 8%, #f0f0ec 15%, #f0efec 23%, #efeeeb 31%, #eeeee9 38%, #f0efec 46%, #f0efeb 54%, #f0efec 62%, #efeeeb 69%, #f0efec 77%, #f0f0ed 85%, #f0f0ed 92%, #eeeeeb 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-40427326/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-bianco__0706496_pe725883_s5.jpg"},{"id":"edsbruk-cornice-bianco-60427330","model":"EDSBRUK","colorName":"Bianco","colorFamily":"Bianco","material":"Legno massiccio","price":"€ 25,00","picW":50.0,"picH":70.0,"outerW":57.0,"outerH":77.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#eeede9","texture":"none","textureOpacity":0,"stops":"#fffffd 0%, #efedec 8%, #efeeeb 15%, #efeeea 23%, #ecebe7 31%, #eae9e5 38%, #eeede9 46%, #eeede9 54%, #edece8 62%, #ebeae6 69%, #e9e8e4 77%, #efeeea 85%, #efeeeb 92%, #ecece8 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-bianco-60427330/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-bianco__0706506_pe725889_s5.jpg"},{"id":"edsbruk-cornice-mordente-nero-80427621","model":"EDSBRUK","colorName":"Mordente nero","colorFamily":"Nero","material":"Legno massiccio","price":"€ 9,95","picW":21.0,"picH":30.0,"outerW":28.0,"outerH":37.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#2f2f2f","texture":"wood","textureOpacity":0.18,"stops":"#c0c0c0 0%, #2b2b2b 8%, #303030 15%, #303030 23%, #363636 31%, #343434 38%, #2b2b2b 46%, #313131 54%, #373737 62%, #333333 69%, #333333 77%, #2c2c2c 85%, #2e2e2e 92%, #666567 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-80427621/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-mordente-nero__0722796_pe733729_s5.jpg"},{"id":"edsbruk-cornice-mordente-nero-20427624","model":"EDSBRUK","colorName":"Mordente nero","colorFamily":"Nero","material":"Legno massiccio","price":"€ 15,00","picW":30.0,"picH":40.0,"outerW":37.0,"outerH":47.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#30302f","texture":"wood","textureOpacity":0.18,"stops":"#c5c5c5 0%, #2e2e2e 8%, #2d2d2d 15%, #2e2e2e 23%, #333333 31%, #353535 38%, #2e2e2e 46%, #393939 54%, #393939 62%, #2d2d2d 69%, #363636 77%, #313131 85%, #30302f 92%, #c5c5c7 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-20427624/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-mordente-nero__0722825_pe733740_s5.jpg"},{"id":"edsbruk-cornice-mordente-nero-30427628","model":"EDSBRUK","colorName":"Mordente nero","colorFamily":"Nero","material":"Legno massiccio","price":"€ 19,95","picW":40.0,"picH":50.0,"outerW":47.0,"outerH":57.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#303030","texture":"wood","textureOpacity":0.18,"stops":"#919191 0%, #2f2f2f 8%, #303030 15%, #313131 23%, #363636 31%, #3b3b3b 38%, #2b2b2b 46%, #333333 54%, #3c3c3c 62%, #363636 69%, #333333 77%, #2e2e2e 85%, #313131 92%, #535354 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-30427628/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-mordente-nero__0723732_pe734123_s5.jpg"},{"id":"edsbruk-cornice-mordente-nero-50427632","model":"EDSBRUK","colorName":"Mordente nero","colorFamily":"Nero","material":"Legno massiccio","price":"€ 25,00","picW":50.0,"picH":70.0,"outerW":57.0,"outerH":77.0,"faceCm":4.0,"lipCm":0.5,"depth":"2.5 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#313131","texture":"wood","textureOpacity":0.18,"stops":"#f9f9f9 0%, #323232 8%, #313131 15%, #323232 23%, #3e3e3e 31%, #363636 38%, #2d2d2d 46%, #343434 54%, #3c3c3c 62%, #343434 69%, #303030 77%, #2d2d2d 85%, #313131 92%, #3b3b3c 100%","url":"https://www.ikea.com/it/it/p/edsbruk-cornice-mordente-nero-50427632/","img":"https://www.ikea.com/it/it/images/products/edsbruk-cornice-mordente-nero__0723741_pe734158_s5.jpg"},{"id":"fiskbo-cornice-bianco-80300373","model":"FISKBO","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 3,95","picW":21.0,"picH":30.0,"outerW":24.0,"outerH":33.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#e5e5e3","texture":"none","textureOpacity":0,"stops":"#fdfefb 0%, #dfdfdb 8%, #e4e3e0 15%, #e4e4e2 23%, #e5e4e2 31%, #e5e4e2 38%, #e6e5e3 46%, #e6e5e3 54%, #e6e5e3 62%, #e6e5e3 69%, #e6e6e4 77%, #e6e5e3 85%, #e7e6e4 92%, #e1e1df 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-bianco-80300373/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-bianco__0638112_pe698717_s5.jpg"},{"id":"fiskbo-cornice-bianco-10300395","model":"FISKBO","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 4,95","picW":30.0,"picH":40.0,"outerW":33.0,"outerH":43.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#e6e5e2","texture":"none","textureOpacity":0,"stops":"#fffffc 0%, #e3e3e0 8%, #e3e2df 15%, #e5e4e1 23%, #e5e4e1 31%, #e6e5e2 38%, #e6e5e2 46%, #e7e6e3 54%, #e7e6e3 62%, #e7e6e3 69%, #e8e7e4 77%, #e8e7e4 85%, #e7e6e3 92%, #dededd 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-bianco-10300395/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-bianco__0638091_pe698696_s5.jpg"},{"id":"fiskbo-cornice-bianco-00300386","model":"FISKBO","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 7,95","picW":40.0,"picH":50.0,"outerW":43.0,"outerH":53.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#e5e5e3","texture":"none","textureOpacity":0,"stops":"#efeeed 0%, #e3e3e0 8%, #e3e3e1 15%, #e4e4e2 23%, #e5e5e3 31%, #e5e5e3 38%, #e5e5e3 46%, #e6e6e4 54%, #e6e6e4 62%, #e6e6e4 69%, #e6e6e4 77%, #e6e6e4 85%, #e7e7e5 92%, #dedfdd 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-bianco-00300386/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-bianco__0638089_pe698722_s5.jpg"},{"id":"fiskbo-cornice-bianco-60300374","model":"FISKBO","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 9,95","picW":50.0,"picH":70.0,"outerW":53.0,"outerH":73.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#e0e0dd","texture":"none","textureOpacity":0,"stops":"#f0f1ee 0%, #dfdfdc 8%, #ddddd9 15%, #dededa 23%, #dfdedb 31%, #dfdfdc 38%, #e0e0dd 46%, #e1e0dd 54%, #e2e1de 62%, #e3e2df 69%, #e3e2e0 77%, #e3e3de 85%, #e5e5e2 92%, #dadad8 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-bianco-60300374/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-bianco__0638105_pe698710_s5.jpg"},{"id":"fiskbo-cornice-blu-grigio-scuro-40584929","model":"FISKBO","colorName":"Blu-grigio scuro","colorFamily":"Colorato","material":"Fibra di legno","price":"€ 3,95","picW":21.0,"picH":30.0,"outerW":24.0,"outerH":33.0,"faceCm":2.15,"lipCm":0.65,"depth":"1 cm","mat":null,"swatch":"#557790","texture":"none","textureOpacity":0,"stops":"#f7feff 0%, #4e6f86 8%, #53758e 15%, #53758e 23%, #54768f 31%, #54768f 38%, #557790 46%, #557790 54%, #557790 62%, #557890 69%, #567891 77%, #567890 85%, #56778f 92%, #637a89 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-blu-grigio-scuro-40584929/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-blu-grigio-scuro__1313184_pe940082_s5.jpg"},{"id":"fiskbo-cornice-blu-grigio-scuro-40584934","model":"FISKBO","colorName":"Blu-grigio scuro","colorFamily":"Colorato","material":"Fibra di legno","price":"€ 7,95","picW":40.0,"picH":50.0,"outerW":43.0,"outerH":53.0,"faceCm":2.15,"lipCm":0.65,"depth":"1 cm","mat":null,"swatch":"#55778f","texture":"none","textureOpacity":0,"stops":"#d9e4ea 0%, #4a7088 8%, #55758f 15%, #53768f 23%, #54768f 31%, #55778f 38%, #55778f 46%, #567890 54%, #567991 62%, #577991 69%, #577992 77%, #587a91 85%, #587b93 92%, #415a6c 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-blu-grigio-scuro-40584934/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-blu-grigio-scuro__1313212_pe940096_s5.jpg"},{"id":"fiskbo-cornice-grigio-chiaro-verde-30584915","model":"FISKBO","colorName":"Grigio chiaro-verde","colorFamily":"Colorato","material":"Fibra di legno","price":"€ 3,95","picW":21.0,"picH":30.0,"outerW":24.0,"outerH":33.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#919d91","texture":"none","textureOpacity":0,"stops":"#fafffa 0%, #8b978c 8%, #8f9b8f 15%, #8f9b8f 23%, #909c90 31%, #919d91 38%, #919d91 46%, #919d91 54%, #919d91 62%, #919d91 69%, #919d91 77%, #919d91 85%, #919e92 92%, #869188 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-grigio-chiaro-verde-30584915/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-grigio-chiaro-verde__1313187_pe940085_s5.jpg"},{"id":"fiskbo-cornice-grigio-chiaro-verde-20585034","model":"FISKBO","colorName":"Grigio chiaro-verde","colorFamily":"Colorato","material":"Fibra di legno","price":"€ 4,95","picW":30.0,"picH":40.0,"outerW":33.0,"outerH":43.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#909d91","texture":"none","textureOpacity":0,"stops":"#fbfffa 0%, #88988c 8%, #8e9a8e 15%, #8d9b8f 23%, #8f9b90 31%, #8f9c90 38%, #909d91 46%, #919d91 54%, #919d91 62%, #929e92 69%, #929e92 77%, #939e93 85%, #909e91 92%, #858f86 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-grigio-chiaro-verde-20585034/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-grigio-chiaro-verde__1313207_pe940092_s5.jpg"},{"id":"fiskbo-cornice-nero-30295656","model":"FISKBO","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 3,95","picW":21.0,"picH":30.0,"outerW":24.0,"outerH":33.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#1d1d1d","texture":"none","textureOpacity":0,"stops":"#f3f3f3 0%, #3b3b3b 8%, #1e1e1e 15%, #1e1e1e 23%, #1e1e1e 31%, #1e1e1e 38%, #1d1d1d 46%, #1d1d1d 54%, #1c1c1c 62%, #1c1c1c 69%, #1c1c1c 77%, #1e1e1e 85%, #393939 92%, #747474 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-nero-30295656/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-nero__0638096_pe698701_s5.jpg"},{"id":"fiskbo-cornice-nero-50295660","model":"FISKBO","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 4,95","picW":30.0,"picH":40.0,"outerW":33.0,"outerH":43.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#1c1c1c","texture":"none","textureOpacity":0,"stops":"#c1c1c1 0%, #363636 8%, #1d1d1d 15%, #1d1d1d 23%, #1d1d1d 31%, #1c1c1c 38%, #1b1b1b 46%, #1b1b1b 54%, #1b1b1b 62%, #1b1b1b 69%, #1b1b1b 77%, #1c1c1c 85%, #353535 92%, #898989 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-nero-50295660/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-nero__0638100_pe698705_s5.jpg"},{"id":"fiskbo-cornice-nero-50295655","model":"FISKBO","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 7,95","picW":40.0,"picH":50.0,"outerW":43.0,"outerH":53.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#212121","texture":"none","textureOpacity":0,"stops":"#ececec 0%, #393939 8%, #222222 15%, #222222 23%, #222222 31%, #222222 38%, #212121 46%, #202020 54%, #202020 62%, #1f1f1f 69%, #1e1e1e 77%, #1f1f1f 85%, #333333 92%, #2f2f2f 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-nero-50295655/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-nero__0638099_pe698704_s5.jpg"},{"id":"fiskbo-cornice-nero-50297961","model":"FISKBO","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 9,95","picW":50.0,"picH":70.0,"outerW":53.0,"outerH":73.0,"faceCm":2.12,"lipCm":0.62,"depth":"1 cm","mat":null,"swatch":"#2b2b2b","texture":"none","textureOpacity":0,"stops":"#fffeff 0%, #444444 8%, #2b2b2d 15%, #2c2c2c 23%, #2c2c2c 31%, #2b2b2b 38%, #2a2a2a 46%, #2a2a2a 54%, #2a2a2a 62%, #2a2a2a 69%, #2a2a2a 77%, #2b2b2b 85%, #292929 92%, #5b5b5b 100%","url":"https://www.ikea.com/it/it/p/fiskbo-cornice-nero-50297961/","img":"https://www.ikea.com/it/it/images/products/fiskbo-cornice-nero__0638101_pe698706_s5.jpg"},{"id":"haeckhagtorn-cornice-pino-20614116","model":"HÄCKHAGTORN","colorName":"Pino","colorFamily":"Legno chiaro","material":"Legno massiccio","price":"€ 2,50","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.43,"lipCm":0.43,"depth":"1 cm","mat":null,"swatch":"#edd4b3","texture":"wood","textureOpacity":0.25,"stops":"#fffcf9 0%, #e9d3b5 8%, #edd1b0 15%, #edd1ae 23%, #edd1ac 31%, #ebd1af 38%, #edd5b7 46%, #efdabe 54%, #eed9be 62%, #eed3af 69%, #efd4b0 77%, #eed6b6 85%, #efd5b2 92%, #dfd4c2 100%","url":"https://www.ikea.com/it/it/p/haeckhagtorn-cornice-pino-20614116/","img":"https://www.ikea.com/it/it/images/products/haeckhagtorn-cornice-pino__1482767_pe1001130_s5.jpg"},{"id":"haeckhagtorn-cornice-pino-00614117","model":"HÄCKHAGTORN","colorName":"Pino","colorFamily":"Legno chiaro","material":"Legno massiccio","price":"€ 3,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":1.43,"lipCm":0.43,"depth":"1 cm","mat":null,"swatch":"#ebd4b7","texture":"wood","textureOpacity":0.2,"stops":"#fffdf7 0%, #e6d4be 8%, #ecd1b1 15%, #e9d1b2 23%, #ecd4b6 31%, #ebd5b9 38%, #ecd6ba 46%, #ecd5ba 54%, #ecd4b9 62%, #ebd3b7 69%, #ead3b3 77%, #e9d1b0 85%, #f0d7b7 92%, #e7d4bb 100%","url":"https://www.ikea.com/it/it/p/haeckhagtorn-cornice-pino-00614117/","img":"https://www.ikea.com/it/it/images/products/haeckhagtorn-cornice-pino__1482772_pe1001132_s5.jpg"},{"id":"haeckhagtorn-cornice-pino-30614111","model":"HÄCKHAGTORN","colorName":"Pino","colorFamily":"Legno chiaro","material":"Legno massiccio","price":"€ 5,95","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":1.43,"lipCm":0.43,"depth":"1 cm","mat":null,"swatch":"#ead2b3","texture":"wood","textureOpacity":0.25,"stops":"#fefdfa 0%, #e9d3b5 8%, #ead1b2 15%, #ead2b4 23%, #ead2b3 31%, #ead1b3 38%, #e9d0b1 46%, #ead1b1 54%, #ebd3b5 62%, #ebd4b7 69%, #ebd2b4 77%, #ecd3b3 85%, #e9d1af 92%, #e4d3c1 100%","url":"https://www.ikea.com/it/it/p/haeckhagtorn-cornice-pino-30614111/","img":"https://www.ikea.com/it/it/images/products/haeckhagtorn-cornice-pino__1482769_pe1001133_s5.jpg"},{"id":"klotkoersbaer-cornice-effetto-rovere-marrone-scuro-10610072","model":"KLOTKÖRSBÄR","colorName":"Effetto rovere marrone scuro","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 6,95","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.71,"lipCm":0.71,"depth":"2 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#3c2f28","texture":"wood","textureOpacity":0.24,"stops":"#fefbf9 0%, #3d3029 8%, #3b2e28 15%, #3b312c 23%, #342b24 31%, #382d26 38%, #3a2f28 46%, #3d322c 54%, #3e312a 62%, #3d2f27 69%, #362b24 77%, #3d302a 85%, #3f342f 92%, #999796 100%","url":"https://www.ikea.com/it/it/p/klotkoersbaer-cornice-effetto-rovere-marrone-scuro-10610072/","img":"https://www.ikea.com/it/it/images/products/klotkoersbaer-cornice-effetto-rovere-marrone-scuro__1419254_pe976906_s5.jpg"},{"id":"klotkoersbaer-cornice-effetto-rovere-marrone-scuro-70610074","model":"KLOTKÖRSBÄR","colorName":"Effetto rovere marrone scuro","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 8,95","picW":30.0,"picH":40.0,"outerW":33.0,"outerH":43.0,"faceCm":2.28,"lipCm":0.78,"depth":"2 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#2e2621","texture":"wood","textureOpacity":0.18,"stops":"#a29f9e 0%, #332822 8%, #302720 15%, #2a241e 23%, #2a231e 31%, #302822 38%, #322923 46%, #312721 54%, #2c241f 62%, #2a231f 69%, #2c2722 77%, #2f2824 85%, #29231e 92%, #b0afac 100%","url":"https://www.ikea.com/it/it/p/klotkoersbaer-cornice-effetto-rovere-marrone-scuro-70610074/","img":"https://www.ikea.com/it/it/images/products/klotkoersbaer-cornice-effetto-rovere-marrone-scuro__1419256_pe976907_s5.jpg"},{"id":"klotkoersbaer-cornice-effetto-rovere-marrone-scuro-40610075","model":"KLOTKÖRSBÄR","colorName":"Effetto rovere marrone scuro","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 13,00","picW":40.0,"picH":50.0,"outerW":43.0,"outerH":53.0,"faceCm":2.28,"lipCm":0.78,"depth":"2 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#2c241f","texture":"wood","textureOpacity":0.18,"stops":"#fefdfc 0%, #2f2823 8%, #2c241f 15%, #26201b 23%, #27211c 31%, #2b231f 38%, #2e2722 46%, #2f2621 54%, #2a231f 62%, #29221e 69%, #2f2721 77%, #2c231e 85%, #322923 92%, #7e7b78 100%","url":"https://www.ikea.com/it/it/p/klotkoersbaer-cornice-effetto-rovere-marrone-scuro-40610075/","img":"https://www.ikea.com/it/it/images/products/klotkoersbaer-cornice-effetto-rovere-marrone-scuro__1419266_pe976912_s5.jpg"},{"id":"klotkoersbaer-cornice-effetto-rovere-marrone-scuro-90610073","model":"KLOTKÖRSBÄR","colorName":"Effetto rovere marrone scuro","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":70.0,"outerW":53.0,"outerH":73.0,"faceCm":2.28,"lipCm":0.78,"depth":"2 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#2b231f","texture":"wood","textureOpacity":0.18,"stops":"#d7d1cf 0%, #352c27 8%, #302822 15%, #261f1a 23%, #29211c 31%, #2e2520 38%, #2f2721 46%, #2e2520 54%, #2b231e 62%, #2c241f 69%, #2a2420 77%, #28221e 85%, #29231f 92%, #979490 100%","url":"https://www.ikea.com/it/it/p/klotkoersbaer-cornice-effetto-rovere-marrone-scuro-90610073/","img":"https://www.ikea.com/it/it/images/products/klotkoersbaer-cornice-effetto-rovere-marrone-scuro__1419267_pe976913_s5.jpg"},{"id":"knoppaeng-cornice-bianco-50427284","model":"KNOPPÄNG","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 4,95","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.79,"lipCm":0.79,"depth":"2 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#e8e8e4","texture":"none","textureOpacity":0,"stops":"#fdfdfa 0%, #edede9 8%, #eeede9 15%, #e9e9e5 23%, #edeee9 31%, #e5e4df 38%, #e6e5e0 46%, #e6e6e2 54%, #e7e7e3 62%, #e8e8e3 69%, #e8e8e4 77%, #ebebe7 85%, #e9e8e4 92%, #ecece7 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-50427284/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-bianco__0660794_pe711206_s5.jpg"},{"id":"knoppaeng-cornice-bianco-20427290","model":"KNOPPÄNG","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 6,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":1.79,"lipCm":0.79,"depth":"2 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#e4e4e0","texture":"none","textureOpacity":0,"stops":"#fefefd 0%, #eaeae7 8%, #e9eae5 15%, #e5e5e2 23%, #e8e8e4 31%, #e3e3df 38%, #dfdfdc 46%, #e2e2de 54%, #e3e2df 62%, #e3e4e0 69%, #e4e4e1 77%, #e4e4e1 85%, #e2e3df 92%, #e4e4e1 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-20427290/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-bianco__0660786_pe711200_s5.jpg"},{"id":"knoppaeng-cornice-bianco-40427294","model":"KNOPPÄNG","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 9,95","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":1.79,"lipCm":0.79,"depth":"2 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#e4e4df","texture":"none","textureOpacity":0,"stops":"#fcfcfa 0%, #eaebe5 8%, #e7e7e2 15%, #e3e4df 23%, #e9e9e4 31%, #deded9 38%, #e0e0dc 46%, #e2e2dd 54%, #e3e3de 62%, #e3e4df 69%, #e4e5e0 77%, #e9eae5 85%, #e5e6e1 92%, #e4e4e0 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-40427294/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-bianco__0660790_pe711203_s5.jpg"},{"id":"knoppaeng-cornice-bianco-80427305","model":"KNOPPÄNG","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 15,00","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":1.79,"lipCm":0.79,"depth":"2 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#e7e6e1","texture":"none","textureOpacity":0,"stops":"#fdfdfa 0%, #ecede8 8%, #ecede7 15%, #e9eae4 23%, #e9e9e4 31%, #e9e8e4 38%, #e2e2de 46%, #e4e4e0 54%, #e5e4e1 62%, #e5e5e1 69%, #e5e5e0 77%, #e5e5e1 85%, #e8e7e3 92%, #e7e6e0 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-bianco-80427305/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-bianco__0660805_pe711197_s5.jpg"},{"id":"knoppaeng-cornice-nero-50387122","model":"KNOPPÄNG","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 4,95","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.81,"lipCm":0.81,"depth":"2 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#343434","texture":"none","textureOpacity":0,"stops":"#ebebea 0%, #383837 8%, #191919 15%, #3b3b3b 23%, #2a2a2a 31%, #343434 38%, #363636 46%, #353535 54%, #343434 62%, #343434 69%, #393939 77%, #2c2c2c 85%, #2e2e2e 92%, #8d8c89 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-nero-50387122/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-nero__0638236_pe698787_s5.jpg"},{"id":"knoppaeng-cornice-nero-90387120","model":"KNOPPÄNG","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 6,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":1.81,"lipCm":0.81,"depth":"2 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#141414","texture":"none","textureOpacity":0,"stops":"#f8f8f6 0%, #171615 8%, #090909 15%, #1c1c1c 23%, #0f0f0f 31%, #141414 38%, #131313 46%, #141414 54%, #141414 62%, #141414 69%, #151515 77%, #1a1a1a 85%, #191919 92%, #585756 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-nero-90387120/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-nero__0638255_pe698805_s5.jpg"},{"id":"knoppaeng-cornice-nero-50387136","model":"KNOPPÄNG","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 9,95","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":1.81,"lipCm":0.81,"depth":"2 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#353535","texture":"none","textureOpacity":0,"stops":"#fefefe 0%, #343433 8%, #2e2e2e 15%, #3c3c3c 23%, #393939 31%, #353535 38%, #363636 46%, #363636 54%, #353535 62%, #343434 69%, #343433 77%, #2c2c2c 85%, #2c2c2a 92%, #40403e 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-nero-50387136/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-nero__0638237_pe698788_s5.jpg"},{"id":"knoppaeng-cornice-nero-70387140","model":"KNOPPÄNG","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 15,00","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":1.81,"lipCm":0.81,"depth":"2 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#141414","texture":"none","textureOpacity":0,"stops":"#f4f2f0 0%, #171614 8%, #10100f 15%, #151617 23%, #1e1e1e 31%, #141414 38%, #141414 46%, #141414 54%, #131313 62%, #141414 69%, #131313 77%, #131312 85%, #141414 92%, #252524 100%","url":"https://www.ikea.com/it/it/p/knoppaeng-cornice-nero-70387140/","img":"https://www.ikea.com/it/it/images/products/knoppaeng-cornice-nero__0638249_pe698799_s5.jpg"},{"id":"lomviken-cornice-alluminio-70314304","model":"LOMVIKEN","colorName":"Alluminio","colorFamily":"Argento","material":"Alluminio","price":"€ 7,95","picW":21.0,"picH":30.0,"outerW":22.5,"outerH":31.5,"faceCm":1.0,"lipCm":0.25,"depth":"2 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#c6c6c6","texture":"brushed","textureOpacity":0.37,"stops":"#f8f8f8 0%, #bfbfbf 8%, #c5c5c5 15%, #c2c2c2 23%, #c5c5c5 31%, #cecece 38%, #c5c5c5 46%, #cecece 54%, #cccccc 62%, #c8c8c8 69%, #c3c3c3 77%, #bfbfbf 85%, #b6b6b6 92%, #dbdbdb 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-70314304/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-alluminio__0638247_pe698797_s5.jpg"},{"id":"lomviken-cornice-alluminio-60314314","model":"LOMVIKEN","colorName":"Alluminio","colorFamily":"Argento","material":"Alluminio","price":"€ 12,00","picW":30.0,"picH":40.0,"outerW":31.5,"outerH":41.5,"faceCm":1.0,"lipCm":0.25,"depth":"2 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#cdcdcd","texture":"brushed","textureOpacity":0.48,"stops":"#fefefe 0%, #bfbfbf 8%, #c5c5c5 15%, #cacaca 23%, #cccccc 31%, #cdcdcd 38%, #cecece 46%, #cecece 54%, #cfcfcf 62%, #cfcfcf 69%, #cdcdcd 77%, #cccccc 85%, #c7c7c7 92%, #c3c3c3 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-60314314/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-alluminio__0633545_pe695927_s5.jpg"},{"id":"lomviken-cornice-alluminio-20335851","model":"LOMVIKEN","colorName":"Alluminio","colorFamily":"Argento","material":"Alluminio","price":"€ 9,95","picW":32.0,"picH":32.0,"outerW":33.5,"outerH":33.5,"faceCm":1.0,"lipCm":0.25,"depth":"2 cm","mat":{"picW":20.0,"picH":20.0,"inW":19.0,"inH":19.0},"swatch":"#d8d8d8","texture":"brushed","textureOpacity":0.32,"stops":"#eaeaea 0%, #d2d2d2 8%, #d7d7d7 15%, #d9d9d9 23%, #d9d9d9 31%, #d8d8d8 38%, #d8d8d8 46%, #d8d8d8 54%, #d8d8d8 62%, #d8d8d8 69%, #d8d8d8 77%, #d8d8d8 85%, #d8d8d8 92%, #dedede 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-20335851/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-alluminio__0638226_pe698777_s5.jpg"},{"id":"lomviken-cornice-alluminio-10314316","model":"LOMVIKEN","colorName":"Alluminio","colorFamily":"Argento","material":"Alluminio","price":"€ 17,00","picW":40.0,"picH":50.0,"outerW":41.5,"outerH":51.5,"faceCm":1.0,"lipCm":0.25,"depth":"2 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#d5d5d5","texture":"brushed","textureOpacity":0.42,"stops":"#fefefe 0%, #cbcbcb 8%, #d0d0d0 15%, #d3d3d3 23%, #d3d3d3 31%, #d4d4d4 38%, #d5d5d5 46%, #d6d6d6 54%, #d6d6d6 62%, #d5d5d5 69%, #d5d5d5 77%, #d6d6d6 85%, #d5d5d5 92%, #d3d3d3 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-10314316/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-alluminio__0638221_pe698774_s5.jpg"},{"id":"lomviken-cornice-alluminio-60286764","model":"LOMVIKEN","colorName":"Alluminio","colorFamily":"Argento","material":"Alluminio","price":"€ 19,95","picW":50.0,"picH":70.0,"outerW":51.5,"outerH":71.5,"faceCm":1.0,"lipCm":0.25,"depth":"2 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#d2d2d2","texture":"brushed","textureOpacity":0.36,"stops":"#fefefe 0%, #dadada 8%, #d0d0d0 15%, #d3d3d3 23%, #d2d2d2 31%, #d2d2d2 38%, #d2d2d2 46%, #d2d2d2 54%, #d2d2d2 62%, #d2d2d2 69%, #d1d1d1 77%, #d1d1d1 85%, #d0d0d0 92%, #d6d6d6 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-60286764/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-alluminio__0638238_pe698789_s5.jpg"},{"id":"lomviken-cornice-alluminio-70314318","model":"LOMVIKEN","colorName":"Alluminio","colorFamily":"Argento","material":"Alluminio","price":"€ 29,95","picW":61.0,"picH":91.0,"outerW":62.5,"outerH":93.0,"faceCm":1.0,"lipCm":0.25,"depth":"2 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#bcbdb8","texture":"brushed","textureOpacity":0.43,"stops":"#fbfbf9 0%, #e3e3e1 8%, #cacac8 15%, #bfc0bd 23%, #bcbdb7 31%, #bbbcb8 38%, #babbb7 46%, #b9bbb6 54%, #babcb7 62%, #bbbcb7 69%, #bdbeb8 77%, #bdbeb9 85%, #b8b9b3 92%, #d8d9d4 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-alluminio-70314318/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-alluminio__0638248_pe698798_s5.jpg"},{"id":"lomviken-cornice-nero-90314303","model":"LOMVIKEN","colorName":"Nero","colorFamily":"Nero","material":"Alluminio","price":"€ 7,95","picW":21.0,"picH":30.0,"outerW":22.5,"outerH":31.5,"faceCm":1.01,"lipCm":0.26,"depth":"2 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#202020","texture":"none","textureOpacity":0,"stops":"#b2b2b1 0%, #272725 8%, #212120 15%, #1f1f1f 23%, #1f1f1f 31%, #202020 38%, #202020 46%, #202020 54%, #202020 62%, #202020 69%, #202020 77%, #212120 85%, #22221f 92%, #5c5b57 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-nero-90314303/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-nero__0638254_pe698804_s5.jpg"},{"id":"lomviken-cornice-nero-50286769","model":"LOMVIKEN","colorName":"Nero","colorFamily":"Nero","material":"Alluminio","price":"€ 12,00","picW":30.0,"picH":40.0,"outerW":31.5,"outerH":41.5,"faceCm":1.01,"lipCm":0.26,"depth":"2 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#22221f","texture":"none","textureOpacity":0,"stops":"#d9d9d9 0%, #1e1d1c 8%, #222220 15%, #20201e 23%, #1f1e1d 31%, #1f1f1d 38%, #21201f 46%, #21211f 54%, #222220 62%, #222221 69%, #222221 77%, #23221f 85%, #22221e 92%, #504f4c 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-nero-50286769/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-nero__0638233_pe698784_s5.jpg"},{"id":"lomviken-cornice-nero-00335852","model":"LOMVIKEN","colorName":"Nero","colorFamily":"Nero","material":"Alluminio","price":"€ 9,95","picW":32.0,"picH":32.0,"outerW":33.5,"outerH":33.5,"faceCm":1.01,"lipCm":0.26,"depth":"2 cm","mat":{"picW":20.0,"picH":20.0,"inW":19.0,"inH":19.0},"swatch":"#232322","texture":"none","textureOpacity":0,"stops":"#afafae 0%, #2d2d2b 8%, #282826 15%, #252523 23%, #232222 31%, #242322 38%, #242423 46%, #232322 54%, #222220 62%, #222120 69%, #222221 77%, #232221 85%, #242421 92%, #3d3c37 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-nero-00335852/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-nero__0638220_pe698809_s5.jpg"},{"id":"lomviken-cornice-nero-70286768","model":"LOMVIKEN","colorName":"Nero","colorFamily":"Nero","material":"Alluminio","price":"€ 17,00","picW":40.0,"picH":50.0,"outerW":41.5,"outerH":51.5,"faceCm":1.01,"lipCm":0.26,"depth":"2 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#201f1e","texture":"none","textureOpacity":0,"stops":"#f5f5f5 0%, #0f0f0d 8%, #222221 15%, #212120 23%, #1f1f1e 31%, #20201f 38%, #1f1f1e 46%, #1d1c1c 54%, #212020 62%, #201f1e 69%, #1f1f1e 77%, #1d1d1c 85%, #20201e 92%, #1e1d19 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-nero-70286768/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-nero__0638244_pe698794_s5.jpg"},{"id":"lomviken-cornice-nero-70286773","model":"LOMVIKEN","colorName":"Nero","colorFamily":"Nero","material":"Alluminio","price":"€ 19,95","picW":50.0,"picH":70.0,"outerW":51.5,"outerH":71.5,"faceCm":1.01,"lipCm":0.26,"depth":"2 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#2b2b2a","texture":"none","textureOpacity":0,"stops":"#e5e5e3 0%, #30302e 8%, #313130 15%, #2d2d2c 23%, #2b2b2a 31%, #2c2c2b 38%, #2a2a29 46%, #2b2b29 54%, #2c2c2a 62%, #2b2b2a 69%, #2a2a29 77%, #2b2a29 85%, #232220 92%, #242421 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-nero-70286773/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-nero__0638245_pe698795_s5.jpg"},{"id":"lomviken-cornice-nero-30286770","model":"LOMVIKEN","colorName":"Nero","colorFamily":"Nero","material":"Alluminio","price":"€ 29,95","picW":61.0,"picH":91.0,"outerW":62.5,"outerH":93.0,"faceCm":1.01,"lipCm":0.26,"depth":"2 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#131315","texture":"none","textureOpacity":0,"stops":"#a1a1a1 0%, #090909 8%, #101011 15%, #131314 23%, #131214 31%, #131215 38%, #131315 46%, #141316 54%, #131316 62%, #141416 69%, #131315 77%, #151416 85%, #0d0d0e 92%, #1e1e1c 100%","url":"https://www.ikea.com/it/it/p/lomviken-cornice-nero-30286770/","img":"https://www.ikea.com/it/it/images/products/lomviken-cornice-nero__0638227_pe698778_s5.jpg"},{"id":"plommontraed-cornice-grigio-pallido-verde-30594330","model":"PLOMMONTRÄD","colorName":"Grigio pallido-verde","colorFamily":"Colorato","material":"Fibra di legno","price":"€ 9,95","picW":30.0,"picH":40.0,"outerW":40.0,"outerH":50.0,"faceCm":5.31,"lipCm":0.31,"depth":"2.5 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#bac0b6","texture":"none","textureOpacity":0,"stops":"#fdfdfa 0%, #b6beb3 8%, #b9c0b6 15%, #bac1b6 23%, #bac1b7 31%, #b9c0b6 38%, #bac1b6 46%, #bac0b6 54%, #bac0b6 62%, #bac1b6 69%, #b9c0b6 77%, #b9c0b5 85%, #bac0b6 92%, #b0b2ac 100%","url":"https://www.ikea.com/it/it/p/plommontraed-cornice-grigio-pallido-verde-30594330/","img":"https://www.ikea.com/it/it/images/products/plommontraed-cornice-grigio-pallido-verde__1419272_pe976915_s5.jpg"},{"id":"roedalm-cornice-bianco-10548886","model":"RÖDALM","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 6,95","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.52,"lipCm":0.52,"depth":"3 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#ecede7","texture":"none","textureOpacity":0,"stops":"#f7f7f5 0%, #ecede5 8%, #ecede7 15%, #ecede7 23%, #ecede7 31%, #ecede7 38%, #ecede7 46%, #ecede7 54%, #ecede7 62%, #ecede7 69%, #ecede7 77%, #ecede7 85%, #edede7 92%, #dcddd8 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-bianco-10548886/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-bianco__1251229_pe924191_s5.jpg"},{"id":"roedalm-cornice-bianco-40548922","model":"RÖDALM","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 8,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":2.01,"lipCm":1.01,"depth":"3 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#edeee8","texture":"none","textureOpacity":0,"stops":"#dfe0da 0%, #edeee8 8%, #edeee8 15%, #edeee8 23%, #edeee8 31%, #edeee8 38%, #edeee8 46%, #edeee8 54%, #edeee8 62%, #edeee8 69%, #edeee8 77%, #edeee8 85%, #edefe9 92%, #e6e5e0 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-bianco-40548922/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-bianco__1251237_pe924199_s5.jpg"},{"id":"roedalm-cornice-bianco-80548915","model":"RÖDALM","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 14,00","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":2.01,"lipCm":1.01,"depth":"3 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#eeefe9","texture":"none","textureOpacity":0,"stops":"#f8f8f6 0%, #eeefea 8%, #eeefe9 15%, #eeefe9 23%, #eeefe9 31%, #eeefe9 38%, #eeefe9 46%, #eeefe9 54%, #eeefe9 62%, #eeefe9 69%, #eeefe9 77%, #eeefe9 85%, #eeefe9 92%, #f1f1eb 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-bianco-80548915/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-bianco__1251248_pe924212_s5.jpg"},{"id":"roedalm-cornice-bianco-90548929","model":"RÖDALM","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":2.01,"lipCm":1.01,"depth":"3 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#f0f1eb","texture":"none","textureOpacity":0,"stops":"#ebece7 0%, #f0f1eb 8%, #eff0ea 15%, #eff0e9 23%, #f0f1eb 31%, #f0f1eb 38%, #f0f1eb 46%, #f0f1eb 54%, #f0f1eb 62%, #f0f1eb 69%, #f0f1eb 77%, #f0f1eb 85%, #f0f1eb 92%, #f1f1ec 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-bianco-90548929/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-bianco__1251256_pe924220_s5.jpg"},{"id":"roedalm-cornice-bianco-40548936","model":"RÖDALM","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 27,00","picW":61.0,"picH":91.0,"outerW":63.0,"outerH":93.0,"faceCm":2.01,"lipCm":1.01,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#f1f2ec","texture":"none","textureOpacity":0,"stops":"#e9eae5 0%, #f2f3ee 8%, #f1f2ec 15%, #f1f2ec 23%, #f1f2ec 31%, #f1f2ec 38%, #f1f2ec 46%, #f1f2ec 54%, #f1f2ed 62%, #f1f2ec 69%, #f1f2eb 77%, #f1f2ec 85%, #f1f1ec 92%, #ebece8 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-bianco-40548936/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-bianco__1251484_pe924233_s5.jpg"},{"id":"roedalm-cornice-bianco-80548944","model":"RÖDALM","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 33,00","picW":70.0,"picH":100.0,"outerW":72.0,"outerH":102.0,"faceCm":2.01,"lipCm":1.01,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#f1f2ec","texture":"none","textureOpacity":0,"stops":"#f2f3ee 0%, #f2f3ee 8%, #f1f2eb 15%, #f1f2eb 23%, #f1f2ec 31%, #f1f2ec 38%, #f1f2ec 46%, #f1f2ec 54%, #f1f2ec 62%, #f1f2ec 69%, #f1f2ec 77%, #f1f2eb 85%, #f0f1eb 92%, #eff0eb 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-bianco-80548944/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-bianco__1251495_pe924241_s5.jpg"},{"id":"roedalm-cornice-effetto-betulla-20548881","model":"RÖDALM","colorName":"Effetto betulla","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 7,50","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.54,"lipCm":0.54,"depth":"3 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#dbcbaf","texture":"wood","textureOpacity":0.18,"stops":"#f7f1e5 0%, #dccbac 8%, #dbcbb0 15%, #dbcbb0 23%, #dbcbb0 31%, #dcccb0 38%, #dbccb0 46%, #dbccaf 54%, #dacbaf 62%, #dbccaf 69%, #dbcbaf 77%, #dbcbaf 85%, #dbccb0 92%, #c7bba4 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-20548881/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-betulla__1251219_pe924185_s5.jpg"},{"id":"roedalm-cornice-effetto-betulla-40548917","model":"RÖDALM","colorName":"Effetto betulla","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 9,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":2.04,"lipCm":1.04,"depth":"3 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#dbcbae","texture":"wood","textureOpacity":0.18,"stops":"#d6cdbd 0%, #dbc9ab 8%, #dbcbaf 15%, #dbcbaf 23%, #dbcbaf 31%, #dbcaae 38%, #dbcbaf 46%, #dccbaf 54%, #dbcbaf 62%, #dbcbaf 69%, #dbcbae 77%, #dacaad 85%, #dccab0 92%, #cdbfac 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-40548917/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-betulla__1251231_pe924193_s5.jpg"},{"id":"roedalm-cornice-effetto-betulla-10548909","model":"RÖDALM","colorName":"Effetto betulla","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 15,00","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":2.04,"lipCm":1.04,"depth":"3 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#ddcdb0","texture":"wood","textureOpacity":0.18,"stops":"#fdf6ed 0%, #dccdae 8%, #ddcdb1 15%, #ddcdb0 23%, #ddceb0 31%, #ddceb0 38%, #ddcdb1 46%, #ddcdb0 54%, #dbccaf 62%, #dbcbaf 69%, #dcccaf 77%, #ddcdb0 85%, #decdb2 92%, #d0c4ad 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-10548909/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-betulla__1251242_pe924206_s5.jpg"},{"id":"roedalm-cornice-effetto-betulla-00548924","model":"RÖDALM","colorName":"Effetto betulla","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 23,00","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":2.04,"lipCm":1.04,"depth":"3 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#ddcdb2","texture":"wood","textureOpacity":0.18,"stops":"#fefbf2 0%, #d2c5af 8%, #dfcdad 15%, #decdb2 23%, #decdb3 31%, #ddcdb1 38%, #ddcdb2 46%, #ddcdb1 54%, #ddcdb2 62%, #ddcdb2 69%, #deceb2 77%, #decdb1 85%, #ddceaf 92%, #d7cab1 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-00548924/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-betulla__1251250_pe924214_s5.jpg"},{"id":"roedalm-cornice-effetto-betulla-00548938","model":"RÖDALM","colorName":"Effetto betulla","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 35,00","picW":70.0,"picH":100.0,"outerW":72.0,"outerH":102.0,"faceCm":2.04,"lipCm":1.04,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#deceb3","texture":"wood","textureOpacity":0.2,"stops":"#fbf8ec 0%, #d9cbb6 8%, #decdb2 15%, #deceb2 23%, #ddceb4 31%, #deceb4 38%, #dfcdb3 46%, #decdb2 54%, #deceb3 62%, #ddcdb2 69%, #decfb3 77%, #dcccae 85%, #dcccb0 92%, #d9cbb4 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-betulla-00548938/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-betulla__1251486_pe924235_s5.jpg"},{"id":"roedalm-cornice-effetto-noce-30548885","model":"RÖDALM","colorName":"Effetto noce","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 7,50","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.56,"lipCm":0.56,"depth":"3 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#62492c","texture":"wood","textureOpacity":0.47,"stops":"#968f84 0%, #63482a 8%, #5f482c 15%, #5e4629 23%, #60472a 31%, #60472b 38%, #61482a 46%, #634b2c 54%, #62482b 62%, #5f472a 69%, #654b2e 77%, #654c2d 85%, #6a4f30 92%, #9a9086 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-30548885/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-noce__1251223_pe924189_s5.jpg"},{"id":"roedalm-cornice-effetto-noce-60548921","model":"RÖDALM","colorName":"Effetto noce","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 9,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":2.11,"lipCm":1.11,"depth":"3 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#564028","texture":"wood","textureOpacity":0.54,"stops":"#ccc5c0 0%, #564029 8%, #544027 15%, #543e27 23%, #554027 31%, #523d25 38%, #533e26 46%, #574128 54%, #5a4329 62%, #5a4429 69%, #5a452a 77%, #5a432a 85%, #59432a 92%, #7d726a 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-60548921/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-noce__1251235_pe924197_s5.jpg"},{"id":"roedalm-cornice-effetto-noce-10548914","model":"RÖDALM","colorName":"Effetto noce","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 15,00","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":2.11,"lipCm":1.11,"depth":"3 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#503b25","texture":"wood","textureOpacity":0.52,"stops":"#f8f3f0 0%, #4f3924 8%, #503a24 15%, #503b25 23%, #4f3a24 31%, #4f3a23 38%, #513b25 46%, #4f3b24 54%, #4e3a23 62%, #513c25 69%, #523c26 77%, #513b24 85%, #54402c 92%, #97908b 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-10548914/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-noce__1251246_pe924210_s5.jpg"},{"id":"roedalm-cornice-effetto-noce-10548928","model":"RÖDALM","colorName":"Effetto noce","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 23,00","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":2.11,"lipCm":1.11,"depth":"3 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#634a2e","texture":"wood","textureOpacity":0.4,"stops":"#fdfaf5 0%, #4a3823 8%, #5d4326 15%, #624a2f 23%, #60492d 31%, #644b2f 38%, #624a2e 46%, #61492c 54%, #664c30 62%, #654c30 69%, #634a2d 77%, #654c32 85%, #664c2d 92%, #8a7966 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-10548928/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-noce__1251254_pe924218_s5.jpg"},{"id":"roedalm-cornice-effetto-noce-00548943","model":"RÖDALM","colorName":"Effetto noce","colorFamily":"Legno scuro","material":"Fibra di legno","price":"€ 35,00","picW":70.0,"picH":100.0,"outerW":72.0,"outerH":102.0,"faceCm":2.11,"lipCm":1.11,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#5d462d","texture":"wood","textureOpacity":0.36,"stops":"#a69a92 0%, #5d4832 8%, #62482d 15%, #60472d 23%, #5e472e 31%, #5f482f 38%, #5c442b 46%, #564029 54%, #5c462d 62%, #5e462d 69%, #5e462c 77%, #5b452c 85%, #43311f 92%, #b3a79a 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-noce-00548943/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-noce__1251493_pe924239_s5.jpg"},{"id":"roedalm-cornice-effetto-rovere-50566393","model":"RÖDALM","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 7,50","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.54,"lipCm":0.54,"depth":"3 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#b79a6e","texture":"wood","textureOpacity":0.55,"stops":"#f5efe2 0%, #b99c70 8%, #b79b72 15%, #b09267 23%, #b49669 31%, #b7996e 38%, #b5986d 46%, #b5976b 54%, #ba9c71 62%, #b89a6f 69%, #ba9d70 77%, #ba9e73 85%, #b69a6d 92%, #cfbba5 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-50566393/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-rovere__1278968_pe931198_s5.jpg"},{"id":"roedalm-cornice-effetto-rovere-00566395","model":"RÖDALM","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 9,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#ba9d71","texture":"wood","textureOpacity":0.55,"stops":"#fffcf5 0%, #bda379 8%, #bea277 15%, #ba9c70 23%, #b99d71 31%, #b89a6e 38%, #b79a6d 46%, #ba9c70 54%, #bb9e71 62%, #b99c71 69%, #ba9d73 77%, #bda178 85%, #b89c71 92%, #d4c5b6 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-00566395/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-rovere__1278972_pe931202_s5.jpg"},{"id":"roedalm-cornice-effetto-rovere-40566398","model":"RÖDALM","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 15,00","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#b6996f","texture":"wood","textureOpacity":0.55,"stops":"#fcf4eb 0%, #bc9b70 8%, #b4996f 15%, #b3966c 23%, #b99b71 31%, #b6996e 38%, #b5976c 46%, #b89a6f 54%, #b3966a 62%, #b79a6f 69%, #b2956a 77%, #b69a70 85%, #b9996f 92%, #d6c5b1 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-40566398/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-rovere__1279758_pe931527_s5.jpg"},{"id":"roedalm-cornice-effetto-rovere-60566401","model":"RÖDALM","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 23,00","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#bea074","texture":"wood","textureOpacity":0.55,"stops":"#fefaef 0%, #ac976f 8%, #bb9b6f 15%, #ba9c6f 23%, #bc9f71 31%, #bb9d70 38%, #bfa375 46%, #c2a579 54%, #b99d71 62%, #c0a479 69%, #ba9d73 77%, #baa073 85%, #c3a57a 92%, #c8b498 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-60566401/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-rovere__1279762_pe931531_s5.jpg"},{"id":"roedalm-cornice-effetto-rovere-20566403","model":"RÖDALM","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 29,95","picW":61.0,"picH":91.0,"outerW":63.0,"outerH":93.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#bda075","texture":"wood","textureOpacity":0.55,"stops":"#fffaf2 0%, #b0976d 8%, #c2a67d 15%, #bda278 23%, #b89d73 31%, #bea278 38%, #bda176 46%, #bea075 54%, #bfa275 62%, #ba9e74 69%, #bc9f71 77%, #bea071 85%, #bb9f72 92%, #b6a082 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-20566403/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-rovere__1279766_pe931535_s5.jpg"},{"id":"roedalm-cornice-effetto-rovere-70566405","model":"RÖDALM","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 35,00","picW":70.0,"picH":100.0,"outerW":72.0,"outerH":102.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#b99c72","texture":"wood","textureOpacity":0.55,"stops":"#fbf3e7 0%, #b5a081 8%, #bda176 15%, #ba9c71 23%, #b99c72 31%, #bb9f74 38%, #b89b72 46%, #b6996f 54%, #b99b73 62%, #b89c72 69%, #bb9d73 77%, #b99c72 85%, #b99c72 92%, #b29977 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-effetto-rovere-70566405/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-effetto-rovere__1279771_pe931539_s5.jpg"},{"id":"roedalm-cornice-nero-00548882","model":"RÖDALM","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 6,95","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":32.0,"faceCm":1.53,"lipCm":0.53,"depth":"3 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#161616","texture":"none","textureOpacity":0,"stops":"#202020 0%, #161616 8%, #161616 15%, #161616 23%, #161616 31%, #161616 38%, #161616 46%, #161616 54%, #171717 62%, #161616 69%, #171717 77%, #171717 85%, #161616 92%, #aeaeae 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-nero-00548882/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-nero__1251221_pe924187_s5.jpg"},{"id":"roedalm-cornice-nero-20548918","model":"RÖDALM","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 8,95","picW":30.0,"picH":40.0,"outerW":32.0,"outerH":42.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#161616","texture":"none","textureOpacity":0,"stops":"#9b9b9b 0%, #161616 8%, #161616 15%, #161616 23%, #161616 31%, #161616 38%, #161616 46%, #161616 54%, #171717 62%, #161616 69%, #161616 77%, #171717 85%, #181818 92%, #999999 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-nero-20548918/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-nero__1251233_pe924195_s5.jpg"},{"id":"roedalm-cornice-nero-90548910","model":"RÖDALM","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 14,00","picW":40.0,"picH":50.0,"outerW":42.0,"outerH":52.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#191919","texture":"none","textureOpacity":0,"stops":"#a1a1a1 0%, #181818 8%, #1a1a1a 15%, #191919 23%, #191919 31%, #191919 38%, #191919 46%, #191919 54%, #191919 62%, #1a1a1a 69%, #1a1a1a 77%, #1a1a1a 85%, #1d1d1d 92%, #a4a4a4 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-nero-90548910/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-nero__1251244_pe924208_s5.jpg"},{"id":"roedalm-cornice-nero-70548925","model":"RÖDALM","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":70.0,"outerW":52.0,"outerH":72.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#1f1f1f","texture":"none","textureOpacity":0,"stops":"#777777 0%, #1f1f1f 8%, #1f1f1f 15%, #1f1f1f 23%, #1f1f1f 31%, #1f1f1f 38%, #1f1f1f 46%, #1f1f1f 54%, #1f1f1f 62%, #1f1f1f 69%, #1f1f1f 77%, #1f1f1f 85%, #202020 92%, #acacac 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-nero-70548925/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-nero__1251252_pe924216_s5.jpg"},{"id":"roedalm-cornice-nero-30548932","model":"RÖDALM","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 27,00","picW":61.0,"picH":91.0,"outerW":63.0,"outerH":93.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#232323","texture":"none","textureOpacity":0,"stops":"#a1a1a1 0%, #494949 8%, #262626 15%, #232323 23%, #232323 31%, #232323 38%, #232323 46%, #232323 54%, #232323 62%, #232323 69%, #232323 77%, #222222 85%, #161616 92%, #959595 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-nero-30548932/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-nero__1251479_pe924229_s5.jpg"},{"id":"roedalm-cornice-nero-80548939","model":"RÖDALM","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 33,00","picW":70.0,"picH":100.0,"outerW":72.0,"outerH":102.0,"faceCm":2.1,"lipCm":1.1,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#202020","texture":"none","textureOpacity":0,"stops":"#9e9e9e 0%, #1f1f1f 8%, #202020 15%, #202020 23%, #202020 31%, #202020 38%, #202020 46%, #202020 54%, #202020 62%, #202020 69%, #202020 77%, #202020 85%, #151515 92%, #9e9e9e 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-nero-80548939/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-nero__1251491_pe924238_s5.jpg"},{"id":"roedalm-cornice-rosso-50566374","model":"RÖDALM","colorName":"Rosso","colorFamily":"Colorato","material":"Fibra di legno","price":"€ 33,00","picW":70.0,"picH":100.0,"outerW":72.0,"outerH":102.0,"faceCm":2.28,"lipCm":1.28,"depth":"3 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#c82c20","texture":"none","textureOpacity":0,"stops":"#fff5f3 0%, #9c231b 8%, #c92c1f 15%, #c72c21 23%, #c82c1f 31%, #c92c1d 38%, #c72c22 46%, #c82c1f 54%, #c82d1f 62%, #c82d20 69%, #c92b20 77%, #c43025 85%, #d7665e 92%, #cc8f85 100%","url":"https://www.ikea.com/it/it/p/roedalm-cornice-rosso-50566374/","img":"https://www.ikea.com/it/it/images/products/roedalm-cornice-rosso__1279783_pe931541_s5.jpg"},{"id":"sannahed-cornice-bianco-00459116","model":"SANNAHED","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 5,95","picW":25.0,"picH":25.0,"outerW":27.0,"outerH":27.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":13.0,"picH":13.0,"inW":12.0,"inH":12.0},"swatch":"#e9eae8","texture":"none","textureOpacity":0,"stops":"#fcfdfb 0%, #e9e9e7 8%, #e9eae8 15%, #e9ebe8 23%, #e9ebe8 31%, #e9ebe8 38%, #e9ebe8 46%, #e9ebe8 54%, #e9ebe8 62%, #e9eae8 69%, #d8d9d6 77%, #e2e2e1 85%, #e1e2df 92%, #dbdbda 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-bianco-00459116/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-bianco__0835452_pe778441_s5.jpg"},{"id":"sannahed-cornice-bianco-20459115","model":"SANNAHED","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 15,00","picW":35.0,"picH":35.0,"outerW":37.0,"outerH":37.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":25.0,"picH":25.0,"inW":24.0,"inH":24.0},"swatch":"#edebe4","texture":"none","textureOpacity":0,"stops":"#fcfcf8 0%, #eceae5 8%, #edebe5 15%, #eeebe4 23%, #eeebe4 31%, #eeebe4 38%, #eeebe4 46%, #edebe4 54%, #edebe4 62%, #edebe4 69%, #ded8d3 77%, #dddad1 85%, #dedbd1 92%, #dddad0 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-bianco-20459115/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-bianco__0921402_pe787793_s5.jpg"},{"id":"sannahed-cornice-bianco-80528168","model":"SANNAHED","colorName":"Bianco","colorFamily":"Bianco","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":50.0,"outerW":52.0,"outerH":52.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":30.0,"picH":30.0,"inW":29.0,"inH":29.0},"swatch":"#d4d9dc","texture":"none","textureOpacity":0,"stops":"#e1e4e4 0%, #d4d9dc 8%, #d4d9dc 15%, #d4d9dc 23%, #d4d9dc 31%, #d4d9dc 38%, #d4d9dc 46%, #d4d9dc 54%, #d4d9dc 62%, #d4d9dc 69%, #d6dadb 77%, #cdd0ce 85%, #cccecd 92%, #cdcfcd 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-bianco-80528168/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-bianco__1080678_pe858144_s5.jpg"},{"id":"sannahed-cornice-effetto-rovere-20568911","model":"SANNAHED","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 5,95","picW":25.0,"picH":25.0,"outerW":27.0,"outerH":27.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":13.0,"picH":13.0,"inW":12.0,"inH":12.0},"swatch":"#a9895e","texture":"wood","textureOpacity":0.55,"stops":"#c9b8a3 0%, #a7875d 8%, #ac8b60 15%, #a9895d 23%, #ab8a5e 31%, #aa895d 38%, #a58458 46%, #a8875b 54%, #ad8c60 62%, #a38256 69%, #a58459 77%, #998066 85%, #948572 92%, #b1a799 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-effetto-rovere-20568911/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-effetto-rovere__1277301_pe931054_s5.jpg"},{"id":"sannahed-cornice-effetto-rovere-80568913","model":"SANNAHED","colorName":"Effetto rovere","colorFamily":"Legno chiaro","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":50.0,"outerW":52.0,"outerH":52.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":30.0,"picH":30.0,"inW":29.0,"inH":29.0},"swatch":"#a78659","texture":"wood","textureOpacity":0.52,"stops":"#faf3ea 0%, #a78459 8%, #a98759 15%, #a78558 23%, #a88658 31%, #a88658 38%, #a78557 46%, #a48153 54%, #a48254 62%, #a58355 69%, #a98859 77%, #9d7f5d 85%, #a3876b 92%, #9d8569 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-effetto-rovere-80568913/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-effetto-rovere__1277309_pe931061_s5.jpg"},{"id":"sannahed-cornice-nero-60459118","model":"SANNAHED","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 5,95","picW":25.0,"picH":25.0,"outerW":27.0,"outerH":27.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":13.0,"picH":13.0,"inW":12.0,"inH":12.0},"swatch":"#141316","texture":"none","textureOpacity":0,"stops":"#f1f1f1 0%, #151415 8%, #141415 15%, #141315 23%, #141316 31%, #141315 38%, #141316 46%, #141315 54%, #141315 62%, #141315 69%, #3a393c 77%, #908e90 85%, #8b898a 92%, #9b9b9d 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-nero-60459118/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-nero__0835517_pe778450_s5.jpg"},{"id":"sannahed-cornice-nero-80459117","model":"SANNAHED","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 15,00","picW":35.0,"picH":35.0,"outerW":37.0,"outerH":37.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":25.0,"picH":25.0,"inW":24.0,"inH":24.0},"swatch":"#111111","texture":"none","textureOpacity":0,"stops":"#f7e9f8 0%, #141313 8%, #111111 15%, #111111 23%, #111111 31%, #101010 38%, #101010 46%, #101010 54%, #101010 62%, #111111 69%, #10100f 77%, #75726c 85%, #756e6a 92%, #75706b 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-nero-80459117/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-nero__0921400_pe787792_s5.jpg"},{"id":"sannahed-cornice-nero-40528165","model":"SANNAHED","colorName":"Nero","colorFamily":"Nero","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":50.0,"outerW":52.0,"outerH":52.0,"faceCm":2.0,"lipCm":1.0,"depth":"6 cm","mat":{"picW":30.0,"picH":30.0,"inW":29.0,"inH":29.0},"swatch":"#23252a","texture":"none","textureOpacity":0,"stops":"#a8a7ab 0%, #28282d 8%, #25262b 15%, #22242a 23%, #212329 31%, #212329 38%, #212329 46%, #212329 54%, #212329 62%, #23242b 69%, #25262b 77%, #77777a 85%, #898a8e 92%, #8d8e91 100%","url":"https://www.ikea.com/it/it/p/sannahed-cornice-nero-40528165/","img":"https://www.ikea.com/it/it/images/products/sannahed-cornice-nero__1080674_pe858141_s5.jpg"},{"id":"silverhoejden-cornice-color-oro-40370396","model":"SILVERHÖJDEN","colorName":"Color oro","colorFamily":"Oro","material":"Fibra di legno","price":"€ 6,95","picW":21.0,"picH":30.0,"outerW":23.0,"outerH":33.0,"faceCm":1.65,"lipCm":0.65,"depth":"2 cm","mat":{"picW":13.0,"picH":18.0,"inW":12.0,"inH":17.0},"swatch":"#bfa366","texture":"brushed","textureOpacity":0.55,"stops":"#fffcf3 0%, #c7ab6b 8%, #a98b4d 15%, #b19455 23%, #cfb275 31%, #ddc184 38%, #d1b577 46%, #c6aa6c 54%, #caae70 62%, #b5985b 69%, #ae9153 77%, #a28446 85%, #b29456 92%, #ac9462 100%","url":"https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-40370396/","img":"https://www.ikea.com/it/it/images/products/silverhoejden-cornice-color-oro__0633544_pe695926_s5.jpg"},{"id":"silverhoejden-cornice-color-oro-50370409","model":"SILVERHÖJDEN","colorName":"Color oro","colorFamily":"Oro","material":"Fibra di legno","price":"€ 9,95","picW":30.0,"picH":40.0,"outerW":33.0,"outerH":43.0,"faceCm":2.0,"lipCm":0.5,"depth":"2 cm","mat":{"picW":21.0,"picH":30.0,"inW":20.0,"inH":29.0},"swatch":"#c4a566","texture":"brushed","textureOpacity":0.3,"stops":"#f2ebe4 0%, #8d7141 8%, #876c3e 15%, #9f8043 23%, #c1a050 31%, #d6b76e 38%, #d8bc75 46%, #d3b673 54%, #caae6e 62%, #c6aa69 69%, #bd9b56 77%, #bc974d 85%, #c3a56d 92%, #e2e3e5 100%","url":"https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-50370409/","img":"https://www.ikea.com/it/it/images/products/silverhoejden-cornice-color-oro__0638525_pe698985_s5.jpg"},{"id":"silverhoejden-cornice-color-oro-30370405","model":"SILVERHÖJDEN","colorName":"Color oro","colorFamily":"Oro","material":"Fibra di legno","price":"€ 15,00","picW":40.0,"picH":50.0,"outerW":43.0,"outerH":53.0,"faceCm":2.0,"lipCm":0.5,"depth":"2 cm","mat":{"picW":30.0,"picH":40.0,"inW":29.0,"inH":39.0},"swatch":"#caaf70","texture":"brushed","textureOpacity":0.23,"stops":"#fffdf6 0%, #c2aa65 8%, #987d39 15%, #a28644 23%, #b19654 31%, #c9ad6d 38%, #dabe7e 46%, #d2b776 54%, #d1b575 62%, #cdb071 69%, #c9ad6d 77%, #bba160 85%, #cfb372 92%, #dfdcd9 100%","url":"https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-30370405/","img":"https://www.ikea.com/it/it/images/products/silverhoejden-cornice-color-oro__0638523_pe698987_s5.jpg"},{"id":"silverhoejden-cornice-color-oro-10550011","model":"SILVERHÖJDEN","colorName":"Color oro","colorFamily":"Oro","material":"Fibra di legno","price":"€ 19,95","picW":50.0,"picH":70.0,"outerW":53.0,"outerH":73.0,"faceCm":2.0,"lipCm":0.5,"depth":"2 cm","mat":{"picW":40.0,"picH":50.0,"inW":39.0,"inH":49.0},"swatch":"#c6af80","texture":"brushed","textureOpacity":0.24,"stops":"#fffcfb 0%, #c8b795 8%, #b1986a 15%, #a89164 23%, #af9766 31%, #bca574 38%, #d2c196 46%, #e2d4ac 54%, #e6d7b1 62%, #e4d1a6 69%, #d1b889 77%, #c1a779 85%, #b59869 92%, #af976c 100%","url":"https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-10550011/","img":"https://www.ikea.com/it/it/images/products/silverhoejden-cornice-color-oro__1179571_pe895993_s5.jpg"},{"id":"silverhoejden-cornice-color-oro-50550014","model":"SILVERHÖJDEN","colorName":"Color oro","colorFamily":"Oro","material":"Fibra di legno","price":"€ 25,00","picW":61.0,"picH":91.0,"outerW":64.0,"outerH":94.0,"faceCm":2.0,"lipCm":0.5,"depth":"2 cm","mat":{"picW":50.0,"picH":70.0,"inW":49.0,"inH":69.0},"swatch":"#bda273","texture":"brushed","textureOpacity":0.2,"stops":"#ebe4d4 0%, #bead86 8%, #ac9164 15%, #a58c5d 23%, #a7905f 31%, #b8a173 38%, #cdb88d 46%, #ddcba2 54%, #e0cfa7 62%, #e1ca9e 69%, #ceb383 77%, #bda273 85%, #ab8e61 92%, #a38a64 100%","url":"https://www.ikea.com/it/it/p/silverhoejden-cornice-color-oro-50550014/","img":"https://www.ikea.com/it/it/images/products/silverhoejden-cornice-color-oro__1179575_pe895999_s5.jpg"},{"id":"yllevad-cornice-bianco-80429757","model":"YLLEVAD","colorName":"Bianco","colorFamily":"Bianco","material":"Plastica","price":"€ 1,75","picW":21.0,"picH":30.0,"outerW":22.0,"outerH":31.0,"faceCm":1.0,"lipCm":0.5,"depth":"1.5 cm","mat":null,"swatch":"#ededed","texture":"none","textureOpacity":0,"stops":"#fefefe 0%, #ededed 8%, #ededed 15%, #ededed 23%, #ededed 31%, #ededed 38%, #ededed 46%, #efefef 54%, #ededed 62%, #ededee 69%, #ededed 77%, #ededed 85%, #eeeef0 92%, #c1c0c5 100%","url":"https://www.ikea.com/it/it/p/yllevad-cornice-bianco-80429757/","img":"https://www.ikea.com/it/it/images/products/yllevad-cornice-bianco__0790093_pe767445_s5.jpg"}];
+    const FRAME_SAFETY = {"toleranceCm": 0.3, "matOverlapCm": 0.5};
 
 
     // =====================================================================
@@ -1438,8 +1422,44 @@
     // =====================================================================
     const $ = (id) => document.getElementById(id);
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-    const getFrameById = (id) => IKEA_FRAMES.find(f => f.id === id) || IKEA_FRAMES[0];
-    const frameLipCm = (f) => Math.max(0, f.faceCm - (f.outerW - 40) / 2);
+    const DEFAULT_FRAME_ID = 'roedalm-cornice-effetto-rovere-40566398';
+    const getFrameById = (id) => (id && IKEA_FRAMES.find(f => f.id === id)) || null;
+    const frameLipCm = (f) => f ? Math.max(0, f.faceCm - (f.outerW - f.picW) / 2) : 0;
+    const sameSize = (f, w, h) => !!f && Math.abs(f.picW - w) < 0.01 && Math.abs(f.picH - h) < 0.01;
+    const fmtSize = (w, h) => `${fmtCm(w)}×${fmtCm(h)}`;
+    // every print size offered by the catalogue (vertical first, then squares)
+    const FORMATS = (() => {
+      const m = new Map();
+      IKEA_FRAMES.forEach(f => m.set(`${f.picW}x${f.picH}`, { w: f.picW, h: f.picH }));
+      return [...m.values()].sort((a, b) => (a.w === a.h) - (b.w === b.h) || a.w * a.h - b.w * b.h);
+    })();
+    // formats whose proportions are within 3% belong to the same family (same design, scaled)
+    const formatFamily = (fmt) => FORMATS.filter(o => Math.abs(o.w / o.h - fmt.w / fmt.h) / (fmt.w / fmt.h) <= 0.03);
+
+    // Geometry of a poster: sheet = print size; design = visible area (mat window or whole sheet).
+    // The design is laid out on a reference width of 480 px, so everything scales with the poster.
+    function geometryOf(cfg) {
+      const fmt = cfg.format || { w: 40, h: 50 };
+      const fr0 = cfg.frame ? getFrameById(cfg.frame.id) : null;
+      const frame = sameSize(fr0, fmt.w, fmt.h) ? fr0 : null;
+      const mat = !!(frame && frame.mat && cfg.frame.mat);
+      const dW = mat ? frame.mat.inW : fmt.w, dH = mat ? frame.mat.inH : fmt.h;
+      const ppc = REF_W / dW;
+      const lip = mat ? 0 : frameLipCm(frame);
+      return {
+        sheetW: fmt.w, sheetH: fmt.h, dW, dH, ppc, refH: dH * ppc, frame, mat, lip,
+        safeCm: (frame ? lip : 0) + FRAME_SAFETY.toleranceCm,       // keep texts and border inside this
+        overlapCm: mat ? FRAME_SAFETY.matOverlapCm : 0,              // design continues under the mat
+        matBX: mat ? (fmt.w - dW) / 2 : 0, matBY: mat ? (fmt.h - dH) / 2 : 0
+      };
+    }
+    // border distance: proportional to the poster (defined on a 40 cm wide sheet), never under the frame lip
+    function marginInfo(cfg, g) {
+      const wanted = cfg.layout.marginCm * 12;                 // reference px
+      const min = (g.safeCm + 0.4) * g.ppc;                      // lip + tolerance + 4 mm visible
+      const ref = Math.max(wanted, min);
+      return { ref, cm: ref / g.ppc, raised: ref > wanted + 0.01 };
+    }
     const fmtCm = (v) => (Math.round(v * 100) / 100).toString().replace('.', ',');
     const ikeaArticle = (f) => { const m = f.url.match(/(\d{8})\/?$/); return m ? `${m[1].slice(0, 3)}.${m[1].slice(3, 6)}.${m[1].slice(6)}` : ''; };
     const hexToRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -1460,7 +1480,10 @@
     const state = {
       view: { center: [...DEFAULT_CENTER], zoomRef: DEFAULT_ZOOM_REF, bearing: 0 },
       pinLngLat: [...DEFAULT_CENTER],
-      frameId: 'roedalm-cornice-effetto-rovere-40566398',
+      frameId: DEFAULT_FRAME_ID,
+      format: { w: 40, h: 50 },
+      mat: false,
+      pickMode: 'size',
       wall: WALL_COLORS[3].color,
       preset: 'Crema',
       presetCat: 'all'
@@ -1491,7 +1514,8 @@
           marginCm: n('marginCm'), borderW: n('borderWidth'),
           fadeOn: c('fadeOn'), fadeH: n('fadeHeight'), fadeSolid: n('fadeSolid'), fadeSoft: n('fadeSoft'), fadeStrength: n('fadeStrength')
         },
-        frame: { on: c('toggleFrame'), id: state.frameId, wall: state.wall }
+        format: { ...state.format },
+        frame: { on: c('toggleFrame'), id: state.frameId, wall: state.wall, mat: state.mat }
       };
     }
 
@@ -1520,11 +1544,13 @@
       set('marginCm', l.marginCm); set('borderWidth', l.borderW);
       chk('fadeOn', l.fadeOn); set('fadeHeight', l.fadeH); set('fadeSolid', l.fadeSolid); set('fadeSoft', l.fadeSoft); set('fadeStrength', l.fadeStrength);
       chk('toggleFrame', cfg.frame.on);
-      state.frameId = getFrameById(cfg.frame.id).id;
+      state.format = cfg.format ? { w: cfg.format.w, h: cfg.format.h } : { w: 40, h: 50 };
+      const fr = getFrameById(cfg.frame.id);
+      state.frameId = fr ? fr.id : null;
+      state.mat = !!cfg.frame.mat;
       state.wall = cfg.frame.wall;
       syncSelectionsUI();
-      syncMapView();
-      refreshAll();
+      fitPosterToStage();
     }
 
     // =====================================================================
@@ -1621,7 +1647,7 @@
     function layoutText(ctx, cfg, geo) {
       const t = cfg.text, s = geo.s;
       const T = t.titleSize;
-      const marginRef = cfg.layout.marginCm * REF_PX_PER_CM;
+      const marginRef = marginInfo(cfg, geo.g).ref;
       const maxW = geo.W - 2 * (marginRef + 18) * s;
       const items = [];
       if (t.subtitle.trim()) items.push({ key: 'sub', text: t.subtitle, size: Math.max(10, T * 0.62), weight: 300, style: 'normal', track: 0.04, gapAbove: 0 });
@@ -1745,7 +1771,7 @@
 
     function drawPassepartoutAndBorder(ctx, cfg, geo) {
       const L = cfg.layout, s = geo.s;
-      const m = L.marginCm * REF_PX_PER_CM * s;
+      const m = marginInfo(cfg, geo.g).ref * s;
       if (L.edgeMode === 'passepartout') {
         ctx.save();
         ctx.fillStyle = L.paper;
@@ -1755,7 +1781,8 @@
         ctx.fill('evenodd');
         ctx.restore();
       }
-      const bw = L.borderW * s;
+      // never thinner than 0.25 mm in print
+      const bw = L.borderW > 0 ? Math.max(L.borderW * s, 0.025 * geo.g.ppc * s) : 0;
       if (bw > 0) {
         ctx.save();
         ctx.strokeStyle = cfg.text.color;
@@ -1830,12 +1857,11 @@
         .addTo(map);
     }
 
-    function previewGeo(canvas) {
-      const vp = $('posterViewport');
+    function previewGeo(canvas, g) {
       const dpr = previewDensity();
-      const W = Math.round(REF_W * dpr), H = Math.round(REF_H * dpr);
+      const W = Math.round(REF_W * dpr), H = Math.round(g.refH * dpr);
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-      return { s: W / REF_W, ox: 0, oy: 0, W, H, CW: W, CH: H };
+      return { s: W / REF_W, ox: 0, oy: 0, W, H, CW: W, CH: H, g };
     }
 
     let overlayToken = 0;
@@ -1845,7 +1871,8 @@
       await ensureFonts(cfg);
       if (token !== overlayToken) return;
       const fade = $('layerFade'), top = $('layerTop');
-      const geo = previewGeo(fade); previewGeo(top);
+      const g = geometryOf(cfg);
+      const geo = previewGeo(fade, g); previewGeo(top, g);
       const tctx = top.getContext('2d');
       tctx.clearRect(0, 0, geo.CW, geo.CH);
       const lay = layoutText(tctx, cfg, geo);
@@ -1864,7 +1891,8 @@
       $('valLine2Size').textContent = `${t.line2Size}% del titolo`;
       $('valPinSize').textContent = `${cfg.pin.size}`;
       $('valPinStroke').textContent = cfg.pin.strokeW > 0 ? `${cfg.pin.strokeW}` : '0 (nessuno)';
-      $('valMarginCm').textContent = `${L.marginCm.toFixed(1)} cm`;
+      const g = geometryOf(cfg), mi = marginInfo(cfg, g);
+      $('valMarginCm').textContent = `${fmtCm(Math.round(mi.cm * 10) / 10)} cm${mi.raised ? ' (minimo)' : ''}`;
       $('valBorderPx').textContent = L.borderW > 0 ? `${L.borderW}` : '0 (nessuno)';
       $('valFadeHeight').textContent = `${L.fadeH}%`;
       $('valFadeSolid').textContent = `${L.fadeSolid}%`;
@@ -1875,15 +1903,16 @@
       $('colTextM').value = $('colText').value; $('colPinM').value = $('colPin').value; $('colPaperM').value = $('colPaper').value;
       updatePresetBar();
 
-      const frame = getFrameById(state.frameId);
-      const lip = frameLipCm(frame);
-      const visible = L.marginCm - lip;
-      $('lipInfo').innerHTML = `con <strong>${frame.model} ${frame.colorName}</strong> circa <strong>${fmtCm(lip)} cm per lato</strong>.`;
-      $('marginCalcBox').innerHTML = `Battuta ${frame.model}: ${fmtCm(lip)} cm. Margine visibile fuori dal filetto con la cornice: <strong>${visible > 0 ? fmtCm(visible) : '0'} cm</strong>` +
-        (visible < 0.7 ? '<br><span style="color:#f7d388;">Il filetto è troppo vicino al bordo: la cornice lo copre o quasi. Aumenta la distanza.</span>' : '');
+      const frame = g.frame;
+      $('formatInfo').innerHTML = `<strong>Stampa ${fmtSize(g.sheetW, g.sheetH)} cm</strong> (${Math.round(g.sheetW * 10)} × ${Math.round(g.sheetH * 10)} mm)` +
+        (g.mat ? `, passe-partout con area visibile <strong>${fmtSize(g.dW, g.dH)} cm</strong>: il disegno sta nella finestra e sborda ${fmtCm(g.overlapCm * 10)} mm sotto il cartoncino, il resto del foglio è bianco.`
+          : frame ? `. La cornice copre circa <strong>${fmtCm(g.lip)} cm per lato</strong>; testi e filetto restano fuori da questa zona più ${fmtCm(FRAME_SAFETY.toleranceCm * 10)} mm di tolleranza.` : ', senza cornice.');
+      const visible = mi.cm - g.safeCm;
+      $('marginCalcBox').innerHTML = `Distanza reale su questo formato: <strong>${fmtCm(Math.round(mi.cm * 10) / 10)} cm</strong> dal bordo ${g.mat ? 'della finestra' : 'del foglio'}. Spazio visibile fuori dal filetto: <strong>${fmtCm(Math.max(0, Math.round(visible * 10) / 10))} cm</strong>.` +
+        (mi.raised ? '<br><span style="color:#f7d388;">Su questo formato la distanza è stata portata al minimo sicuro, altrimenti la cornice coprirebbe il filetto.</span>' : '');
       const vp = $('posterViewport');
       vp.style.background = L.paper;
-      vp.style.setProperty('--rabbet-px', `${lip * vp.clientWidth / 40}px`);
+      vp.style.setProperty('--rabbet-px', `${g.safeCm * g.ppc}px`);
       $('safetyGuide').classList.toggle('visible', $('toggleGuide').checked);
     }
 
@@ -1912,19 +1941,22 @@
     }
     const SIDE_LIGHT = { top: 'rgba(255,255,255,0.05)', bottom: 'rgba(0,0,0,0.07)', left: 'rgba(0,0,0,0)', right: 'rgba(0,0,0,0.04)' };
 
+    const MAT_COLOR = '#F7F5F0';
     function updateFramePreview() {
-      const enabled = $('toggleFrame').checked;
-      const frame = getFrameById(state.frameId);
-      const shell = $('frameShell');
-      const pxPerCm = $('posterViewport').clientWidth / 40;
-      const outsidePx = ((frame.outerW - 40) / 2) * pxPerCm;
-      const facePx = frame.faceCm * pxPerCm;
-      const lip = frameLipCm(frame);
-
+      const cfg = getConfig();
+      const g = geometryOf(cfg);
+      const enabled = $('toggleFrame').checked && !!g.frame;
+      const frame = g.frame;
+      const shell = $('frameShell'), vp = $('posterViewport');
+      const ppc = g.ppc;
+      vp.classList.toggle('with-mat', g.mat);
+      const matX = g.matBX * ppc, matY = g.matBY * ppc;
       if (enabled) {
+        const outX = (frame.outerW - frame.picW) / 2 * ppc, outY = (frame.outerH - frame.picH) / 2 * ppc;
         shell.classList.add('framed');
-        shell.style.padding = `${outsidePx}px`;
-        const F = `${facePx}px`;
+        shell.style.padding = `${outY + matY}px ${outX + matX}px`;
+        shell.style.background = g.mat ? MAT_COLOR : cfg.layout.paper;
+        const F = `${frame.faceCm * ppc}px`;
         const sides = {
           sideTop: { dir: 'to bottom', size: `100% ${F}`, pos: 'top', clip: `polygon(0 0, 100% 0, calc(100% - ${F}) ${F}, ${F} ${F})`, light: SIDE_LIGHT.top, vertical: false },
           sideBottom: { dir: 'to top', size: `100% ${F}`, pos: 'bottom', clip: `polygon(${F} calc(100% - ${F}), calc(100% - ${F}) calc(100% - ${F}), 100% 100%, 0 100%)`, light: SIDE_LIGHT.bottom, vertical: false },
@@ -1944,29 +1976,34 @@
           el.style.clipPath = sd.clip;
         });
         $('frameOpeningShadow').style.inset = F;
-        $('stageBadge').textContent = `40 × 50 cm • ${frame.model} ${frame.colorName} (profilo ${fmtCm(frame.faceCm)} cm)`;
       } else {
         shell.classList.remove('framed');
-        shell.style.padding = '0px';
-        $('stageBadge').textContent = '40 × 50 cm • Solo stampa (senza cornice)';
+        shell.style.padding = g.mat ? `${matY}px ${matX}px` : '0px';
+        shell.style.background = g.mat ? MAT_COLOR : 'transparent';
       }
+      $('stageBadge').textContent = `${fmtSize(g.sheetW, g.sheetH)} cm • ` + (frame ? `${frame.model} ${frame.colorName}${g.mat ? ' con passe-partout' : ''}${enabled ? '' : ' (anteprima nascosta)'}` : 'Senza cornice') + currentCodeBadge();
       $('stage').style.background = state.wall;
+      $('brandFormat').textContent = `${fmtCm(g.sheetW)} × ${fmtCm(g.sheetH)} cm`;
+      renderFrameSpec(g);
+    }
 
+    function renderFrameSpec(g) {
+      const frame = g.frame;
+      if (!frame) { $('frameSpecBox').innerHTML = `Nessuna cornice: stampa ${fmtSize(g.sheetW, g.sheetH)} cm. Scegli una cornice per vedere l'anteprima incorniciata.`; return; }
       $('frameSpecBox').innerHTML = `
-        <strong>${frame.model} — ${frame.colorName}</strong><br />
-        Prezzo 40×50 cm: <strong>${frame.price}</strong> · Art. ${ikeaArticle(frame)}<br />
-        Dimensioni telaio: <strong>${fmtCm(frame.outerW)} × ${fmtCm(frame.outerH)} cm</strong>, profondità ${frame.depth}<br />
-        Profilo frontale visibile: <strong>~${fmtCm(frame.faceCm)} cm</strong><br />
-        Battuta sulla stampa: <strong>~${fmtCm(lip)} cm per lato</strong><br />
-        <span style="color:var(--ui-muted);font-size:11px;">Misure del telaio da IKEA.it; profilo e colori ricavati dalla foto prodotto 40×50.</span><br />
+        <strong>${frame.model} — ${frame.colorName}</strong>, ${fmtSize(frame.picW, frame.picH)} cm<br />
+        Prezzo: <strong>${frame.price}</strong> · Art. ${ikeaArticle(frame)}<br />
+        Materiale: ${frame.material} · Telaio ${fmtSize(frame.outerW, frame.outerH)} cm, profondità ${frame.depth}<br />
+        Profilo frontale visibile: ~${fmtCm(frame.faceCm)} cm · battuta sulla stampa ~${fmtCm(frameLipCm(frame))} cm per lato<br />
+        ${frame.mat ? `Passe-partout incluso: finestra ${fmtSize(frame.mat.inW, frame.mat.inH)} cm${g.mat ? ' (in uso)' : ''}<br />` : 'Senza passe-partout<br />'}
+        <span style="color:var(--ui-muted);font-size:11px;">Misure ufficiali IKEA.it; profilo e colori ricavati dalla foto prodotto di questa misura.</span><br />
         <a href="${frame.url}" target="_blank" rel="noopener noreferrer">Apri su IKEA.it ↗</a>`;
     }
 
     // Canvas version of the frame, for saved thumbnails and comparisons.
-    function drawFrameCanvas(ctx, frame, px, py, pw, ph) {
-      const u = pw / 40;
-      const out = (frame.outerW - 40) / 2 * u, f = frame.faceCm * u;
-      const X0 = px - out, Y0 = py - out, X1 = px + pw + out, Y1 = py + ph + out;
+    function drawFrameCanvas(ctx, frame, px, py, pw, ph, u) {
+      const outX = (frame.outerW - frame.picW) / 2 * u, outY = (frame.outerH - frame.picH) / 2 * u, f = frame.faceCm * u;
+      const X0 = px - outX, Y0 = py - outY, X1 = px + pw + outX, Y1 = py + ph + outY;
       const stops = frame.stops.split(/,\s*/).map(sv => { const [c, p] = sv.trim().split(/\s+/); return [c, parseFloat(p) / 100]; });
       const sides = [
         { poly: [[X0, Y0], [X1, Y0], [X1 - f, Y0 + f], [X0 + f, Y0 + f]], g: [0, Y0, 0, Y0 + f], light: SIDE_LIGHT.top },
@@ -2000,10 +2037,11 @@
     // =====================================================================
     // The offscreen map has the reference CSS size (480 px wide = 40 cm, plus bleed) and a pixelRatio
     // that gives the requested DPI: vectors and labels are drawn natively at print resolution.
-    async function renderMapCanvas(cfg, dpi, bleedMm) {
-      const bleedRef = bleedMm / 10 * REF_PX_PER_CM;
-      const cssW = REF_W + 2 * bleedRef, cssH = REF_H + 2 * bleedRef;
-      const pr = (dpi / 2.54) / REF_PX_PER_CM;
+    async function renderMapCanvas(cfg, dpi, extraCm) {
+      const g = geometryOf(cfg);
+      const extraRef = extraCm * g.ppc;
+      const cssW = REF_W + 2 * extraRef, cssH = g.refH + 2 * extraRef;
+      const pr = (dpi / 2.54) / g.ppc;
       const host = document.createElement('div');
       host.style.cssText = `position:fixed;left:-20000px;top:0;width:${cssW}px;height:${cssH}px;visibility:hidden;`;
       document.body.appendChild(host);
@@ -2025,7 +2063,7 @@
         const ctx = out.getContext('2d', { willReadFrequently: true });
         ctx.drawImage(src, 0, 0, out.width, out.height);
         const pinPt = m.project(cfg.pin.lngLat);
-        return { canvas: out, pr, pinPx: [pinPt.x * pr, pinPt.y * pr], bleedPx: bleedRef * pr };
+        return { canvas: out, pr, g, pinPx: [pinPt.x * pr, pinPt.y * pr], extraPx: extraRef * pr };
       } finally {
         m.remove();
         host.remove();
@@ -2036,52 +2074,78 @@
       return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = reject; img.src = src; });
     }
 
-    // Full poster at print resolution: map, fade, pin, passe-partout, border, texts.
-    async function renderPoster(cfg, dpi, bleedMm, onStep) {
+    // The visible design (map, fade, pin, passe-partout, border, texts) at print resolution,
+    // with `extraCm` of design around it (print bleed, or the part that goes under the mat).
+    async function renderDesign(cfg, dpi, extraCm, onStep) {
       onStep && onStep('Rendering della mappa ad alta risoluzione…');
       await ensureFonts(cfg);
-      const r = await renderMapCanvas(cfg, dpi, bleedMm);
+      const r = await renderMapCanvas(cfg, dpi, extraCm);
       const canvas = r.canvas, ctx = canvas.getContext('2d', { willReadFrequently: true });
-      const W = Math.round(REF_W * r.pr), H = Math.round(REF_H * r.pr);
-      const geo = { s: r.pr, ox: Math.round(r.bleedPx), oy: Math.round(r.bleedPx), W, H, CW: canvas.width, CH: canvas.height };
+      const W = Math.round(REF_W * r.pr), H = Math.round(r.g.refH * r.pr);
+      const geo = { s: r.pr, ox: Math.round(r.extraPx), oy: Math.round(r.extraPx), W, H, CW: canvas.width, CH: canvas.height, g: r.g };
       onStep && onStep('Sfumatura e testi…');
       await nextFrame();
       const lay = layoutText(ctx, cfg, geo);
       blendFadeInto(ctx, cfg, geo, fadeProfile(cfg, geo, lay.top));
       if (cfg.pin.shape !== 'none') {
-        const g = pinSVG(cfg.pin, cfg.pin.size * r.pr);
-        const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(g.svg));
+        const pg = pinSVG(cfg.pin, cfg.pin.size * r.pr);
+        const img = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(pg.svg));
         ctx.save();
         ctx.shadowColor = 'rgba(0,0,0,0.22)'; ctx.shadowBlur = 4 * r.pr; ctx.shadowOffsetY = 2 * r.pr;
-        ctx.drawImage(img, r.pinPx[0] - g.anchorX, r.pinPx[1] - g.anchorY, g.outer, g.outer);
+        ctx.drawImage(img, r.pinPx[0] - pg.anchorX, r.pinPx[1] - pg.anchorY, pg.outer, pg.outer);
         ctx.restore();
       }
       drawPassepartoutAndBorder(ctx, cfg, geo);
       drawTexts(ctx, cfg, geo, lay);
-      return { canvas, geo };
+      return { canvas, geo, pr: r.pr, g: r.g };
     }
 
-    // Thumbnail with frame on the wall colour (saved with each version).
+    // The print file: always the full sheet (frame size). With a mat the design fills the window
+    // plus the overlap under the cardboard, the rest of the sheet stays white.
+    async function renderPoster(cfg, dpi, bleedMm, onStep) {
+      const g = geometryOf(cfg);
+      const bleedCm = bleedMm / 10;
+      if (!g.mat) return renderDesign(cfg, dpi, bleedCm, onStep);
+      const d = await renderDesign(cfg, dpi, g.overlapCm, onStep);
+      const pxcm = dpi / 2.54;
+      const sheet = document.createElement('canvas');
+      sheet.width = Math.round((g.sheetW + 2 * bleedCm) * pxcm); sheet.height = Math.round((g.sheetH + 2 * bleedCm) * pxcm);
+      const ctx = sheet.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, sheet.width, sheet.height);
+      ctx.drawImage(d.canvas, Math.round((bleedCm + g.matBX - g.overlapCm) * pxcm), Math.round((bleedCm + g.matBY - g.overlapCm) * pxcm));
+      return { canvas: sheet, geo: d.geo };
+    }
+
+    // Thumbnail: design + mat + frame on the wall colour (saved with each version / like).
     async function renderThumbnail(cfg) {
-      const { canvas } = await renderPoster(cfg, 36, 0);
-      const frame = getFrameById(cfg.frame.id);
-      const pw = 560, ph = 700, u = pw / 40;
-      const fr = cfg.frame.on ? frame : null;
-      const outW = fr ? fr.outerW : 40, outH = fr ? fr.outerH : 50;
+      const g = geometryOf(cfg);
+      const designPx = 520;
+      const dpi = designPx / (g.dW / 2.54);
+      const { canvas } = await renderDesign(cfg, dpi, 0);
+      const u = designPx / g.dW;                      // thumbnail px per cm
+      const fr = cfg.frame.on ? g.frame : null;
+      const outW = fr ? fr.outerW : g.sheetW, outH = fr ? fr.outerH : g.sheetH;
       const pad = 2.5 * u;
       const c = document.createElement('canvas');
       c.width = Math.round(outW * u + 2 * pad); c.height = Math.round(outH * u + 2 * pad);
       const ctx = c.getContext('2d');
       ctx.fillStyle = cfg.frame.wall; ctx.fillRect(0, 0, c.width, c.height);
-      const px = (c.width - pw) / 2, py = (c.height - ph) / 2;
+      const sw = g.sheetW * u, sh = g.sheetH * u;
+      const sx = (c.width - sw) / 2, sy = (c.height - sh) / 2;
+      const oX = fr ? (fr.outerW - fr.picW) / 2 * u : 0, oY = fr ? (fr.outerH - fr.picH) / 2 * u : 0;
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
-      ctx.fillStyle = cfg.layout.paper;
-      const o = fr ? (fr.outerW - 40) / 2 * u : 0;
-      ctx.fillRect(px - o, py - o, pw + 2 * o, ph + 2 * o);
+      ctx.fillStyle = g.mat ? MAT_COLOR : cfg.layout.paper;
+      ctx.fillRect(sx - oX, sy - oY, sw + 2 * oX, sh + 2 * oY);
       ctx.restore();
-      ctx.drawImage(canvas, px, py, pw, ph);
-      if (fr) drawFrameCanvas(ctx, fr, px, py, pw, ph);
+      const wx = sx + g.matBX * u, wy = sy + g.matBY * u;
+      ctx.drawImage(canvas, wx, wy, g.dW * u, g.dH * u);
+      if (g.mat) { // bevelled window edge
+        ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = Math.max(1, 0.25 * u);
+        ctx.strokeRect(wx - ctx.lineWidth / 2, wy - ctx.lineWidth / 2, g.dW * u + ctx.lineWidth, g.dH * u + ctx.lineWidth);
+        ctx.strokeStyle = 'rgba(0,0,0,0.12)'; ctx.lineWidth = 1; ctx.strokeRect(wx, wy, g.dW * u, g.dH * u); ctx.restore();
+      }
+      if (fr) drawFrameCanvas(ctx, fr, sx, sy, sw, sh, u);
       return c.toDataURL('image/jpeg', 0.88);
     }
 
@@ -2263,6 +2327,37 @@
     // =====================================================================
     let cmykProfile = null; // { name, bytes }
 
+    // Same poster in another size of the family: same frame model/colour when it exists, no mat.
+    function cfgForFormat(cfg, fmt) {
+      const c = JSON.parse(JSON.stringify(cfg));
+      c.format = { w: fmt.w, h: fmt.h };
+      const cur = getFrameById(cfg.frame.id);
+      const same = cur && IKEA_FRAMES.find(f => f.model === cur.model && f.colorName === cur.colorName && sameSize(f, fmt.w, fmt.h));
+      c.frame = { ...c.frame, id: same ? same.id : null, mat: false };
+      return c;
+    }
+
+    // Minimal ZIP writer (stored, no compression: PDFs and PNGs are already compressed)
+    async function makeZip(files) {
+      const enc = new TextEncoder(); const parts = []; const central = []; let offset = 0;
+      for (const f of files) {
+        const data = new Uint8Array(await f.blob.arrayBuffer()); const name = enc.encode(f.name); const crc = crc32(data);
+        const h = new DataView(new ArrayBuffer(30));
+        h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(8, 0, true);
+        h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+        parts.push(new Uint8Array(h.buffer), name, data);
+        const c = new DataView(new ArrayBuffer(46));
+        c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true);
+        c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, offset, true);
+        central.push(new Uint8Array(c.buffer), name);
+        offset += 30 + name.length + data.length;
+      }
+      const csize = central.reduce((a, p) => a + p.length, 0);
+      const e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csize, true); e.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+    }
+
     function exportPanel(container, getCfg, baseName) {
       container.innerHTML = `
         <div class="export-opts">
@@ -2271,6 +2366,7 @@
           <div><label>Abbondanza per lato</label>
             <select class="ex-bleed"><option value="0">Nessuna</option><option value="2">2 mm</option><option value="3" selected>3 mm</option><option value="5">5 mm</option></select></div>
         </div>
+        <div class="field"><label>Formato del file</label><select class="ex-fmt"></select></div>
         <div class="export-dims ex-dims"></div>
         <div class="export-buttons">
           <button class="btn btn-primary ex-pdf-cmyk">PDF CMYK (quadricromia)</button>
@@ -2279,11 +2375,33 @@
         </div>
         <div class="export-status ex-status"></div>`;
       const q = (c) => container.querySelector(c);
+      const fillFormats = () => {
+        const cfg = getCfg(), g = geometryOf(cfg);
+        const cur = { w: g.sheetW, h: g.sheetH };
+        const fam = g.mat ? [cur] : formatFamily(cur);
+        const prev = q('.ex-fmt').value;
+        q('.ex-fmt').innerHTML = `<option value="cur">${fmtSize(cur.w, cur.h)} cm (questo poster${g.mat ? ', con passe-partout' : ''})</option>` +
+          fam.filter(o => !(o.w === cur.w && o.h === cur.h)).map(o => `<option value="${o.w}x${o.h}">${fmtSize(o.w, o.h)} cm (stessa famiglia)</option>`).join('') +
+          (fam.length > 1 ? `<option value="all">Tutta la famiglia: ${fam.map(o => fmtSize(o.w, o.h)).join(', ')} (zip)</option>` : '');
+        if ([...q('.ex-fmt').options].some(o => o.value === prev)) q('.ex-fmt').value = prev;
+        return { cfg, cur, fam };
+      };
+      const targets = () => {
+        const { cfg, cur, fam } = fillFormats();
+        const v = q('.ex-fmt').value;
+        if (v === 'cur') return [{ cfg, fmt: cur }];
+        if (v === 'all') return fam.map(o => ({ cfg: (o.w === cur.w && o.h === cur.h) ? cfg : cfgForFormat(cfg, o), fmt: o }));
+        const [w, h] = v.split('x').map(Number);
+        return [{ cfg: cfgForFormat(cfg, { w, h }), fmt: { w, h } }];
+      };
       const dims = () => {
         const dpi = Number(q('.ex-dpi').value), b = Number(q('.ex-bleed').value);
-        const w = 400 + 2 * b, h = 500 + 2 * b;
-        const pw = Math.round(w / 25.4 * dpi), ph = Math.round(h / 25.4 * dpi);
-        q('.ex-dims').innerHTML = `Pagina <strong>${w} × ${h} mm</strong> (taglio 400 × 500 mm${b ? `, +${b} mm di abbondanza per lato` : ''}) · <strong>${pw} × ${ph} px</strong>`;
+        const t = targets();
+        q('.ex-dims').innerHTML = t.map(({ cfg, fmt }) => {
+          const g = geometryOf(cfg);
+          const w = fmt.w * 10 + 2 * b, h = fmt.h * 10 + 2 * b;
+          return `Pagina <strong>${w} × ${h} mm</strong> (taglio ${fmt.w * 10} × ${fmt.h * 10} mm${b ? `, +${b} mm di abbondanza` : ''}${g.mat ? `, area stampata ${fmtSize(g.dW, g.dH)} cm + ${g.overlapCm * 10} mm sotto il passe-partout` : ''}) · <strong>${Math.round(w / 25.4 * dpi)} × ${Math.round(h / 25.4 * dpi)} px</strong>`;
+        }).join('<br />');
         return { dpi, bleed: b };
       };
       const pr = getPrefs();
@@ -2291,41 +2409,52 @@
       const onPref = () => { const d = dims(); setPrefs({ ...getPrefs(), dpi: d.dpi, bleed: d.bleed, at: new Date().toISOString() }); };
       q('.ex-dpi').addEventListener('change', onPref);
       q('.ex-bleed').addEventListener('change', onPref);
+      q('.ex-fmt').addEventListener('change', dims);
       q('.ex-dpi').addEventListener('prefs-sync', dims);
+      container.refreshFormats = dims;
       dims();
       const status = q('.ex-status');
+      const one = async (kind, cfg, fmt, dpi, bleed, prefix) => {
+        const { canvas } = await renderPoster(cfg, dpi, bleed, (m) => { status.textContent = prefix + m; });
+        const name = `${baseName()}-${fmt.w}x${fmt.h}-${dpi}dpi${bleed ? `-abb${bleed}mm` : ''}`;
+        if (kind === 'png') { status.textContent = prefix + 'Compressione PNG…'; return { blob: await pngWithDpi(canvas, dpi), name: `${name}-RGB.png`, canvas }; }
+        const isCmyk = kind === 'cmyk';
+        const data = isCmyk
+          ? await canvasToCmykDeflate(canvas, cmykProfile.bytes, p => { status.textContent = `${prefix}Conversione CMYK (${cmykProfile.name})… ${Math.round(p * 100)}%`; })
+          : await canvasToRgbDeflate(canvas, p => { status.textContent = `${prefix}Compressione PDF… ${Math.round(p * 100)}%`; });
+        const blob = buildPdf({
+          pageWmm: fmt.w * 10 + 2 * bleed, pageHmm: fmt.h * 10 + 2 * bleed, bleedMm: bleed, pxW: canvas.width, pxH: canvas.height,
+          components: isCmyk ? 4 : 3, imageData: data, icc: isCmyk ? cmykProfile.bytes : null,
+          iccName: isCmyk ? cmykProfile.name.replace(/[()\\]/g, '') : '', title: name
+        });
+        return { blob, name: `${name}-${isCmyk ? 'CMYK' : 'RGB'}.pdf`, canvas };
+      };
       const run = async (kind) => {
         const buttons = container.querySelectorAll('button');
         const { dpi, bleed } = dims();
-        const cfg = getCfg();
         if (kind === 'cmyk' && !cmykProfile) {
           status.innerHTML = 'Per il CMYK serve un profilo ICC: caricalo in <strong>Esporta › Profilo colore CMYK</strong>.';
           openTab('tab-export');
           return;
         }
+        const t = targets();
         buttons.forEach(b => b.disabled = true);
         const t0 = performance.now();
         try {
-          const { canvas } = await renderPoster(cfg, dpi, bleed, (m) => { status.textContent = m; });
-          const name = `${baseName()}-40x50-${dpi}dpi${bleed ? `-abb${bleed}mm` : ''}`;
-          let blob;
-          if (kind === 'png') {
-            status.textContent = 'Compressione PNG…';
-            blob = await pngWithDpi(canvas, dpi);
-            download(blob, `${name}-RGB.png`);
-          } else {
-            const isCmyk = kind === 'cmyk';
-            const data = isCmyk
-              ? await canvasToCmykDeflate(canvas, cmykProfile.bytes, p => { status.textContent = `Conversione CMYK (${cmykProfile.name})… ${Math.round(p * 100)}%`; })
-              : await canvasToRgbDeflate(canvas, p => { status.textContent = `Compressione PDF… ${Math.round(p * 100)}%`; });
-            blob = buildPdf({
-              pageWmm: 400 + 2 * bleed, pageHmm: 500 + 2 * bleed, bleedMm: bleed, pxW: canvas.width, pxH: canvas.height,
-              components: isCmyk ? 4 : 3, imageData: data, icc: isCmyk ? cmykProfile.bytes : null,
-              iccName: isCmyk ? cmykProfile.name.replace(/[()\\]/g, '') : '', title: name
-            });
-            download(blob, `${name}-${isCmyk ? 'CMYK' : 'RGB'}.pdf`);
+          const files = [];
+          for (let i = 0; i < t.length; i++) {
+            const prefix = t.length > 1 ? `${fmtSize(t[i].fmt.w, t[i].fmt.h)} (${i + 1}/${t.length}): ` : '';
+            const r = await one(kind, t[i].cfg, t[i].fmt, dpi, bleed, prefix);
+            files.push(r);
+            if (t.length === 1) { download(r.blob, r.name); status.textContent = `Fatto: ${r.canvas.width} × ${r.canvas.height} px, ${(r.blob.size / 1048576).toFixed(1)} MB, in ${((performance.now() - t0) / 1000).toFixed(0)} s.`; }
+            r.canvas = null;
           }
-          status.textContent = `Fatto: ${canvas.width} × ${canvas.height} px, ${(blob.size / 1048576).toFixed(1)} MB, in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
+          if (t.length > 1) {
+            status.textContent = 'Creo lo zip…';
+            const zip = await makeZip(files);
+            download(zip, `${baseName()}-famiglia-${kind === 'png' ? 'PNG' : kind === 'cmyk' ? 'CMYK' : 'RGB'}.zip`);
+            status.textContent = `Fatto: ${files.length} file in uno zip, ${(zip.size / 1048576).toFixed(1)} MB, in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
+          }
         } catch (err) {
           console.error(err);
           status.textContent = 'Errore: ' + (err && err.message ? err.message : err);
@@ -2400,9 +2529,33 @@
     let detailFromCompare = false;
     let compareSource = 'versions';
     const findRecord = (id) => versions.find(x => x.id === id) || likes.find(x => x.id === id);
+    // 6-character reference code (no 0/O, 1/I/L: easy to read aloud and to type)
+    const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    function newCode() {
+      const taken = new Set([...versions, ...likes].map(v => v.code));
+      for (;;) {
+        const a = new Uint32Array(6); crypto.getRandomValues(a);
+        const c = [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join('');
+        if (!taken.has(c)) return c;
+      }
+    }
+    const codeTag = (v) => v && v.code ? `<span class="code-tag">${v.code}</span>` : '';
+    // which saved record is open in the editor (for the code shown on the preview)
+    function markLoaded(rec) {
+      state.loaded = rec ? { id: rec.id, code: rec.code, name: rec.name, json: JSON.stringify(getConfig()) } : null;
+      updateFramePreview();
+    }
+    function currentCodeBadge() {
+      const l = state.loaded;
+      if (!l || !l.code) return '';
+      return JSON.stringify(getConfig()) === l.json ? ` • ${l.code}` : ` • da ${l.code}, modificato`;
+    }
+    const editorCode = () => (state.loaded && JSON.stringify(getConfig()) === state.loaded.json) ? state.loaded.code : '';
 
     async function loadVersions() {
       const all = ((await versionsAll()) || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      versions = all.filter(v => v.kind !== 'like'); likes = all.filter(v => v.kind === 'like');
+      for (const v of all) if (!v.code) { v.code = newCode(); await versionPut(v); if (typeof cloudUpsertVersion === 'function') cloudUpsertVersion(v); }
       versions = all.filter(v => v.kind !== 'like');
       likes = all.filter(v => v.kind === 'like');
       [...selected].forEach(id => { if (!versions.find(v => v.id === id)) selected.delete(id); });
@@ -2412,22 +2565,26 @@
     }
 
     function frameLabel(cfg) {
-      if (!cfg.frame.on) return 'Senza cornice';
-      const f = getFrameById(cfg.frame.id);
-      return `${f.model} ${f.colorName}`;
+      const g = geometryOf(cfg);
+      if (!g.frame) return 'Senza cornice';
+      return `${g.frame.model} ${g.frame.colorName}${g.mat ? ' + passe-partout' : ''}`;
     }
+    function formatLabel(cfg) { const g = geometryOf(cfg); return `${fmtSize(g.sheetW, g.sheetH)} cm`; }
 
     function renderVersions() {
       $('versionsCount').textContent = versions.length || '';
       const list = $('versionsList');
       if (!versions.length) { list.innerHTML = '<div class="empty-note">Nessuna versione salvata.</div>'; updateCompareBar(); return; }
-      list.innerHTML = versions.map(v => `
+      const vq = ($('versionSearch').value || '').trim().toLowerCase();
+      const shown = versions.filter(v => !vq || v.name.toLowerCase().includes(vq) || (v.code || '').toLowerCase().includes(vq));
+      if (!shown.length) { list.innerHTML = '<div class="empty-note">Nessuna versione trovata.</div>'; updateCompareBar(); return; }
+      list.innerHTML = shown.map(v => `
         <div class="version-item ${selected.has(v.id) ? 'selected' : ''}" data-id="${v.id}">
           <input type="checkbox" ${selected.has(v.id) ? 'checked' : ''} aria-label="Seleziona per il confronto" />
           <img src="${v.thumb}" alt="" data-act="open" />
           <div class="version-meta">
             <div class="version-name" data-act="open" title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</div>
-            <div class="version-sub">${fmtDate(v.createdAt)} · ${escapeHtml(frameLabel(v.cfg))}</div>
+            <div class="version-sub">${codeTag(v)} ${fmtDate(v.createdAt)} · ${escapeHtml(frameLabel(v.cfg))}</div>
             <div class="version-actions">
               <button data-act="open">Apri</button>
               <button data-act="load">Carica</button>
@@ -2482,8 +2639,9 @@
 
     function loadVersionIntoEditor(v) {
       applyConfig(v.cfg);
+      markLoaded(v);
       closeOverlay('detailView'); closeOverlay('compareView');
-      $('saveStatus').textContent = `Caricata "${v.name}" nell'editor.`;
+      $('saveStatus').textContent = `Caricata "${v.name}" (${v.code}) nell'editor.`;
     }
 
     $('btnSaveVersion').addEventListener('click', async () => {
@@ -2496,11 +2654,12 @@
         const typed = $('versionName').value.trim();
         const num = versions.length + 1;
         const name = typed || `Versione ${num} · ${cfg.text.subtitle.trim() || 'Poster'}`;
-        const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, createdAt: new Date().toISOString(), cfg, thumb };
+        const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), code: newCode(), name, createdAt: new Date().toISOString(), cfg, thumb };
         await versionPut(v);
         cloudUpsertVersion(v);
+        markLoaded(v);
         $('versionName').value = '';
-        st.textContent = `Salvata: "${name}" — ${fmtDate(v.createdAt)}`;
+        st.textContent = `Salvata: "${name}" — codice ${v.code} — ${fmtDate(v.createdAt)}`;
         await loadVersions();
       } catch (err) {
         console.error(err);
@@ -2581,7 +2740,7 @@
       grid.innerHTML = list.map(v => `
         <div class="compare-tile" data-id="${v.id}" style="background:${v.cfg.frame.wall}">
           <div class="img-wrap"><img src="${v.thumb}" alt="" /></div>
-          <div class="compare-cap"><b>${escapeHtml(v.name)}</b><span>${fmtDate(v.createdAt)} · ${escapeHtml(frameLabel(v.cfg))} · ${escapeHtml(v.cfg.preset || 'Personalizzato')}</span></div>
+          <div class="compare-cap"><b>${codeTag(v)} ${escapeHtml(v.name)}</b><span>${escapeHtml(formatLabel(v.cfg))} · ${escapeHtml(frameLabel(v.cfg))} · ${escapeHtml(v.cfg.preset || 'Personalizzato')}</span></div>
         </div>`).join('');
       $('compareTitle').textContent = `Confronto di ${list.length} ${compareSource === 'likes' ? 'design che ti piacciono' : 'versioni'}`;
       closeOverlay('detailView');
@@ -2623,7 +2782,8 @@
           colorRow('Sfondo', L.paper), ['Margine', L.edgeMode === 'passepartout' ? 'Passe-partout' : 'Trasparente'],
           ['Distanza filetto', `${L.marginCm.toFixed(1)} cm`], ['Spessore filetto', L.borderW || 'Nessuno'],
           ['Sfumatura', L.fadeOn ? `altezza ${L.fadeH}%, piena ${L.fadeSolid}%, morbidezza ${L.fadeSoft}%, intensità ${L.fadeStrength}%` : 'No']]],
-        ['Cornice e parete', [
+        ['Formato, cornice e parete', [
+          ['Formato di stampa', formatLabel(cfg) + (geometryOf(cfg).mat ? ` (visibile ${fmtSize(geometryOf(cfg).dW, geometryOf(cfg).dH)} cm)` : '')],
           ['Cornice', frameLabel(cfg)], ['Parete', `<i class="chip-color" style="background:${cfg.frame.wall}"></i>${escapeHtml(wallName(cfg.frame.wall))}`]]]
       ];
     }
@@ -2631,7 +2791,7 @@
     function openDetail(v) {
       const dv = $('detailView');
       dv.dataset.id = v.id;
-      $('detailName').textContent = v.name;
+      $('detailName').innerHTML = `${codeTag(v)} ${escapeHtml(v.name)}`;
       $('detailDate').textContent = `${v.kind === 'like' ? 'Ti è piaciuto il' : 'Salvata il'} ${fmtDate(v.createdAt)}`;
       $('detailSaveVersion').hidden = v.kind !== 'like';
       $('detailSaveVersion').textContent = likeSaved(v) ? 'Già salvato come versione ✓' : 'Salva come versione';
@@ -2639,18 +2799,19 @@
       $('detailBack').hidden = !detailFromCompare;
       $('detailPreview').style.background = v.cfg.frame.wall;
       $('detailPreview').innerHTML = `<img src="${v.thumb}" alt="" />`;
-      const f = getFrameById(v.cfg.frame.id);
-      $('detailFrame').innerHTML = `
-        <strong style="font-size:14px">${f.model} — ${f.colorName}</strong>, 40×50 cm<br />
-        Articolo IKEA <strong>${ikeaArticle(f)}</strong> · ${f.price}<br />
-        Telaio ${fmtCm(f.outerW)} × ${fmtCm(f.outerH)} cm · battuta ~${fmtCm(frameLipCm(f))} cm per lato
+      const dg = geometryOf(v.cfg), f = dg.frame;
+      $('detailFrame').innerHTML = f ? `
+        <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><img src="${frameIllustration(f)}" style="width:64px;height:69px" alt="" /><img src="${ikeaThumb(f)}" style="width:64px;height:64px;object-fit:contain;background:#fff;border-radius:4px" alt="" referrerpolicy="no-referrer" /></div>
+        <strong style="font-size:14px">${f.model} — ${f.colorName}</strong>, ${fmtSize(f.picW, f.picH)} cm${dg.mat ? ', con passe-partout' : ''}<br />
+        Articolo IKEA <strong>${ikeaArticle(f)}</strong> · ${f.price} · ${f.material}<br />
+        Telaio ${fmtSize(f.outerW, f.outerH)} cm · ${dg.mat ? `area visibile ${fmtSize(dg.dW, dg.dH)} cm` : `battuta ~${fmtCm(frameLipCm(f))} cm per lato`}
         ${v.cfg.frame.on ? '' : '<br /><em>In questa versione l\'anteprima era senza cornice.</em>'}<br />
-        <a href="${f.url}" target="_blank" rel="noopener noreferrer">Compra su IKEA.it ↗</a>`;
+        <a href="${f.url}" target="_blank" rel="noopener noreferrer">Compra su IKEA.it ↗</a>` : `Nessuna cornice: stampa ${fmtSize(dg.sheetW, dg.sheetH)} cm.`;
       $('detailSettings').innerHTML = settingsGroups(v.cfg).map(([title, rows]) => `
         <div class="settings-group"><h4>${escapeHtml(title)}</h4>
           ${rows.map(([k, val]) => `<div class="settings-row"><span>${k}</span><span>${val}</span></div>`).join('')}
         </div>`).join('');
-      exportPanel($('exportPanelDetail'), () => v.cfg, () => slugify(v.name));
+      exportPanel($('exportPanelDetail'), () => v.cfg, () => `${v.code}-${slugify(v.name)}`);
       dv.hidden = false;
     }
     $('detailBack').addEventListener('click', () => closeOverlay('detailView'));
@@ -2717,7 +2878,21 @@
 
     // ---- prefs-backed state (synced) ----
     const taste = () => getPrefs().taste || {};
-    const discoverFilters = () => ({ cats: [], families: [], frames: [], walls: [], fonts: [], edge: [], fade: [], ...(getPrefs().discoverFilters || {}) });
+    const discoverFilters = () => ({ cats: [], frameKeys: [], shapes: [], sizes: [], materials: [], colors: [], mat: [], walls: [], fonts: [], edge: [], fade: [], ...(getPrefs().discoverFilters || {}) });
+    const discoverFormatMode = () => getPrefs().discoverFormat || 'editor'; // 'editor' | 'mix'
+    // frames allowed by the frame filters (and by the editor size in "editor" mode)
+    function discoverFrames(F, base) {
+      let fr = IKEA_FRAMES.slice();
+      if (discoverFormatMode() === 'editor') fr = fr.filter(f => sameSize(f, base.format.w, base.format.h));
+      if (F.shapes.length) fr = fr.filter(f => F.shapes.includes(f.picW === f.picH ? 'square' : 'rect'));
+      if (F.sizes.length) fr = fr.filter(f => F.sizes.includes(`${f.picW}x${f.picH}`));
+      if (F.materials.length) fr = fr.filter(f => F.materials.includes(f.material));
+      if (F.colors.length) fr = fr.filter(f => F.colors.includes(f.colorFamily));
+      if (F.mat.includes(true) && !F.mat.includes(false)) fr = fr.filter(f => f.mat);
+      if (F.frameKeys.length) fr = fr.filter(f => F.frameKeys.includes(frameKey(f)));
+      return fr;
+    }
+    const frameFiltersSet = (F) => F.shapes.length || F.sizes.length || F.materials.length || F.colors.length || F.frameKeys.length;
     const seenList = () => getPrefs().seen || [];
     function savePrefsPatch(patch) { setPrefs({ ...getPrefs(), ...patch, at: new Date().toISOString() }); }
 
@@ -2745,12 +2920,12 @@
         if (!presets.length) presets = allPresets();
         const preset = choose(presets, p => 'preset:' + p.name, randomMode, p => 'cat:' + p.cat);
         const eff = effectivePreset(preset.name);
-        // frame
-        let frames = IKEA_FRAMES.slice();
-        if (F.frames.length) frames = frames.filter(f => F.frames.includes(f.id));
-        else if (F.families.length) frames = frames.filter(f => F.families.includes(FRAME_FAMILY(f)));
-        else { const fit = FRAME_FIT[preset.cat]; if (fit) { const ok = frames.filter(f => fit.includes(FRAME_FAMILY(f))); if (ok.length) frames = ok; } }
-        const frame = choose(frames, f => 'frame:' + f.id, randomMode, f => 'family:' + FRAME_FAMILY(f));
+        // frame (and, in "mix" mode, the size comes from the frame)
+        let frames = discoverFrames(F, base);
+        if (!frames.length) return null;
+        if (!frameFiltersSet(F)) { const fit = FRAME_FIT[preset.cat]; if (fit) { const ok = frames.filter(f => fit.includes(FRAME_FAMILY(f))); if (ok.length) frames = ok; } }
+        const frame = choose(frames, f => 'frame:' + frameKey(f), randomMode, f => 'family:' + FRAME_FAMILY(f));
+        const matOn = !!frame.mat && choose(F.mat.length ? F.mat : [false, true], m => 'mat:' + m, randomMode);
         const wall = choose(F.walls.length ? WALL_COLORS.filter(w => F.walls.includes(w.color)) : WALL_COLORS, w => 'wall:' + w.color, randomMode).color;
         const font = choose(F.fonts.length ? FONTS.filter(f => F.fonts.includes(f.v)) : FONTS, f => 'font:' + f.n, randomMode).v;
         const edge = choose(F.edge.length ? F.edge : ['transparent', 'passepartout'], e => 'edge:' + e, randomMode);
@@ -2759,7 +2934,7 @@
         const paperMode = light ? choose(['preset', 'preset', ...PAPER_ALTS], m => 'paper:' + m, randomMode) : 'preset';
         const paper = normalizeHex(paperMode === 'preset' ? eff.paper : paperMode);
         const border = choose([0, 1, 1.5, 2], b => 'border:' + (b > 0), randomMode);
-        const key = [preset.name, frame.id, wall, font, edge, fadeOn, paper, border > 0].join('|');
+        const key = [preset.name, frame.id, matOn, wall, font, edge, fadeOn, paper, border > 0].join('|');
         if (seenList().includes(key) && attempt < 39) continue;
 
         const cfg = JSON.parse(JSON.stringify(base));
@@ -2771,14 +2946,14 @@
         cfg.text.color = text; cfg.text.font = font;
         cfg.text.titleSize = Math.round(rnd(16, 23)); cfg.text.tracking = Math.round(rnd(0.1, 0.26) * 100) / 100;
         if (cfg.text.line2On) { cfg.text.line2Style = pickU(['italic', 'italic', 'normal', 'caps']); cfg.text.line2Size = Math.round(rnd(62, 82)); }
-        const lip = frameLipCm(frame);
+        cfg.format = { w: frame.picW, h: frame.picH };
         cfg.layout = {
           ...cfg.layout, paper, edgeMode: edge, borderW: border,
-          marginCm: Math.round((lip + rnd(0.9, 2.0)) * 10) / 10,
+          marginCm: Math.round(rnd(1.3, 2.6) * 10) / 10, // proportional; never under the frame lip (see marginInfo)
           fadeOn, fadeH: Math.round(rnd(26, 44)), fadeSolid: Math.round(rnd(35, 60)), fadeSoft: Math.round(rnd(60, 100)), fadeStrength: 100
         };
-        cfg.frame = { on: true, id: frame.id, wall };
-        const features = ['preset:' + preset.name, 'cat:' + preset.cat, 'frame:' + frame.id, 'family:' + FRAME_FAMILY(frame), 'wall:' + wall,
+        cfg.frame = { on: true, id: frame.id, wall, mat: matOn };
+        const features = ['preset:' + preset.name, 'cat:' + preset.cat, 'frame:' + frameKey(frame), 'family:' + FRAME_FAMILY(frame), 'wall:' + wall, 'mat:' + matOn, 'size:' + frame.picW + 'x' + frame.picH,
           'font:' + FONTS.find(f => f.v === font).n, 'edge:' + edge, 'fade:' + fadeOn, 'paper:' + paperMode, 'border:' + (border > 0)];
         return { cfg, key, features, mode: randomMode ? 'random' : 'taste' };
       }
@@ -2797,7 +2972,7 @@
         while (dQueue.length < 3 && gen === dGen) {
           const randomMode = !hasTaste() || (dCounter + dQueue.length + (dCurrent ? 1 : 0)) % 3 === 2;
           const d = generateDesign(randomMode);
-          if (!d) break;
+          if (!d) { if (!dCurrent && !dQueue.length) { $('discoverLoading').textContent = 'Nessuna cornice corrisponde ai filtri: allarga la scelta.'; } break; }
           d.thumb = await renderThumbnail(d.cfg);
           if (gen !== dGen) break;
           dQueue.push(d);
@@ -2811,7 +2986,7 @@
         if (gen !== dGen) fillQueue();
       }
     }
-    function resetQueue() { dGen++; dQueue = []; dCurrent = null; showCard(null); fillQueue(); }
+    function resetQueue() { dGen++; dQueue = []; dCurrent = null; $('discoverLoading').textContent = 'Preparo i design…'; showCard(null); fillQueue(); }
 
     function showCard(d) {
       const card = $('discoverCard');
@@ -2821,13 +2996,13 @@
       $('discoverLoading').style.display = d ? 'none' : '';
       $('discoverLike').disabled = $('discoverNope').disabled = !d;
       $('discoverUndo').disabled = !dHistory.length;
-      if (!d) { $('discoverLoading').textContent = 'Preparo i design…'; return; }
+      if (!d) { if (!/Nessuna cornice/.test($('discoverLoading').textContent)) $('discoverLoading').textContent = 'Preparo i design…'; return; }
       const f = getFrameById(d.cfg.frame.id);
       const fontName = (FONTS.find(x => x.v === d.cfg.text.font) || {}).n || '';
       $('discoverImg').src = d.thumb;
       card.style.background = d.cfg.frame.wall;
       $('discoverCap').innerHTML = `<span class="badge ${d.mode === 'taste' ? 'taste' : ''}">${d.mode === 'taste' ? 'Per te' : 'Sorpresa'}</span>
-        <b>${escapeHtml(d.cfg.preset)}</b> · ${f.model} ${f.colorName}<br />
+        <b>${escapeHtml(d.cfg.preset)}</b> · ${fmtSize(d.cfg.format.w, d.cfg.format.h)} cm · ${f.model} ${f.colorName}${d.cfg.frame.mat ? ' + passe-partout' : ''}<br />
         <span style="color:#6c6f76">${fontName} · ${d.cfg.layout.edgeMode === 'passepartout' ? 'Passe-partout' : 'Margine trasparente'} · ${d.cfg.layout.fadeOn ? 'sfumatura' : 'senza sfumatura'} · parete ${escapeHtml(wallName(d.cfg.frame.wall).toLowerCase())}</span>`;
     }
     function showNextCard() {
@@ -2856,7 +3031,7 @@
       if (liked) {
         const f = getFrameById(d.cfg.frame.id);
         likeId = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const rec = { id: likeId, kind: 'like', name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
+        const rec = { id: likeId, kind: 'like', code: newCode(), name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
         await versionPut(rec);
         cloudUpsertVersion(rec);
       }
@@ -2918,24 +3093,48 @@
     // ---- filters UI ----
     function renderDiscoverFilters() {
       const F = discoverFilters();
+      const base = getConfig();
+      const mode = discoverFormatMode();
       const chip = (group, value, label, on, dot) => `<button class="fchip ${on ? 'on' : ''}" data-g="${group}" data-v="${escapeHtml(String(value))}">${dot ? `<i style="background:${dot}"></i>` : ''}${escapeHtml(label)}</button>`;
       const cats = PRESET_CATS.filter(c => c.id !== 'all' && (c.id !== 'mine' || myPresets().length));
-      const families = Object.keys(FAMILY_NAMES).filter(fam => IKEA_FRAMES.some(f => FRAME_FAMILY(f) === fam));
+      const materials = [...new Set(IKEA_FRAMES.map(f => f.material))];
+      const colors = [...new Set(IKEA_FRAMES.map(f => f.colorFamily))];
+      // frame catalogue for the multi-select: one card per model + colour that fits the other filters
+      const pool = discoverFrames({ ...F, frameKeys: [] }, base);
+      const groups = new Map(); pool.forEach(f => { const k = frameKey(f); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); });
       $('discoverFilters').innerHTML = `
+        <div class="seg" id="discoverMode" style="margin-bottom:10px">
+          <button data-dmode="editor" class="${mode === 'editor' ? 'on' : ''}">Formato dell'editor (${fmtSize(base.format.w, base.format.h)})</button>
+          <button data-dmode="mix" class="${mode === 'mix' ? 'on' : ''}">Mix di formati e cornici</button>
+        </div>
+        ${mode === 'mix' ? `
+        <div class="filter-group"><h5>Forma</h5><div class="filter-chips">${chip('shapes', 'rect', 'Rettangolare', F.shapes.includes('rect'))}${chip('shapes', 'square', 'Quadrato', F.shapes.includes('square'))}</div></div>
+        <div class="filter-group"><h5>Dimensioni</h5><div class="filter-chips">${FORMATS.map(o => chip('sizes', `${o.w}x${o.h}`, fmtSize(o.w, o.h), F.sizes.includes(`${o.w}x${o.h}`))).join('')}</div></div>` : ''}
+        <div class="filter-group"><h5>Materiale della cornice</h5><div class="filter-chips">${materials.map(m => chip('materials', m, m, F.materials.includes(m))).join('')}</div></div>
+        <div class="filter-group"><h5>Colore della cornice</h5><div class="filter-chips">${colors.map(c => chip('colors', c, c, F.colors.includes(c))).join('')}</div></div>
+        <div class="filter-group"><h5>Passe-partout</h5><div class="filter-chips">${chip('mat', 'true', 'Con', F.mat.includes(true))}${chip('mat', 'false', 'Senza', F.mat.includes(false))}</div></div>
+        <div class="filter-group"><h5>Cornici (${groups.size}) ${F.frameKeys.length ? `· ${F.frameKeys.length} scelte` : ''}</h5>
+          <div class="fcards">${[...groups.entries()].map(([k, fs]) => frameCardHTML(fs.find(f => sameSize(f, base.format.w, base.format.h)) || fs[0], { on: F.frameKeys.includes(k), sizes: fs, attr: `data-fk="${escapeHtml(k)}"` })).join('') || '<div class="hint">Nessuna cornice corrisponde ai filtri.</div>'}</div></div>
         <div class="filter-group"><h5>Toni (categorie di preset)</h5><div class="filter-chips">${cats.map(c => chip('cats', c.id, c.name, F.cats.includes(c.id))).join('')}</div></div>
-        <div class="filter-group"><h5>Famiglie di cornici</h5><div class="filter-chips">${families.map(f => chip('families', f, FAMILY_NAMES[f], F.families.includes(f))).join('')}</div></div>
-        <div class="filter-group"><h5>Cornici precise</h5><div class="filter-chips">${IKEA_FRAMES.map(f => chip('frames', f.id, `${f.model} ${f.colorName}`, F.frames.includes(f.id), f.swatch)).join('')}</div></div>
         <div class="filter-group"><h5>Parete</h5><div class="filter-chips">${WALL_COLORS.map(w => chip('walls', w.color, w.name, F.walls.includes(w.color), w.color)).join('')}</div></div>
         <div class="filter-group"><h5>Font</h5><div class="filter-chips">${FONTS.map(f => chip('fonts', f.v, f.n, F.fonts.includes(f.v))).join('')}</div></div>
         <div class="filter-group"><h5>Margine</h5><div class="filter-chips">${chip('edge', 'transparent', 'Trasparente', F.edge.includes('transparent'))}${chip('edge', 'passepartout', 'Passe-partout', F.edge.includes('passepartout'))}</div></div>
         <div class="filter-group"><h5>Sfumatura</h5><div class="filter-chips">${chip('fade', 'true', 'Con sfumatura', F.fade.includes(true))}${chip('fade', 'false', 'Senza', F.fade.includes(false))}</div></div>`;
     }
     $('discoverFilters').addEventListener('click', (e) => {
-      const b = e.target.closest('.fchip'); if (!b) return;
+      if (e.target.closest('[data-stop]')) return;
+      const dm = e.target.closest('[data-dmode]');
+      if (dm) { savePrefsPatch({ discoverFormat: dm.dataset.dmode }); renderDiscoverFilters(); resetQueue(); return; }
       const F = discoverFilters();
-      const g = b.dataset.g;
-      const v = g === 'fade' ? b.dataset.v === 'true' : b.dataset.v;
-      const list = F[g].slice();
+      const card = e.target.closest('[data-fk]');
+      let g, v;
+      if (card) { g = 'frameKeys'; v = card.dataset.fk; }
+      else {
+        const b = e.target.closest('.fchip'); if (!b) return;
+        g = b.dataset.g;
+        v = (g === 'fade' || g === 'mat') ? b.dataset.v === 'true' : b.dataset.v;
+      }
+      const list = (F[g] || []).slice();
       const i = list.indexOf(v);
       if (i >= 0) list.splice(i, 1); else list.push(v);
       savePrefsPatch({ discoverFilters: { ...F, [g]: list } });
@@ -2968,7 +3167,7 @@
     const likeSaved = (l) => versions.some(v => v.cfg && v.cfg._fromLike === l.id);
     async function saveLikeAsVersion(l) {
       if (likeSaved(l)) return;
-      const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', name: l.name, createdAt: new Date().toISOString(), cfg: { ...l.cfg, _fromLike: l.id }, thumb: l.thumb };
+      const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', code: newCode(), name: l.name, createdAt: new Date().toISOString(), cfg: { ...l.cfg, _fromLike: l.id }, thumb: l.thumb };
       await versionPut(v);
       cloudUpsertVersion(v);
       await loadVersions();
@@ -2977,13 +3176,13 @@
       $('likesCount').textContent = likes.length || '';
       const list = $('likesList');
       if (!likes.length) list.innerHTML = '<div class="empty-note">Nessun design ancora. Vai su <strong>Scopri</strong> e premi ♥ su quelli che ti piacciono.</div>';
-      else list.innerHTML = likes.map(v => `
+      else list.innerHTML = likes.filter(v => { const q = ($('likeSearch').value || '').trim().toLowerCase(); return !q || v.name.toLowerCase().includes(q) || (v.code || '').toLowerCase().includes(q); }).map(v => `
         <div class="version-item ${selectedLikes.has(v.id) ? 'selected' : ''}" data-id="${v.id}">
           <input type="checkbox" ${selectedLikes.has(v.id) ? 'checked' : ''} aria-label="Seleziona per il confronto" />
           <img src="${v.thumb}" alt="" data-act="open" />
           <div class="version-meta">
             <div class="version-name" data-act="open" title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</div>
-            <div class="version-sub">${fmtDate(v.createdAt)} · parete ${escapeHtml(wallName(v.cfg.frame.wall).toLowerCase())}</div>
+            <div class="version-sub">${codeTag(v)} ${fmtDate(v.createdAt)} · ${escapeHtml(formatLabel(v.cfg))}</div>
             <div class="version-actions">
               <button data-act="open">Apri</button>
               ${likeSaved(v) ? '<button disabled>Salvato ✓</button>' : '<button data-act="save">Salva come versione</button>'}
@@ -3018,6 +3217,8 @@
       if (act === 'del') deleteVersion(v);
     });
     $('btnCompareLikes').addEventListener('click', () => openCompare('likes'));
+    $('likeSearch').addEventListener('input', () => renderLikes());
+    $('versionSearch').addEventListener('input', () => renderVersions());
 
     // show the swipe view while the "Scopri" tab is open
     function onTabChange(id) {
@@ -3183,10 +3384,108 @@
       renderPresetGrid(); updatePresetBar(); scheduleAutosave();
     });
 
+    // ---- Format & frame picker with a visual catalogue ----
+    const frameKey = (f) => `${f.model}|${f.colorName}`;
+    const illuCache = new Map();
+    // our illustration: the frame drawn to scale around a blank sheet (shows how thick it is on that size)
+    function frameIllustration(f) {
+      if (illuCache.has(f.id)) return illuCache.get(f.id);
+      const c = document.createElement('canvas'); c.width = 160; c.height = 172;
+      const ctx = c.getContext('2d');
+      const u = Math.min(140 / f.outerW, 150 / f.outerH);
+      const sw = f.picW * u, sh = f.picH * u, sx = (160 - sw) / 2, sy = (172 - sh) / 2;
+      ctx.fillStyle = '#ECEAE4'; ctx.fillRect(0, 0, 160, 172);
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.25)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+      ctx.fillStyle = f.mat ? MAT_COLOR : '#FFFFFF';
+      ctx.fillRect(sx - (f.outerW - f.picW) / 2 * u, sy - (f.outerH - f.picH) / 2 * u, f.outerW * u, f.outerH * u); ctx.restore();
+      if (f.mat) { ctx.fillStyle = '#D9DCDF'; ctx.fillRect(sx + (f.picW - f.mat.inW) / 2 * u, sy + (f.picH - f.mat.inH) / 2 * u, f.mat.inW * u, f.mat.inH * u); }
+      else { ctx.fillStyle = '#D9DCDF'; ctx.fillRect(sx, sy, sw, sh); }
+      drawFrameCanvas(ctx, f, sx, sy, sw, sh, u);
+      const url = c.toDataURL('image/png');
+      illuCache.set(f.id, url);
+      return url;
+    }
+    const priceNum = (p) => parseFloat(String(p).replace('€', '').trim().replace(',', '.'));
+    const ikeaThumb = (f) => f.img ? f.img + '?f=s' : '';
+    function frameCardHTML(f, { on = false, sizes = null, attr = '' } = {}) {
+      const sizeTxt = sizes ? sizes.map(x => fmtSize(x.picW, x.picH)).join(' · ') : `${fmtSize(f.picW, f.picH)} cm`;
+      return `<button class="fcard ${on ? 'on' : ''}" ${attr} title="${escapeHtml(f.model + ' ' + f.colorName)}">
+        <span class="fcard-media"><img class="illu" src="${frameIllustration(f)}" alt="Illustrazione" /><img src="${ikeaThumb(f)}" alt="Foto IKEA" loading="lazy" referrerpolicy="no-referrer" /></span>
+        <span class="fcard-body"><b>${f.model}</b> ${escapeHtml(f.colorName)}<small>${sizeTxt}</small>
+          <small>${f.material} · ${sizes ? 'da ' + sizes.map(x => x.price).sort((p, q) => priceNum(p) - priceNum(q))[0] : f.price}</small>
+          <span class="tags">${(sizes ? sizes.some(x => x.mat) : f.mat) ? '<span class="tag">passe-partout</span>' : ''}<span class="tag">profilo ${fmtCm(f.faceCm)} cm</span></span>
+          <a href="${f.url}" target="_blank" rel="noopener noreferrer" data-stop="1">Vedi su IKEA.it ↗</a></span>
+      </button>`;
+    }
+
+    function renderFormatPicker() {
+      document.querySelectorAll('#pickMode [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === state.pickMode));
+      const fmt = state.format;
+      const cur = getFrameById(state.frameId);
+      let html = '';
+      if (state.pickMode === 'size') {
+        const chip = (o) => { const n = IKEA_FRAMES.filter(f => sameSize(f, o.w, o.h)).length;
+          return `<button class="size-chip ${o.w === fmt.w && o.h === fmt.h ? 'on' : ''}" data-w="${o.w}" data-h="${o.h}">${fmtSize(o.w, o.h)}<small>${n}</small></button>`; };
+        html += `<div class="size-group"><h5>Rettangolari (verticali)</h5><div class="size-chips">${FORMATS.filter(o => o.w !== o.h).map(chip).join('')}</div></div>`;
+        html += `<div class="size-group"><h5>Quadrati</h5><div class="size-chips">${FORMATS.filter(o => o.w === o.h).map(chip).join('')}</div></div>`;
+        const list = IKEA_FRAMES.filter(f => sameSize(f, fmt.w, fmt.h));
+        html += `<div class="picker-h">Cornici IKEA in ${fmtSize(fmt.w, fmt.h)} cm (${list.length})</div><div class="fcards">`;
+        html += `<button class="fcard none ${!cur ? 'on' : ''}" data-frame=""><span class="fcard-media">Nessuna cornice</span><span class="fcard-body"><b>Solo stampa</b><small>${fmtSize(fmt.w, fmt.h)} cm</small></span></button>`;
+        html += list.map(f => frameCardHTML(f, { on: cur && cur.id === f.id, attr: `data-frame="${f.id}"` })).join('') + '</div>';
+      } else {
+        const groups = new Map();
+        IKEA_FRAMES.forEach(f => { const k = frameKey(f); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); });
+        const selKey = state.pickKey || (cur ? frameKey(cur) : null);
+        html += `<div class="picker-h">Tutte le cornici (${groups.size} modelli e colori)</div><div class="fcards">`;
+        html += [...groups.entries()].map(([k, fs]) => frameCardHTML(fs.find(f => sameSize(f, 40, 50)) || fs[0], { on: k === selKey, sizes: fs, attr: `data-key="${escapeHtml(k)}"` })).join('') + '</div>';
+        if (selKey && groups.get(selKey)) {
+          const fs = groups.get(selKey).slice().sort((a, b) => a.picW * a.picH - b.picW * b.picH);
+          html = `<div class="picker-h">Misure di ${escapeHtml(selKey.replace('|', ' '))}</div><div class="size-chips" style="margin-bottom:6px">${fs.map(f => `<button class="size-chip ${cur && cur.id === f.id ? 'on' : ''}" data-frame="${f.id}">${fmtSize(f.picW, f.picH)}<small>${f.price}</small></button>`).join('')}</div>` + html;
+        }
+      }
+      $('formatPicker').innerHTML = html;
+      // passe-partout row
+      const can = !!(cur && cur.mat);
+      $('toggleMat').disabled = !can;
+      $('toggleMat').checked = can && state.mat;
+      $('matRow').style.opacity = can ? 1 : 0.5;
+      $('matHint').textContent = can ? `Finestra ${fmtSize(cur.mat.inW, cur.mat.inH)} cm; la stampa resta ${fmtSize(cur.picW, cur.picH)} cm con bordo bianco.` : (cur ? 'Questa cornice non ha il passe-partout.' : 'Scegli una cornice con passe-partout.');
+    }
+
+    function onPickerClick(e) {
+      if (e.target.closest('[data-stop]')) return; // IKEA link
+      const sizeBtn = e.target.closest('.size-chip[data-w]');
+      if (sizeBtn) {
+        const w = Number(sizeBtn.dataset.w), h = Number(sizeBtn.dataset.h);
+        const cur = getFrameById(state.frameId);
+        state.format = { w, h };
+        // keep the same frame model and colour if it exists in the new size
+        const same = cur && IKEA_FRAMES.find(f => frameKey(f) === frameKey(cur) && sameSize(f, w, h));
+        state.frameId = same ? same.id : null;
+        applyFormatChange(); return;
+      }
+      const keyCard = e.target.closest('[data-key]');
+      if (keyCard) { state.pickKey = keyCard.dataset.key; renderFormatPicker(); return; }
+      const fr = e.target.closest('[data-frame]');
+      if (fr) {
+        const f = getFrameById(fr.dataset.frame);
+        state.frameId = f ? f.id : null;
+        if (f) { state.format = { w: f.picW, h: f.picH }; state.pickKey = frameKey(f); }
+        applyFormatChange();
+      }
+    }
+
+    // format, frame or mat changed: new sheet geometry for preview, map and texts
+    function applyFormatChange() {
+      renderFormatPicker();
+      fitPosterToStage();
+      if ($('exportPanelMain').refreshFormats) $('exportPanelMain').refreshFormats();
+    }
+
     function syncSelectionsUI() {
       renderPresetGrid();
       document.querySelectorAll('.wall-btn').forEach(b => b.classList.toggle('active', b.dataset.color === state.wall));
-      document.querySelectorAll('.frame-chip').forEach(c => c.classList.toggle('active', c.dataset.frameId === state.frameId));
+      if ($('formatPicker')) renderFormatPicker();
       $('valBearing').textContent = `${Math.round(state.view.bearing)}°`;
     }
 
@@ -3201,6 +3500,7 @@
         applyPreset(b.dataset.name);
       });
       renderPresetGrid();
+      renderFormatPicker();
 
       $('bgPresets').innerHTML = PAPER_PRESETS.map(pp => `<button class="bg-preset" data-color="${pp.color}"><span class="dot" style="background:${pp.color}"></span>${pp.name}</button>`).join('');
       $('bgPresets').addEventListener('click', (e) => { const b = e.target.closest('.bg-preset'); if (b) setPaper(b.dataset.color); });
@@ -3221,17 +3521,9 @@
         state.wall = b.dataset.color; syncSelectionsUI(); updateFramePreview(); scheduleAutosave();
       });
 
-      const grouped = {};
-      IKEA_FRAMES.forEach(f => { (grouped[f.model] = grouped[f.model] || []).push(f); });
-      $('frameSelectorContainer').innerHTML = Object.keys(grouped).map(model => {
-        const prices = [...new Set(grouped[model].map(f => f.price))];
-        return `<div class="frame-group"><div class="frame-group-label"><span>${model}</span><span>${prices.length > 1 ? 'da ' : ''}${prices[0]}</span></div>
-          <div class="frame-options">${grouped[model].map(f => `<button class="frame-chip" data-frame-id="${f.id}"><span class="frame-dot" style="background:${f.swatch}"></span>${f.colorName}</button>`).join('')}</div></div>`;
-      }).join('');
-      $('frameSelectorContainer').addEventListener('click', (e) => {
-        const b = e.target.closest('.frame-chip'); if (!b) return;
-        state.frameId = b.dataset.frameId; syncSelectionsUI(); refreshOverlayOnly();
-      });
+      $('pickMode').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; state.pickMode = b.dataset.mode; renderFormatPicker(); });
+      $('formatPicker').addEventListener('click', onPickerClick);
+      $('toggleMat').addEventListener('input', () => { state.mat = $('toggleMat').checked; applyFormatChange(); });
 
       // map colours: user edits make the style "Personalizzato"
       ['colBg', 'colWater', 'colBuilding', 'colPark', 'colRoadMajor', 'colRoadMinor'].forEach(id => $(id).addEventListener('input', () => {
@@ -3249,8 +3541,9 @@
         map.setBearing(v);
       });
       ['inputTitle', 'toggleLine2', 'inputLine2', 'line2Size', 'line2Style', 'inputCoords', 'inputSubtitle', 'fontFamily', 'titleSize', 'titleTracking', 'colText',
-        'marginCm', 'borderWidth', 'toggleGuide', 'fadeOn', 'fadeHeight', 'fadeSolid', 'fadeSoft', 'fadeStrength', 'toggleFrame'
+        'marginCm', 'borderWidth', 'toggleGuide', 'fadeOn', 'fadeHeight', 'fadeSolid', 'fadeSoft', 'fadeStrength'
       ].forEach(id => $(id).addEventListener('input', refreshOverlayOnly));
+      $('toggleFrame').addEventListener('input', fitPosterToStage);
       document.querySelectorAll('input[name="edgeMode"]').forEach(r => r.addEventListener('change', refreshOverlayOnly));
       ['pinShape', 'colPin', 'colPinStroke', 'pinStrokeW', 'pinSize'].forEach(id => $(id).addEventListener('input', () => { updateMarker(); updateLabels(); scheduleAutosave(); }));
 
@@ -3271,7 +3564,7 @@
       $('btnSearch').addEventListener('click', searchPlace);
       $('placeSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchPlace(); });
 
-      exportPanel($('exportPanelMain'), getConfig, () => slugify($('inputSubtitle').value || $('inputTitle').value));
+      exportPanel($('exportPanelMain'), getConfig, () => (editorCode() ? editorCode() + '-' : '') + slugify($('inputSubtitle').value || $('inputTitle').value));
     }
 
     function toDMS(deg, isLat) {
@@ -3309,8 +3602,12 @@
 
     function fitPosterToStage() {
       const stage = $('stage');
-      // room for the widest frame (EDSBRUK, 47 × 57 cm) plus some wall around it
-      const needW = 47 * REF_PX_PER_CM + 60, needH = 57 * REF_PX_PER_CM + 60;
+      const g = geometryOf(getConfig());
+      const fr = $('toggleFrame').checked ? g.frame : null;
+      const vp = $('posterViewport');
+      vp.style.width = `${REF_W}px`; vp.style.height = `${g.refH}px`;
+      // room for the outer size (frame, or sheet with mat) plus some wall around it
+      const needW = (fr ? fr.outerW : g.sheetW) * g.ppc + 60, needH = (fr ? fr.outerH : g.sheetH) * g.ppc + 60;
       previewScale = Math.max(0.3, Math.min((stage.clientWidth - 40) / needW, (stage.clientHeight - 40) / needH));
       $('frameShell').style.transform = `scale(${previewScale})`;
       map.setPixelRatio(previewDensity());
@@ -3332,8 +3629,8 @@
     let sb = null, cloudUser = null, cloudBusy = false, cloudLastSync = null, cloudError = '';
     const cloudConfigured = () => !!(CLOUD.url && CLOUD.key && window.supabase);
 
-    function rowToVersion(r) { return { id: r.id, kind: r.kind || 'version', name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
-    function versionToRow(v) { return { id: v.id, kind: v.kind || 'version', user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
+    function rowToVersion(r) { return { id: r.id, code: r.code || null, kind: r.kind || 'version', name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
+    function versionToRow(v) { return { id: v.id, code: v.code || null, kind: v.kind || 'version', user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
 
     async function pendingDeletes() { return (await settingGet('pendingDeletes')) || []; }
 
@@ -3412,7 +3709,7 @@
         }
         const missing = rows.filter(r => !r.deleted_at && !localIds.has(r.id)).map(r => r.id);
         for (let i = 0; i < missing.length; i += 20) {
-          const { data: full, error } = await sb.from('ioty_versions').select('id, kind, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
+          const { data: full, error } = await sb.from('ioty_versions').select('id, code, kind, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
           if (error) throw error;
           for (const r of full) { await versionPut(rowToVersion(r)); changed = true; }
         }

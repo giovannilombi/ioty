@@ -1,6 +1,6 @@
 # IOTY — Custom Map Poster Studio
 
-**IOTY** is a zero-build, single-file web studio for designing and exporting print-ready **40×50 cm** minimalist map posters powered by real OpenStreetMap vector data.
+**IOTY** is a zero-build, single-file web studio for designing and exporting print-ready minimalist map posters in every IKEA frame size from 21×30 cm up (vertical and square) powered by real OpenStreetMap vector data.
 
 **Live Demo (GitHub Pages):** [https://giovannilombi.github.io/ioty/](https://giovannilombi.github.io/ioty/)
 
@@ -13,12 +13,13 @@
 - **Pin**: heart, pin, dot or star with fill colour and optional outline (e.g. white).
 - **Poster background & edge**: paper presets (Bianco, Carta, Avorio) or any hex colour; *Passe-partout* or *Margine trasparente*; inner border distance and weight.
 - **Smooth bottom fade**: height, solid zone, softness and intensity; computed per pixel with dithering in print files (no banding).
-- **IKEA 40×50 frame simulator**: all 17 IKEA.it 40×50 frames with official outer sizes, profile and colours measured from product photos, per-frame lip; 8 wall colours.
+- **Formats and IKEA frames**: 91 IKEA Italia frames currently sold (21×30 and up, vertical and square; `data/ikea-frames-it.json`) with official sizes, material, price, link and photo, profile and colours measured on each size's photo. Choose by size or by frame from a visual catalogue (our illustration + IKEA photo). Optional passe-partout when the frame has one: the print stays at frame size, the design fills the visible window plus 5 mm under the mat, the rest is white. Texts, border and fade scale with the poster; the border never goes under the frame lip (lip + 3 mm tolerance).
+- **Reference codes**: every saved version and liked design gets a 6-character code (shown in the tool, lists, compare, detail, file names; searchable). Never printed on the poster.
 - **Scopri (swipe)**: random complete designs with your place, texts and pin; like or skip by dragging, buttons or arrow keys, with undo. Taste learning runs in the browser (Thompson sampling on per-feature like/dislike counts, no AI service): two proposals out of three follow your taste, one is fully random. Filters lock tones, frame families, specific frames, wall, font, margin and fade. Liked designs get their own tab to compare and save as versions.
 - **Versions**: save the whole configuration (auto or custom name, date and time), list and delete, compare 2–8 side by side, open a version to see every setting, the exact IKEA frame to buy and its print files.
 - **Cloud sync (Supabase)**: sign in with email and password to keep versions, the current configuration and the CMYK profile in sync across browsers and computers. Schema and row-level security in `supabase/schema.sql`.
 - **Backup**: download all versions, the current configuration and the CMYK profile as one JSON file and import it in another browser or computer (no duplicates on re-import).
-- **Print files**: 300/240/150 DPI, bleed 0/2/3/5 mm; PNG RGB (with DPI metadata), PDF RGB, PDF CMYK via Little CMS with your ICC profile embedded as output intent. The map is re-rendered natively at print resolution.
+- **Print files**: 300/240/150 DPI, bleed 0/2/3/5 mm, in the poster size, another size of the same proportion family, or the whole family as a zip; PNG RGB (with DPI metadata), PDF RGB, PDF CMYK via Little CMS with your ICC profile embedded as output intent. The map is re-rendered natively at print resolution.
 
 ## Quick Start
 

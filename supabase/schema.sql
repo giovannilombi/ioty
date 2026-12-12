@@ -94,3 +94,6 @@ end $$;
 
 -- Records are either saved versions or designs liked in the Scopri tab.
 alter table public.ioty_versions add column if not exists kind text not null default 'version';
+
+-- 6-character reference code shown in the tool for every saved version / liked design.
+alter table public.ioty_versions add column if not exists code text;
