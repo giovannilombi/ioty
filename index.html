@@ -804,6 +804,59 @@
     .info-box, .frame-spec { border-color: var(--ui-border); }
     .fcard-media, .fcard-media .illu { background: #EEF0F3; }
     input[type="range"] { accent-color: var(--ui-accent); }
+    .menu-wrap { position: relative; }
+    .proj-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid #C9CED8; border-radius: 8px; background: #fff; color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; max-width: 240px; }
+    .proj-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .user-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #C9CED8; background: #EAF0FF; color: #1E3FAE; font: inherit; font-weight: 700; cursor: pointer; }
+    .menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 70; min-width: 260px; background: #fff; border: 1px solid var(--ui-border); border-radius: 12px; box-shadow: 0 12px 34px rgba(20,24,32,0.18); padding: 6px; font-size: 14px; }
+    .menu[hidden] { display: none; }
+    .menu-right { left: auto; right: 0; }
+    .menu button, .menu a { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: none; border-radius: 8px; background: transparent; color: var(--ui-text); font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
+    .menu button:hover, .menu a:hover { background: var(--ui-bg); }
+    .menu .mi-cur { font-weight: 600; color: #1E3FAE; }
+    .menu .mi-head { padding: 8px 10px; font-size: 12px; color: var(--ui-muted); }
+    .menu .mi-head strong { display: block; color: var(--ui-text); font-size: 14px; }
+    .menu hr { border: none; border-top: 1px solid var(--ui-border); margin: 6px 0; }
+    .menu .mi-thumb { width: 26px; height: 32px; object-fit: cover; border-radius: 3px; background: var(--ui-bg); flex: none; }
+    .gate, .projects-view { position: fixed; inset: 0; z-index: 80; background: var(--ui-bg); overflow-y: auto; }
+    .gate[hidden], .projects-view[hidden] { display: none; }
+    .gate { display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .gate-card { width: min(420px, 100%); background: #fff; border: 1px solid var(--ui-border); border-radius: 16px; padding: 32px 28px; box-shadow: 0 20px 50px rgba(20,24,32,0.10); display: flex; flex-direction: column; gap: 18px; }
+    .gate-logo { font-size: 26px; font-weight: 700; letter-spacing: 0.18em; text-align: center; }
+    .gate-sub { margin: -8px 0 0; text-align: center; color: var(--ui-muted); font-size: 14px; }
+    .gate-form, .np-body { display: flex; flex-direction: column; gap: 8px; }
+    .gate-form label, .np-body label { font-size: 13px; font-weight: 600; }
+    .gate-alt { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--ui-border); padding-top: 16px; }
+    .gate-note { font-size: 12.5px; color: var(--ui-muted); line-height: 1.45; margin: 0; }
+    .gate-note a { color: #1E3FAE; font-weight: 600; }
+    .pv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; max-width: 1200px; margin: 0 auto; padding: 32px 24px 8px; }
+    .pv-head h1 { margin: 0; font-size: 26px; }
+    .pv-head p { margin: 4px 0 0; color: var(--ui-muted); font-size: 14px; }
+    .pv-head .btn { width: auto; }
+    .pv-grid { max-width: 1200px; margin: 0 auto; padding: 16px 24px 40px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+    .pcard { background: #fff; border: 1px solid var(--ui-border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+    .pcard.cur { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+    .pcard .pthumb { height: 220px; background: #E9E7E2; display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; padding: 0; width: 100%; }
+    .pcard .pthumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .pcard .pthumb span { font-size: 28px; font-weight: 700; color: #B7B2A8; }
+    .pcard .pbody { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--ui-muted); }
+    .pcard .pbody strong { font-size: 15px; color: var(--ui-text); }
+    .pcard .pact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .pcard .pact button { border: 1px solid var(--ui-border); background: #fff; border-radius: 7px; font: inherit; font-size: 12.5px; padding: 5px 10px; cursor: pointer; color: var(--ui-text); }
+    .pcard .pact button.primary { background: var(--ui-accent); border-color: var(--ui-accent); color: #fff; }
+    .pcard.new { border-style: dashed; align-items: center; justify-content: center; min-height: 300px; cursor: pointer; color: #1E3FAE; font-weight: 600; font-size: 15px; background: transparent; font-family: inherit; }
+    .small-dialog { border: none; border-radius: 14px; padding: 0; width: min(460px, 94vw); box-shadow: 0 30px 80px rgba(20,24,32,0.35); color: var(--ui-text); font-family: inherit; margin: auto; }
+    .small-dialog::backdrop, #usersDialog::backdrop { background: rgba(20,24,32,0.45); }
+    .np-body fieldset { border: 1px solid var(--ui-border); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin: 6px 0; }
+    .np-body legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+    .np-body select { width: auto; max-width: 200px; padding: 4px 6px; }
+    .np-body small { color: var(--ui-muted); font-size: 12px; }
+    #usersDialog { border: none; border-radius: 14px; padding: 0; width: min(640px, 94vw); box-shadow: 0 30px 80px rgba(20,24,32,0.35); color: var(--ui-text); font-family: inherit; margin: auto; }
+    .new-user { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
+    .new-user label { font-size: 12.5px; font-weight: 600; display: block; margin-bottom: 4px; }
+    .new-user .btn { width: auto; }
+    .urow { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--ui-border); font-size: 13px; }
+    .urow small { color: var(--ui-muted); display: block; }
     .bar-btn { width: auto; min-height: 32px; padding: 0 12px; }
     #costDialog { margin: auto; border: none; border-radius: 14px; padding: 0; width: min(640px, 94vw); max-height: 88vh; color: var(--ui-text); font-family: inherit; box-shadow: 0 30px 80px rgba(20,24,32,0.35); }
     #costDialog::backdrop { background: rgba(20,24,32,0.45); }
@@ -857,6 +910,10 @@
   <header class="topbar">
     <button class="panel-toggle" id="panelToggle" aria-label="Apri o chiudi il pannello"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
     <strong class="logo">IOTY</strong>
+    <div class="menu-wrap">
+      <button class="proj-btn" id="projBtn" aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span id="projName">Progetto</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="menu" id="projMenu" role="menu" hidden></div>
+    </div>
     <span class="top-label">Progetta</span>
     <nav class="steps" aria-label="Passi del progetto">
       <button class="tab-btn active" data-tab="tab-map"><span class="n">1</span>Mappa</button>
@@ -873,6 +930,10 @@
     <span class="top-msg" id="quickSaveMsg" role="status"></span>
     <button class="btn btn-primary top-cta" id="btnQuickSave">Salva versione</button>
     <button class="btn tab-btn top-export" data-tab="tab-export">Esporta</button>
+    <div class="menu-wrap">
+      <button class="user-btn" id="userBtn" aria-haspopup="menu" aria-expanded="false" title="Account"><span id="userInitial">?</span></button>
+      <div class="menu menu-right" id="userMenu" role="menu" hidden></div>
+    </div>
   </header>
   <div class="app-row">
   <aside class="sidebar">
@@ -1165,10 +1226,6 @@
         <div class="versions-list" id="versionsList"></div>
       </div>
 
-      <div class="section">
-        <div class="section-title">Sincronizzazione cloud</div>
-        <div id="cloudBox"></div>
-      </div>
 
       <div class="section">
         <div class="section-title">Backup e trasferimento</div>
@@ -1196,6 +1253,9 @@
       </div>
       <div class="section">
         <div class="section-title">Gusti</div>
+        <div class="seg" id="tasteMode" style="grid-template-columns:repeat(3,1fr);margin-bottom:8px">
+          <button data-tm="all">Tutti i progetti</button><button data-tm="project">Questo progetto</button><button data-tm="random">Casuale</button>
+        </div>
         <div class="hint" style="margin:0 0 8px" id="tasteSummary"></div>
         <button class="btn btn-small" id="tasteReset">Azzera i gusti imparati</button>
       </div>
@@ -1350,6 +1410,77 @@
   </div>
   </main>
   </div>
+
+  <div class="gate" id="gate" hidden>
+    <div class="gate-card">
+      <div class="gate-logo">IOTY</div>
+      <p class="gate-sub">Poster con mappe personalizzate, pronti da incorniciare.</p>
+      <form id="loginForm" class="gate-form">
+        <label for="loginEmail">Email</label><input type="text" id="loginEmail" autocomplete="username" />
+        <label for="loginPass">Password</label><input type="password" id="loginPass" autocomplete="current-password" />
+        <button class="btn btn-primary" type="submit">Accedi</button>
+        <div class="export-status" id="loginMsg" role="status"></div>
+      </form>
+      <div class="gate-alt">
+        <button class="btn" id="btnRegister" type="button">Registrati</button>
+        <div class="gate-note" id="registerNote" hidden>Al momento le registrazioni sono chiuse. Per richiedere l'accesso apri una richiesta: riceverai le credenziali dal proprietario. <a id="accessLink" href="https://github.com/giovannilombi/ioty/issues/new?title=Richiesta%20di%20accesso%20a%20IOTY&amp;body=Vorrei%20un%20account%20per%20IOTY.%20Non%20scrivere%20qui%20password%20o%20dati%20privati%3A%20verrai%20ricontattato." target="_blank" rel="noopener noreferrer">Richiedi l'accesso ↗</a> <small>(serve un account GitHub; la richiesta è pubblica, non scrivere dati privati)</small></div>
+        <button class="btn" id="btnGuest" type="button">Continua come ospite</button>
+        <p class="gate-note">Come ospite hai un solo progetto, salvato solo in questo browser: se cancelli i dati del browser o cambi computer lo perdi. Con un account hai più progetti, sincronizzati su tutti i dispositivi.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="projects-view" id="projectsView" hidden>
+    <div class="pv-head">
+      <div><h1>I tuoi progetti</h1><p id="pvSub"></p></div>
+      <button class="btn btn-small" id="pvClose">Torna all'editor</button>
+    </div>
+    <div class="pv-grid" id="pvGrid"></div>
+  </div>
+
+  <dialog id="newProjectDialog" class="small-dialog" aria-labelledby="npTitle">
+    <form id="newProjectForm">
+      <div class="cost-head"><strong id="npTitle">Nuovo progetto</strong><button class="btn btn-small" type="button" data-close-dialog>Annulla</button></div>
+      <div class="cost-body np-body">
+        <label for="npName">Nome</label><input type="text" id="npName" placeholder="Es. Salerno" required />
+        <label for="npPlace">Luogo da cercare sulla mappa (facoltativo)</label><input type="text" id="npPlace" placeholder="Es. Lungomare Trieste, Salerno" />
+        <fieldset><legend>Stile di partenza</legend>
+          <label class="mt-row"><input type="radio" name="npStyle" value="default" checked /> Stile predefinito</label>
+          <label class="mt-row"><input type="radio" name="npStyle" value="copy" /> Copia lo stile da <select id="npSource"></select></label>
+          <label class="mt-row" id="npTasteRow"><input type="checkbox" id="npTaste" /> Copia anche i gusti imparati in Scopri</label>
+          <small>Copiando, il nuovo progetto riprende mappa, colori, testi, segnaposto, layout, formato e cornice; cambiano solo luogo e coordinate.</small>
+        </fieldset>
+        <div class="export-status" id="npMsg" role="status"></div>
+        <button class="btn btn-primary" type="submit">Crea progetto</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pwDialog" class="small-dialog" aria-labelledby="pwTitle">
+    <form id="pwForm">
+      <div class="cost-head"><strong id="pwTitle">Scegli la tua password</strong><button class="btn btn-small" type="button" data-close-dialog id="pwCancel">Annulla</button></div>
+      <div class="cost-body np-body">
+        <p id="pwIntro" class="hint" style="margin:0"></p>
+        <label for="pwNew1">Nuova password (almeno 8 caratteri)</label><input type="password" id="pwNew1" autocomplete="new-password" />
+        <label for="pwNew2">Ripeti la password</label><input type="password" id="pwNew2" autocomplete="new-password" />
+        <div class="export-status" id="pwMsg" role="status"></div>
+        <button class="btn btn-primary" type="submit">Salva la password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="usersDialog" aria-labelledby="usersTitle">
+    <div class="cost-head"><strong id="usersTitle">Utenti</strong><button class="btn btn-small" data-close-dialog>Chiudi ✕</button></div>
+    <div class="cost-body">
+      <form id="newUserForm" class="new-user">
+        <div><label for="nuEmail">Email</label><input type="text" id="nuEmail" placeholder="nome@esempio.it" /></div>
+        <div><label for="nuPass">Password provvisoria</label><div class="search-row"><input type="text" id="nuPass" /><button class="btn btn-small" type="button" id="nuGen">Genera</button></div></div>
+        <button class="btn btn-primary" type="submit">Crea utente</button>
+      </form>
+      <p class="hint">Comunica tu email e password provvisoria alla persona: al primo accesso le verrà chiesto di sceglierne una sua. Solo gli utenti creati qui possono entrare.</p>
+      <div id="usersList"></div>
+    </div>
+  </dialog>
 
   <dialog id="costDialog" aria-labelledby="costTitle">
     <div class="cost-head"><strong id="costTitle">Riepilogo dei costi</strong><button class="btn btn-small" id="costClose">Chiudi ✕</button></div>
@@ -2484,11 +2615,12 @@
       autosaveTimer = setTimeout(() => {
         try {
           const json = JSON.stringify(getConfig());
-          if (json === localStorage.getItem('ioty-current')) return; // nothing really changed (e.g. window resize)
-          localStorage.setItem('ioty-current', json);
+          if (!state.projectId) return;
+          if (json === localStorage.getItem(curKey())) return; // nothing really changed (e.g. window resize)
+          localStorage.setItem(curKey(), json);
           // only a real user edit makes this browser "newer" than the cloud (not page load or restore)
           if (userTouched) {
-            localStorage.setItem('ioty-current-ts', new Date().toISOString());
+            localStorage.setItem(curTsKey(), new Date().toISOString());
             cloudPushCurrentSoon();
           }
         } catch (e) { }
@@ -2754,8 +2886,9 @@
     }
     const editorCode = () => (state.loaded && JSON.stringify(getConfig()) === state.loaded.json) ? state.loaded.code : '';
 
+    const recProject = (v) => v.projectId || 'guest';
     async function loadVersions() {
-      const all = ((await versionsAll()) || []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      const all = ((await versionsAll()) || []).filter(v => recProject(v) === state.projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       versions = all.filter(v => v.kind !== 'like'); likes = all.filter(v => v.kind === 'like');
       for (const v of all) if (!v.code) { v.code = newCode(); await versionPut(v); if (typeof cloudUpsertVersion === 'function') cloudUpsertVersion(v); }
       versions = all.filter(v => v.kind !== 'like');
@@ -2856,12 +2989,13 @@
         const typed = $('versionName').value.trim();
         const num = versions.length + 1;
         const name = typed || `Versione ${num} · ${cfg.text.subtitle.trim() || 'Poster'}`;
-        const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), code: newCode(), name, createdAt: new Date().toISOString(), cfg, thumb };
+        const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), code: newCode(), projectId: state.projectId, name, createdAt: new Date().toISOString(), cfg, thumb };
         await versionPut(v);
         cloudUpsertVersion(v);
         markLoaded(v);
         $('versionName').value = '';
         st.textContent = `Salvata: "${name}" — codice ${v.code} — ${fmtDate(v.createdAt)}`;
+        setProjectThumb(state.projectId, thumb);
         await loadVersions();
       } catch (err) {
         console.error(err);
@@ -2903,7 +3037,8 @@
         let added = 0;
         for (const v of data.versions) {
           if (!v || !v.id || !v.cfg || have.has(v.id)) continue;
-          await versionPut(v); added++;
+          const nv = { ...v, projectId: state.projectId }; delete nv.synced;
+          await versionPut(nv); cloudUpsertVersion(nv); added++;
         }
         let profileMsg = '';
         if (data.cmykProfile && !cmykProfile) {
@@ -3080,7 +3215,15 @@
     const contrast = (a, b) => { const [x, y] = [relLum(a), relLum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
 
     // ---- prefs-backed state (synced) ----
-    const taste = () => getPrefs().taste || {};
+    // taste scope: all projects (user level), this project, or none (random)
+    const tasteMode = () => getPrefs().tasteMode || 'all';
+    const projectTaste = () => { try { return JSON.parse(localStorage.getItem('ioty-taste:' + state.projectId) || '{}'); } catch (e) { return {}; } };
+    function saveProjectTaste(t) {
+      localStorage.setItem('ioty-taste:' + state.projectId, JSON.stringify(t));
+      localStorage.setItem('ioty-taste-at:' + state.projectId, new Date().toISOString());
+      if (typeof cloudPushProjectTaste === 'function') cloudPushProjectTaste();
+    }
+    const taste = () => tasteMode() === 'random' ? {} : tasteMode() === 'project' ? projectTaste() : (getPrefs().taste || {});
     const discoverFilters = () => ({ cats: [], frameKeys: [], shapes: [], sizes: [], materials: [], colors: [], mat: [], walls: [], fonts: [], edge: [], fade: [], ...(getPrefs().discoverFilters || {}) });
     const discoverFormatMode = () => getPrefs().discoverFormat || 'editor'; // 'editor' | 'mix'
     // frames allowed by the frame filters (and by the editor size in "editor" mode)
@@ -3173,7 +3316,7 @@
       const gen = dGen;
       try {
         while (dQueue.length < 3 && gen === dGen) {
-          const randomMode = !hasTaste() || (dCounter + dQueue.length + (dCurrent ? 1 : 0)) % 3 === 2;
+          const randomMode = tasteMode() === 'random' || !hasTaste() || (dCounter + dQueue.length + (dCurrent ? 1 : 0)) % 3 === 2;
           const d = generateDesign(randomMode);
           if (!d) { if (!dCurrent && !dQueue.length) { $('discoverLoading').textContent = 'Nessuna cornice corrisponde ai filtri: allarga la scelta.'; } break; }
           d.thumb = await renderThumbnail(d.cfg);
@@ -3214,8 +3357,8 @@
       fillQueue();
     }
 
-    function bumpTaste(features, liked, sign) {
-      const t = { ...taste() };
+    function bumpTaste(features, liked, sign, base) {
+      const t = { ...(base || getPrefs().taste || {}) };
       features.forEach(k => {
         const [l, d] = t[k] || [0, 0];
         t[k] = liked ? [Math.max(0, l + sign), d] : [l, Math.max(0, d + sign)];
@@ -3234,12 +3377,13 @@
       if (liked) {
         const f = getFrameById(d.cfg.frame.id);
         likeId = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-        const rec = { id: likeId, kind: 'like', code: newCode(), name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
+        const rec = { id: likeId, kind: 'like', code: newCode(), projectId: state.projectId, name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
         await versionPut(rec);
         cloudUpsertVersion(rec);
       }
       const seen = [d.key, ...seenList()].slice(0, 400);
       savePrefsPatch({ taste: bumpTaste(d.features, liked, +1), seen });
+      saveProjectTaste(bumpTaste(d.features, liked, +1, projectTaste()));
       dHistory.push({ d, liked, likeId });
       if (dHistory.length > 30) dHistory.shift();
       dCounter++;
@@ -3253,6 +3397,7 @@
       if (!h) return;
       if (h.likeId) { const rec = likes.find(x => x.id === h.likeId); if (rec) await deleteVersion(rec, true); }
       savePrefsPatch({ taste: bumpTaste(h.d.features, h.liked, -1), seen: seenList().filter(k => k !== h.d.key) });
+      saveProjectTaste(bumpTaste(h.d.features, h.liked, -1, projectTaste()));
       dCounter = Math.max(0, dCounter - 1);
       if (dCurrent) dQueue.unshift(dCurrent);
       dCurrent = h.d;
@@ -3346,7 +3491,10 @@
     });
     $('discoverClear').addEventListener('click', (e) => { e.preventDefault(); savePrefsPatch({ discoverFilters: {} }); renderDiscoverFilters(); resetQueue(); });
 
+    $('tasteMode').addEventListener('click', (e) => { const b = e.target.closest('[data-tm]'); if (!b) return; savePrefsPatch({ tasteMode: b.dataset.tm }); renderDiscoverStats(); resetQueue(); });
     function renderDiscoverStats() {
+      document.querySelectorAll('#tasteMode [data-tm]').forEach(b => b.classList.toggle('on', b.dataset.tm === tasteMode()));
+      $('tasteReset').style.display = tasteMode() === 'random' ? 'none' : '';
       const t = taste();
       const seen = seenList().length;
       $('discoverStats').innerHTML = `Visti <strong>${seen}</strong> · Ti piacciono <strong>${likes.length}</strong>`;
@@ -3361,11 +3509,11 @@
       const fonts = top('font:');
       $('tasteSummary').innerHTML = Object.keys(t).length
         ? `Finora preferisci: ${[cats.length && `toni <strong>${cats.join(', ')}</strong>`, fams.length && `cornici <strong>${fams.join(', ').toLowerCase()}</strong>`, fonts.length && `font <strong>${fonts.join(', ')}</strong>`].filter(Boolean).join(' · ') || 'ancora troppo presto per dirlo'}.`
-        : 'Ancora nessuna scelta: le prime proposte sono tutte casuali.';
+        : tasteMode() === 'random' ? 'Proposte tutte casuali: i tuoi gusti non vengono usati (ma continuano a essere imparati).' : (tasteMode() === 'project' ? 'Ancora nessuna scelta in questo progetto: le prime proposte sono tutte casuali.' : 'Ancora nessuna scelta: le prime proposte sono tutte casuali.');
     }
     $('tasteReset').addEventListener('click', () => {
-      if (!confirm('Azzerare i gusti imparati? I design che ti piacciono restano.')) return;
-      savePrefsPatch({ taste: {}, seen: [] });
+      if (!confirm(tasteMode() === 'project' ? 'Azzerare i gusti imparati in questo progetto? I design che ti piacciono restano.' : 'Azzerare i gusti imparati su tutti i progetti? I design che ti piacciono restano.')) return;
+      if (tasteMode() === 'project') saveProjectTaste({}); else savePrefsPatch({ taste: {}, seen: [] });
       renderDiscoverStats(); resetQueue();
     });
 
@@ -3373,7 +3521,7 @@
     const likeSaved = (l) => versions.some(v => v.cfg && v.cfg._fromLike === l.id);
     async function saveLikeAsVersion(l) {
       if (likeSaved(l)) return;
-      const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', code: newCode(), name: l.name, createdAt: new Date().toISOString(), cfg: { ...l.cfg, _fromLike: l.id }, thumb: l.thumb };
+      const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', code: newCode(), projectId: state.projectId, name: l.name, createdAt: new Date().toISOString(), cfg: { ...l.cfg, _fromLike: l.id }, thumb: l.thumb };
       await versionPut(v);
       cloudUpsertVersion(v);
       await loadVersions();
@@ -3563,7 +3711,7 @@
           const d = dCurrent;
           if (!d) { msg.textContent = 'Nessuna proposta da salvare.'; return; }
           const f = getFrameById(d.cfg.frame.id);
-          const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', code: newCode(), name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
+          const v = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: 'version', code: newCode(), projectId: state.projectId, name: `${d.cfg.preset} · ${f.model} ${f.colorName}`, createdAt: new Date().toISOString(), cfg: d.cfg, thumb: d.thumb };
           await versionPut(v); cloudUpsertVersion(v); await loadVersions();
           msg.textContent = `Salvata nelle versioni: ${v.code}`;
         } else {
@@ -3973,7 +4121,7 @@
       const btn = $('btnSearch');
       btn.textContent = '…';
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=it&q=${encodeURIComponent(q)}`);
         const data = await res.json();
         if (data && data.length) {
           const lat = parseFloat(data[0].lat), lon = parseFloat(data[0].lon);
@@ -4001,8 +4149,9 @@
       const needW = (fr ? fr.outerW : g.sheetW) * g.ppc + 60, needH = (fr ? fr.outerH : g.sheetH) * g.ppc + 60;
       previewScale = Math.max(0.3, Math.min((stage.clientWidth - 40) / needW, (stage.clientHeight - 40) / needH));
       $('frameShell').style.transform = `scale(${previewScale})`;
-      map.setPixelRatio(previewDensity());
-      map.resize();
+      // resizing makes MapLibre report a "move": don't let it overwrite the view being applied
+      syncingView = true;
+      try { map.setPixelRatio(previewDensity()); map.resize(); } finally { syncingView = false; }
       syncMapView();
       refreshAll();
     }
@@ -4020,13 +4169,13 @@
     let sb = null, cloudUser = null, cloudBusy = false, cloudLastSync = null, cloudError = '';
     const cloudConfigured = () => !!(CLOUD.url && CLOUD.key && window.supabase);
 
-    function rowToVersion(r) { return { id: r.id, code: r.code || null, kind: r.kind || 'version', name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
-    function versionToRow(v) { return { id: v.id, code: v.code || null, kind: v.kind || 'version', user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
+    function rowToVersion(r) { return { id: r.id, projectId: r.project_id || null, code: r.code || null, kind: r.kind || 'version', name: r.name, createdAt: new Date(r.created_at).toISOString(), cfg: r.cfg, thumb: r.thumb, synced: cloudUser.id }; }
+    function versionToRow(v) { return { id: v.id, project_id: v.projectId || null, code: v.code || null, kind: v.kind || 'version', user_id: cloudUser.id, name: v.name, created_at: v.createdAt, cfg: v.cfg, thumb: v.thumb, deleted_at: null, updated_at: new Date().toISOString() }; }
 
     async function pendingDeletes() { return (await settingGet('pendingDeletes')) || []; }
 
     async function cloudUpsertVersion(v) {
-      if (!cloudUser) return;
+      if (!cloudUser || recProject(v) === 'guest') return;
       const { error } = await sb.from('ioty_versions').upsert(versionToRow(v));
       if (error) { cloudError = error.message; renderCloudBox(); return; }
       await versionPut({ ...v, synced: cloudUser.id });
@@ -4049,11 +4198,14 @@
     }
     async function cloudPushCurrent() {
       if (!cloudUser) return;
-      const current = JSON.parse(localStorage.getItem('ioty-current') || 'null');
+      if (!state.projectId || state.projectId === 'guest') return;
+      const current = JSON.parse(localStorage.getItem(curKey()) || 'null');
       if (!current) return;
-      const at = localStorage.getItem('ioty-current-ts') || new Date().toISOString();
-      const { error } = await sb.from('ioty_state').upsert({ user_id: cloudUser.id, current, current_at: at, updated_at: new Date().toISOString() });
-      if (error) { cloudError = error.message; renderCloudBox(); }
+      const at = localStorage.getItem(curTsKey()) || new Date().toISOString();
+      const place = current.text && current.text.subtitle || null;
+      const { error } = await sb.from('ioty_projects').update({ current, current_at: at, place, updated_at: new Date().toISOString() }).eq('id', state.projectId);
+      if (error) { cloudError = error.message; updateCloudStatus(); }
+      const pr = projects.find(x => x.id === state.projectId); if (pr) { pr.updated_at = new Date().toISOString(); pr.place = place; }
     }
     async function cloudPushProfile() {
       if (!cloudUser || !cmykProfile) return;
@@ -4084,7 +4236,7 @@
           await settingPut('pendingDeletes', []);
         }
         // 2. versions: light listing first, full rows only for what is missing here
-        const { data: rows, error: e1 } = await sb.from('ioty_versions').select('id, deleted_at');
+        const { data: rows, error: e1 } = await sb.from('ioty_versions').select('id, deleted_at, project_id');
         if (e1) throw e1;
         const cloudById = new Map(rows.map(r => [r.id, r]));
         const local = (await versionsAll()) || [];
@@ -4095,27 +4247,20 @@
           const r = cloudById.get(v.id);
           if (!r) {
             if (v.synced === cloudUser.id) { await versionDel(v.id); changed = true; } // removed from this account's cloud
-            else { const { error } = await sb.from('ioty_versions').upsert(versionToRow(v)); if (error) throw error; await versionPut({ ...v, synced: cloudUser.id }); }
-          } else if (!r.deleted_at && v.synced !== cloudUser.id) await versionPut({ ...v, synced: cloudUser.id });
+            // upload only this account's own work: never-synced records of one of its projects
+            else if (!v.synced && projects.some(p => p.id === recProject(v))) { const { error } = await sb.from('ioty_versions').upsert(versionToRow(v)); if (error) throw error; await versionPut({ ...v, synced: cloudUser.id }); }
+          } else if (!r.deleted_at && (v.synced !== cloudUser.id || (r.project_id && v.projectId !== r.project_id))) { await versionPut({ ...v, synced: cloudUser.id, projectId: r.project_id || v.projectId }); changed = true; }
         }
         const missing = rows.filter(r => !r.deleted_at && !localIds.has(r.id)).map(r => r.id);
         for (let i = 0; i < missing.length; i += 20) {
-          const { data: full, error } = await sb.from('ioty_versions').select('id, code, kind, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
+          const { data: full, error } = await sb.from('ioty_versions').select('id, project_id, code, kind, name, created_at, cfg, thumb').in('id', missing.slice(i, i + 20));
           if (error) throw error;
           for (const r of full) { await versionPut(rowToVersion(r)); changed = true; }
         }
         // 3. current configuration, CMYK profile, export preferences: the newest wins
         const { data: st, error: e2 } = await sb.from('ioty_state').select('current, current_at, cmyk_name, cmyk_b64, cmyk_at, prefs, prefs_at').maybeSingle();
         if (e2) throw e2;
-        const localTs = localStorage.getItem('ioty-current-ts');
-        if (st && st.current && st.current.v === 2 && newer(st.current_at, localTs)) {
-          applyConfig(st.current);
-          // store exactly what the editor now holds, so the autosave does not bounce it back
-          localStorage.setItem('ioty-current', JSON.stringify(getConfig()));
-          localStorage.setItem('ioty-current-ts', new Date(st.current_at).toISOString());
-        } else if (!st || !st.current || newer(localTs, st.current_at)) {
-          await cloudPushCurrent(); // first upload, or this browser has the newer edits
-        }
+        await syncProjects();
         if (st && st.cmyk_b64 && (!cmykProfile || newer(st.cmyk_at, cmykProfile.at || '1970-01-01'))) {
           if (!cmykProfile || cmykProfile.name !== st.cmyk_name || newer(st.cmyk_at, cmykProfile.at)) {
             cmykProfile = { name: st.cmyk_name, bytes: b64ToBytes(st.cmyk_b64), at: st.cmyk_at };
@@ -4128,7 +4273,7 @@
         const prefs = getPrefs();
         if (st && st.prefs && newer(st.prefs_at, prefs.at)) setPrefs({ ...st.prefs, at: st.prefs_at }, true);
         else if (prefs.at && (!st || !st.prefs || newer(prefs.at, st.prefs_at))) await cloudPushPrefs();
-        if (changed || versions.length !== (await versionsAll()).length) await loadVersions();
+        await loadVersions();
         cloudLastSync = new Date();
       } catch (err) {
         if (cloudUser) { console.error(err); cloudError = err.message || String(err); } // ignore if signed out meanwhile
@@ -4149,6 +4294,7 @@
       cloudChannel = sb.channel('ioty-' + uid)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ioty_versions', filter: `user_id=eq.${uid}` }, cloudSyncSoon)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ioty_state', filter: `user_id=eq.${uid}` }, cloudSyncSoon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ioty_projects', filter: `user_id=eq.${uid}` }, cloudSyncSoon)
         .subscribe((status) => { cloudLive = status === 'SUBSCRIBED'; updateCloudStatus(); });
       // safety net if the live connection drops: check every minute while the tab is visible
       pollTimer = setInterval(() => { if (document.visibilityState === 'visible') cloudSync(); }, 60000);
@@ -4162,6 +4308,7 @@
     function updateCloudStatus() {
       const el = $('cloudStatus');
       if (!el) return;
+      if (!cloudUser) { el.textContent = ''; return; }
       const t = cloudLastSync ? cloudLastSync.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
       el.innerHTML = cloudBusy ? 'Sincronizzazione in corso…'
         : cloudError ? `<span style="color:#8A5A00">Errore: ${escapeHtml(cloudError)}</span>`
@@ -4169,57 +4316,7 @@
       const b = $('cloudSyncNow'); if (b) b.disabled = cloudBusy;
     }
 
-    function renderCloudBox() {
-      const box = $('cloudBox');
-      if (!cloudConfigured()) {
-        box.innerHTML = '<div class="hint" style="margin:0">Cloud non ancora collegato a un progetto Supabase.</div>';
-        return;
-      }
-      if (!cloudUser) {
-        box.innerHTML = `
-          <div class="hint" style="margin:0 0 8px">Accedi per avere le stesse versioni e impostazioni su ogni browser e computer. L'accesso è riservato al proprietario.</div>
-          <div class="field"><input type="text" id="cloudEmail" placeholder="Email" autocomplete="username" /></div>
-          <div class="field"><input type="password" id="cloudPass" placeholder="Password" autocomplete="current-password" class="pw" /></div>
-          <button class="btn btn-primary btn-small" id="cloudLogin">Accedi</button>
-          <div class="export-status" id="cloudMsg">${escapeHtml(cloudError)}</div>`;
-        const creds = () => ({ email: $('cloudEmail').value.trim(), password: $('cloudPass').value });
-        $('cloudLogin').addEventListener('click', async () => {
-          $('cloudMsg').textContent = 'Accesso…';
-          const { error } = await sb.auth.signInWithPassword(creds());
-          if (error) $('cloudMsg').textContent = error.message === 'Invalid login credentials' ? 'Email o password errate.' : error.message;
-        });
-        $('cloudPass').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('cloudLogin').click(); });
-        return;
-      }
-      box.innerHTML = `
-        <div class="info-box" style="margin-bottom:8px">Connesso come <strong>${escapeHtml(cloudUser.email || '')}</strong><br />
-          <span id="cloudStatus"></span><br />
-          <span style="color:var(--ui-muted);font-size:11px">Versioni, configurazione dell'editor, profilo CMYK e opzioni di esportazione si sincronizzano da sole su tutti i browser in cui sei connesso.</span></div>
-        <div class="row-2">
-          <button class="btn btn-small" id="cloudSyncNow">Sincronizza ora</button>
-          <button class="btn btn-small" id="cloudLogout">Esci</button>
-        </div>
-        <details class="pw-change" style="margin-top:10px">
-          <summary class="hint" style="cursor:pointer;margin:0">Cambia password</summary>
-          <div class="field" style="margin-top:8px"><input type="password" id="pwNew1" placeholder="Nuova password (min. 8 caratteri)" autocomplete="new-password" /></div>
-          <div class="field"><input type="password" id="pwNew2" placeholder="Ripeti la nuova password" autocomplete="new-password" /></div>
-          <button class="btn btn-small" id="pwSave">Salva nuova password</button>
-          <div class="export-status" id="pwMsg"></div>
-        </details>`;
-      updateCloudStatus();
-      $('cloudSyncNow').addEventListener('click', cloudSync);
-      $('pwSave').addEventListener('click', async () => {
-        const a = $('pwNew1').value, b = $('pwNew2').value, msg = $('pwMsg');
-        if (a.length < 8) { msg.textContent = 'Usa almeno 8 caratteri.'; return; }
-        if (a !== b) { msg.textContent = 'Le due password non coincidono.'; return; }
-        msg.textContent = 'Salvataggio…';
-        const { error } = await sb.auth.updateUser({ password: a });
-        if (error) { msg.textContent = 'Errore: ' + error.message; return; }
-        $('pwNew1').value = ''; $('pwNew2').value = '';
-        msg.textContent = 'Password aggiornata. Da ora usa la nuova anche negli altri browser.';
-      });
-      $('cloudLogout').addEventListener('click', async () => { await sb.auth.signOut(); });
-    }
+    function renderCloudBox() { renderUserMenu(); }
 
     function initCloud() {
       if (!cloudConfigured()) { renderCloudBox(); return; }
@@ -4229,10 +4326,10 @@
         cloudUser = session ? session.user : null;
         if (session && session.access_token) sb.realtime.setAuth(session.access_token);
         if (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') return; // keep the panel (and its messages) as is
-        if (!cloudUser) { stopLive(); cloudLastSync = null; renderCloudBox(); return; }
+        if (!cloudUser) { stopLive(); cloudLastSync = null; projects = []; renderUserMenu(); setTimeout(onSignedOut, 0); return; }
         if (cloudUser.id !== was) {
-          renderCloudBox();
-          setTimeout(() => { startLive(); cloudSync(); }, 0); // outside the auth callback
+          renderUserMenu();
+          setTimeout(() => onSignedIn(event), 0); // outside the auth callback
         }
       });
       // coming back to the tab: check right away
@@ -4240,19 +4337,411 @@
     }
 
     // =====================================================================
+    // ACCOUNT & PROJECTS: entry screen, guest mode, project folders, users
+    // =====================================================================
+    // Guest: one project ("guest") kept in this browser. Signed in: many projects in the cloud,
+    // each with its own current configuration, versions, likes and Scopri taste.
+    let projects = [];               // [{ id, name, place, updated_at, thumb, ... }]
+    let isAdmin = false;
+    const curKey = () => 'ioty-current:' + state.projectId;
+    const curTsKey = () => 'ioty-current-ts:' + state.projectId;
+    const lastProjectKey = () => 'ioty-last-project:' + (cloudUser ? cloudUser.id : 'guest');
+    const newProjectId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const cloneCfg = (c) => JSON.parse(JSON.stringify(c));
+    let DEFAULT_CFG = null;          // editor defaults, captured at start
+
+    function currentProject() { return projects.find(p => p.id === state.projectId) || null; }
+    function updateProjectHeader() {
+      const p = currentProject();
+      $('projName').textContent = state.projectId === 'guest' ? 'Ospite · in questo browser' : (p ? p.name : 'Progetti');
+      $('userInitial').textContent = cloudUser ? (cloudUser.email || '?')[0].toUpperCase() : '?';
+      renderProjMenu();
+    }
+    function closeMenus() { ['projMenu', 'userMenu'].forEach(id => { $(id).hidden = true; }); $('projBtn').setAttribute('aria-expanded', 'false'); $('userBtn').setAttribute('aria-expanded', 'false'); }
+    function toggleMenu(menuId, btnId) {
+      const open = $(menuId).hidden;
+      closeMenus();
+      $(menuId).hidden = !open; $(btnId).setAttribute('aria-expanded', String(open));
+      if (open && menuId === 'userMenu') renderUserMenu();
+    }
+    $('projBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu('projMenu', 'projBtn'); });
+    $('userBtn').addEventListener('click', (e) => { e.stopPropagation(); toggleMenu('userMenu', 'userBtn'); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.menu-wrap')) closeMenus(); });
+
+    function renderProjMenu() {
+      const m = $('projMenu');
+      if (state.projectId === 'guest' || !cloudUser) {
+        m.innerHTML = `<div class="mi-head"><strong>Lavori come ospite</strong>Un solo progetto, salvato solo in questo browser. Accedi per avere più progetti sincronizzati.</div><hr /><button data-pm="login">Accedi</button>`;
+        return;
+      }
+      const recent = projects.slice(0, 6);
+      m.innerHTML = `<div class="mi-head">Progetti recenti</div>` +
+        recent.map(p => `<button data-pm="open" data-id="${p.id}" class="${p.id === state.projectId ? 'mi-cur' : ''}">${p.thumb ? `<img class="mi-thumb" src="${p.thumb}" alt="" />` : '<span class="mi-thumb"></span>'}<span>${escapeHtml(p.name)}${p.place ? `<br /><small style="color:var(--ui-muted)">${escapeHtml(p.place)}</small>` : ''}</span></button>`).join('') +
+        `<hr /><button data-pm="new">+ Nuovo progetto…</button><button data-pm="all">Tutti i progetti</button>`;
+    }
+    $('projMenu').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pm]'); if (!b) return;
+      closeMenus();
+      if (b.dataset.pm === 'open') openProject(b.dataset.id);
+      if (b.dataset.pm === 'new') openNewProjectDialog();
+      if (b.dataset.pm === 'all') showProjectsView();
+      if (b.dataset.pm === 'login') showGate();
+    });
+
+    function renderUserMenu() {
+      const m = $('userMenu');
+      if (!cloudUser) {
+        m.innerHTML = `<div class="mi-head"><strong>Ospite</strong>Il lavoro resta solo in questo browser.</div><hr /><button data-um="login">Accedi</button>`;
+      } else {
+        m.innerHTML = `<div class="mi-head"><strong>${escapeHtml(cloudUser.email || '')}</strong><span id="cloudStatus"></span></div><hr />
+          <button data-um="projects">I tuoi progetti</button>
+          <button data-um="sync">Sincronizza ora</button>
+          <button data-um="password">Cambia password</button>
+          ${isAdmin ? '<button data-um="users">Utenti</button>' : ''}
+          <hr /><button data-um="logout">Esci</button>`;
+        updateCloudStatus();
+      }
+      $('userInitial').textContent = cloudUser ? (cloudUser.email || '?')[0].toUpperCase() : '?';
+    }
+    $('userMenu').addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-um]'); if (!b) return;
+      const a = b.dataset.um; closeMenus();
+      if (a === 'login') showGate();
+      if (a === 'projects') showProjectsView();
+      if (a === 'sync') cloudSync();
+      if (a === 'password') openPasswordDialog(false);
+      if (a === 'users') openUsersDialog();
+      if (a === 'logout') { await flushCurrent(); localStorage.removeItem('ioty-mode'); await sb.auth.signOut(); }
+    });
+
+    // ---- entry screen ----
+    function showGate() { $('gate').hidden = false; $('loginMsg').textContent = ''; setTimeout(() => $('loginEmail').focus(), 50); }
+    function hideGate() { $('gate').hidden = true; }
+    $('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sb) { $('loginMsg').textContent = 'Servizio di accesso non disponibile.'; return; }
+      $('loginMsg').textContent = 'Accesso…';
+      const { error } = await sb.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('loginPass').value });
+      if (error) $('loginMsg').textContent = error.message === 'Invalid login credentials' ? 'Email o password errate.' : error.message;
+      else { $('loginPass').value = ''; }
+    });
+    $('btnRegister').addEventListener('click', () => { $('registerNote').hidden = !$('registerNote').hidden; });
+    $('btnGuest').addEventListener('click', async () => {
+      localStorage.setItem('ioty-mode', 'guest');
+      hideGate();
+      projects = [{ id: 'guest', name: 'Ospite' }];
+      await openProject('guest');
+    });
+
+    // ---- current configuration of a project: local copy vs cloud, newest wins ----
+    async function flushCurrent() {
+      clearTimeout(autosaveTimer);
+      if (!state.projectId) return;
+      const json = JSON.stringify(getConfig());
+      if (json !== localStorage.getItem(curKey())) {
+        localStorage.setItem(curKey(), json);
+        if (userTouched) { localStorage.setItem(curTsKey(), new Date().toISOString()); await cloudPushCurrent(); }
+      }
+    }
+    async function openProject(pid) {
+      if (state.projectId && state.projectId !== pid) {
+        await flushCurrent();
+        refreshProjectThumbLater(state.projectId);
+      }
+      state.projectId = pid;
+      localStorage.setItem(lastProjectKey(), pid);
+      let cfg = null, at = null;
+      try { cfg = JSON.parse(localStorage.getItem(curKey()) || 'null'); at = localStorage.getItem(curTsKey()); } catch (e) { cfg = null; }
+      if (cloudUser && pid !== 'guest') {
+        const { data } = await sb.from('ioty_projects').select('current, current_at, taste, taste_at').eq('id', pid).maybeSingle();
+        if (data && data.current && data.current.v === 2 && newer(data.current_at, at)) { cfg = data.current; at = data.current_at; }
+        if (data && data.taste && newer(data.taste_at, localStorage.getItem('ioty-taste-at:' + pid))) {
+          localStorage.setItem('ioty-taste:' + pid, JSON.stringify(data.taste)); localStorage.setItem('ioty-taste-at:' + pid, data.taste_at);
+        }
+      }
+      userTouched = false;
+      applyConfig(cfg && cfg.v === 2 ? cfg : cloneCfg(DEFAULT_CFG));
+      markLoaded(null);
+      localStorage.setItem(curKey(), JSON.stringify(getConfig()));
+      if (at) localStorage.setItem(curTsKey(), at);
+      $('projectsView').hidden = true;
+      updateProjectHeader();
+      await loadVersions();
+      if (!$('discoverView').hidden) resetQueue();
+      if (typeof renderDiscoverStats === 'function' && $('tab-discover').classList.contains('active')) renderDiscoverStats();
+    }
+
+    async function syncProjects() {
+      if (!cloudUser) return;
+      const { data, error } = await sb.from('ioty_projects').select('id, name, place, created_at, updated_at, current_at, thumb, taste_at, deleted_at').order('updated_at', { ascending: false });
+      if (error) throw error;
+      projects = data.filter(p => !p.deleted_at);
+      const cur = data.find(p => p.id === state.projectId);
+      if (cur && cur.deleted_at) { state.projectId = null; showProjectsView(); return; }
+      if (cur && state.projectId !== 'guest') {
+        const localAt = localStorage.getItem(curTsKey());
+        if (newer(cur.current_at, localAt)) {
+          const { data: full } = await sb.from('ioty_projects').select('current, current_at').eq('id', cur.id).maybeSingle();
+          if (full && full.current && full.current.v === 2) {
+            applyConfig(full.current);
+            localStorage.setItem(curKey(), JSON.stringify(getConfig()));
+            localStorage.setItem(curTsKey(), new Date(full.current_at).toISOString());
+          }
+        } else if (newer(localAt, cur.current_at)) await cloudPushCurrent();
+        const tAt = localStorage.getItem('ioty-taste-at:' + cur.id);
+        if (newer(cur.taste_at, tAt)) {
+          const { data: t } = await sb.from('ioty_projects').select('taste, taste_at').eq('id', cur.id).maybeSingle();
+          if (t) { localStorage.setItem('ioty-taste:' + cur.id, JSON.stringify(t.taste || {})); localStorage.setItem('ioty-taste-at:' + cur.id, t.taste_at); }
+        } else if (newer(tAt, cur.taste_at)) await cloudPushProjectTaste(true);
+      }
+      updateProjectHeader();
+      if (!$('projectsView').hidden) renderProjectsView();
+    }
+    let tasteTimer = null;
+    async function cloudPushProjectTaste(now) {
+      if (!cloudUser || !state.projectId || state.projectId === 'guest') return;
+      clearTimeout(tasteTimer);
+      const push = async () => {
+        await sb.from('ioty_projects').update({ taste: projectTaste(), taste_at: localStorage.getItem('ioty-taste-at:' + state.projectId) || new Date().toISOString() }).eq('id', state.projectId);
+      };
+      if (now) return push();
+      tasteTimer = setTimeout(push, 2500);
+    }
+    async function setProjectThumb(pid, thumb) {
+      const p = projects.find(x => x.id === pid); if (p) p.thumb = thumb;
+      if (cloudUser && pid !== 'guest') await sb.from('ioty_projects').update({ thumb }).eq('id', pid);
+      renderProjMenu();
+    }
+    // a project without a cover gets one from its current design when you leave it
+    function refreshProjectThumbLater(pid) {
+      const p = projects.find(x => x.id === pid);
+      if (!p || p.thumb || pid === 'guest') return;
+      let cfg; try { cfg = JSON.parse(localStorage.getItem('ioty-current:' + pid) || 'null'); } catch (e) { cfg = null; }
+      if (!cfg) return;
+      renderThumbnail(cfg).then(t => setProjectThumb(pid, t)).catch(() => {});
+    }
+
+    // ---- projects screen ----
+    function showProjectsView() {
+      if (!cloudUser) { showGate(); return; }
+      $('projectsView').hidden = false;
+      renderProjectsView();
+      if (state.projectId) refreshProjectThumbLater(state.projectId);
+    }
+    async function renderProjectsView() {
+      const counts = {};
+      ((await versionsAll()) || []).forEach(v => { const k = recProject(v); counts[k] = counts[k] || { v: 0, l: 0 }; counts[k][v.kind === 'like' ? 'l' : 'v']++; });
+      $('pvSub').textContent = `${cloudUser ? cloudUser.email : ''} · ${projects.length} ${projects.length === 1 ? 'progetto' : 'progetti'}`;
+      $('pvClose').hidden = !state.projectId || !currentProject();
+      $('pvGrid').innerHTML = `<button class="pcard new" id="pvNew">+ Nuovo progetto</button>` + projects.map(p => {
+        const c = counts[p.id] || { v: 0, l: 0 };
+        return `<div class="pcard ${p.id === state.projectId ? 'cur' : ''}" data-id="${p.id}">
+          <button class="pthumb" data-pa="open" aria-label="Apri ${escapeHtml(p.name)}">${p.thumb ? `<img src="${p.thumb}" alt="" />` : `<span>${escapeHtml((p.name || '?')[0].toUpperCase())}</span>`}</button>
+          <div class="pbody"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.place || 'Luogo non indicato')}</span>
+            <span>Modificato il ${fmtDate(p.updated_at)} · ${c.v} ${c.v === 1 ? 'versione' : 'versioni'} · ${c.l} mi piace</span>
+            <div class="pact"><button class="primary" data-pa="open">Apri</button><button data-pa="rename">Rinomina</button><button data-pa="dup">Duplica</button><button data-pa="archive">Archivia</button></div></div>
+        </div>`;
+      }).join('');
+    }
+    $('pvClose').addEventListener('click', () => { $('projectsView').hidden = true; });
+    $('pvGrid').addEventListener('click', async (e) => {
+      if (e.target.closest('#pvNew')) { openNewProjectDialog(); return; }
+      const card = e.target.closest('.pcard[data-id]'); const b = e.target.closest('[data-pa]');
+      if (!card || !b) return;
+      const p = projects.find(x => x.id === card.dataset.id); if (!p) return;
+      if (b.dataset.pa === 'open') openProject(p.id);
+      if (b.dataset.pa === 'rename') {
+        const n = (prompt('Nuovo nome del progetto:', p.name) || '').trim(); if (!n) return;
+        p.name = n.slice(0, 60); await sb.from('ioty_projects').update({ name: p.name }).eq('id', p.id); renderProjectsView(); updateProjectHeader();
+      }
+      if (b.dataset.pa === 'dup') await createProject({ name: p.name + ' (copia)', place: '', sourceId: p.id, copyTaste: true, keepPlace: true });
+      if (b.dataset.pa === 'archive') {
+        if (!confirm(`Archiviare il progetto "${p.name}"? Sparirà dall'elenco su tutti i dispositivi.`)) return;
+        await sb.from('ioty_projects').update({ deleted_at: new Date().toISOString() }).eq('id', p.id);
+        projects = projects.filter(x => x.id !== p.id);
+        if (state.projectId === p.id) { state.projectId = null; }
+        renderProjectsView(); updateProjectHeader();
+      }
+    });
+
+    // ---- new project ----
+    function openNewProjectDialog() {
+      if (!cloudUser) { showGate(); return; }
+      $('npName').value = ''; $('npPlace').value = ''; $('npMsg').textContent = '';
+      $('npSource').innerHTML = projects.map(p => `<option value="${p.id}" ${p.id === state.projectId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('');
+      const has = projects.length > 0;
+      document.querySelector('input[name="npStyle"][value="copy"]').disabled = !has;
+      document.querySelector('input[name="npStyle"][value="default"]').checked = !has;
+      if (has) document.querySelector('input[name="npStyle"][value="copy"]').checked = true;
+      $('newProjectDialog').showModal();
+      setTimeout(() => $('npName').focus(), 50);
+    }
+    document.querySelectorAll('[data-close-dialog]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+    $('newProjectForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('npName').value.trim();
+      if (!name) { $('npMsg').textContent = 'Dai un nome al progetto.'; return; }
+      const copy = document.querySelector('input[name="npStyle"]:checked').value === 'copy';
+      $('npMsg').textContent = 'Creo il progetto…';
+      try {
+        await createProject({ name, place: $('npPlace').value.trim(), sourceId: copy ? $('npSource').value : null, copyTaste: copy && $('npTaste').checked });
+        $('newProjectDialog').close();
+      } catch (err) { $('npMsg').textContent = 'Errore: ' + (err.message || err); }
+    });
+    async function geocode(q) {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=it&q=${encodeURIComponent(q)}`);
+      const d = await res.json();
+      return d && d.length ? { lat: parseFloat(d[0].lat), lon: parseFloat(d[0].lon), label: d[0].display_name.split(',').slice(0, 2).map(x => x.trim()).join(', ') } : null;
+    }
+    async function createProject({ name, place, sourceId, copyTaste, keepPlace }) {
+      let cfg = cloneCfg(DEFAULT_CFG), taste = null;
+      if (sourceId) {
+        if (sourceId === state.projectId) { await flushCurrent(); cfg = getConfig(); }
+        else {
+          let local = null; try { local = JSON.parse(localStorage.getItem('ioty-current:' + sourceId) || 'null'); } catch (e) { local = null; }
+          const { data } = await sb.from('ioty_projects').select('current, taste').eq('id', sourceId).maybeSingle();
+          cfg = (data && data.current) || local || cfg;
+          taste = data && data.taste;
+        }
+        if (copyTaste && sourceId === state.projectId) taste = projectTaste();
+        cfg = cloneCfg(cfg);
+      }
+      if (place && !keepPlace) {
+        const g = await geocode(place);
+        if (!g) throw new Error('luogo non trovato: prova con un nome più preciso.');
+        cfg.view = { ...cfg.view, center: [g.lon, g.lat] };
+        cfg.pin = { ...cfg.pin, lngLat: [g.lon, g.lat] };
+        cfg.text = { ...cfg.text, coords: `${toDMS(g.lat, true)}  ${toDMS(g.lon, false)}`, subtitle: g.label };
+      }
+      const id = newProjectId(), now = new Date().toISOString();
+      const row = { id, name: name.slice(0, 60), place: cfg.text.subtitle || null, current: cfg, current_at: now, updated_at: now, taste: copyTaste ? (taste || {}) : null, taste_at: copyTaste ? now : null };
+      const { error } = await sb.from('ioty_projects').insert(row);
+      if (error) throw error;
+      localStorage.setItem('ioty-current:' + id, JSON.stringify(cfg)); localStorage.setItem('ioty-current-ts:' + id, now);
+      if (copyTaste) { localStorage.setItem('ioty-taste:' + id, JSON.stringify(taste || {})); localStorage.setItem('ioty-taste-at:' + id, now); }
+      projects.unshift({ id, name: row.name, place: row.place, updated_at: now, thumb: null });
+      await openProject(id);
+      return id;
+    }
+
+    // ---- password (also forced on first login with a temporary password) ----
+    let pwForced = false;
+    function openPasswordDialog(forced) {
+      pwForced = forced;
+      $('pwTitle').textContent = forced ? 'Scegli la tua password' : 'Cambia password';
+      $('pwIntro').textContent = forced ? 'Stai usando una password provvisoria: scegline una tua per continuare.' : '';
+      $('pwCancel').hidden = forced;
+      $('pwNew1').value = ''; $('pwNew2').value = ''; $('pwMsg').textContent = '';
+      $('pwDialog').showModal();
+    }
+    $('pwDialog').addEventListener('cancel', (e) => { if (pwForced) e.preventDefault(); });
+    $('pwForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const a = $('pwNew1').value, b = $('pwNew2').value;
+      if (a.length < 8) { $('pwMsg').textContent = 'Usa almeno 8 caratteri.'; return; }
+      if (a !== b) { $('pwMsg').textContent = 'Le due password non coincidono.'; return; }
+      $('pwMsg').textContent = 'Salvataggio…';
+      const { error } = await sb.auth.updateUser({ password: a, data: { must_change_password: false } });
+      if (error) { $('pwMsg').textContent = 'Errore: ' + error.message; return; }
+      pwForced = false; $('pwDialog').close();
+    });
+
+    // ---- users (owner only) ----
+    async function adminCall(body) {
+      const { data, error } = await sb.functions.invoke('ioty-admin-users', { body });
+      if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) { } throw new Error(msg); }
+      return data;
+    }
+    async function checkAdmin() { try { await adminCall({ action: 'list' }); isAdmin = true; } catch (e) { isAdmin = false; } renderUserMenu(); }
+    async function openUsersDialog() {
+      $('usersDialog').showModal();
+      $('nuPass').value = genPassword();
+      $('usersList').innerHTML = '<p class="hint">Carico gli utenti…</p>';
+      try {
+        const { users } = await adminCall({ action: 'list' });
+        $('usersList').innerHTML = users.map(u => `<div class="urow"><span><strong>${escapeHtml(u.email)}</strong><small>creato il ${fmtDate(u.created_at)}${u.last_sign_in_at ? ' · ultimo accesso ' + fmtDate(u.last_sign_in_at) : ' · mai entrato'}</small></span><small>${u.must_change_password ? 'password provvisoria' : ''}</small></div>`).join('');
+      } catch (err) { $('usersList').innerHTML = `<p class="hint">Errore: ${escapeHtml(err.message)}</p>`; }
+    }
+    function genPassword() { const c = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'; const a = new Uint32Array(12); crypto.getRandomValues(a); return 'Ioty-' + [...a].map(x => c[x % c.length]).join(''); }
+    $('nuGen').addEventListener('click', () => { $('nuPass').value = genPassword(); });
+    $('newUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = $('nuEmail').value.trim(), password = $('nuPass').value;
+      $('usersList').insertAdjacentHTML('afterbegin', '<p class="hint" id="nuMsg">Creo l\'utente…</p>');
+      try {
+        await adminCall({ action: 'create', email, password });
+        $('nuEmail').value = '';
+        await openUsersDialog();
+        $('usersList').insertAdjacentHTML('afterbegin', `<p class="hint">Creato <strong>${escapeHtml(email)}</strong> con password provvisoria <strong>${escapeHtml(password)}</strong>: comunicagliela tu.</p>`);
+      } catch (err) { const m = $('nuMsg'); if (m) m.textContent = 'Errore: ' + err.message; }
+    });
+
+    // ---- sign in / sign out ----
+    async function onSignedIn() {
+      localStorage.setItem('ioty-mode', 'user');
+      hideGate();
+      if (cloudUser.user_metadata && cloudUser.user_metadata.must_change_password) openPasswordDialog(true);
+      checkAdmin();
+      startLive();
+      try { await syncProjects(); } catch (err) { console.error(err); }
+      // work done as a guest in this browser: offer to keep it
+      const guestRecs = ((await versionsAll()) || []).filter(v => recProject(v) === 'guest' && !v.synced);
+      const guestCfg = localStorage.getItem('ioty-current-ts:guest');
+      if ((guestRecs.length || guestCfg) && !localStorage.getItem('ioty-guest-imported:' + cloudUser.id) &&
+          confirm(`In questo browser c'è del lavoro fatto come ospite${guestRecs.length ? ` (${guestRecs.length} tra versioni e mi piace)` : ''}. Vuoi importarlo in un nuovo progetto del tuo account?`)) {
+        const prev = state.projectId; state.projectId = 'guest';
+        const id = await createProject({ name: 'Lavoro da ospite', place: '', sourceId: 'guest', copyTaste: true, keepPlace: true }).catch(err => { console.error(err); return null; });
+        if (id) {
+          for (const v of guestRecs) { const nv = { ...v, projectId: id }; await versionPut(nv); await cloudUpsertVersion(nv); }
+          // the guest workspace has been moved into the account: start it fresh
+          localStorage.removeItem('ioty-current:guest'); localStorage.removeItem('ioty-current-ts:guest'); localStorage.removeItem('ioty-taste:guest');
+        }
+        if (!id) state.projectId = prev;
+      }
+      localStorage.setItem('ioty-guest-imported:' + cloudUser.id, '1');
+      if (!state.projectId || state.projectId === 'guest') {
+        const last = localStorage.getItem(lastProjectKey());
+        if (last && projects.find(p => p.id === last)) await openProject(last);
+        else if (projects.length === 1) await openProject(projects[0].id);
+        else showProjectsView();
+      }
+      cloudSync();
+    }
+    async function onSignedOut() {
+      projects = []; isAdmin = false;
+      if (localStorage.getItem('ioty-mode') === 'guest') {
+        projects = [{ id: 'guest', name: 'Ospite' }];
+        hideGate();
+        if (state.projectId !== 'guest') await openProject('guest'); else updateProjectHeader();
+      } else {
+        state.projectId = null;
+        $('projectsView').hidden = true;
+        showGate();
+        updateProjectHeader();
+      }
+    }
+
+    // =====================================================================
     // START
     // =====================================================================
     initControls();
-    try {
-      const saved = JSON.parse(localStorage.getItem('ioty-current') || 'null');
-      if (saved && saved.v === 2) applyConfig(saved);
-    } catch (e) { /* ignore broken autosave */ }
+    DEFAULT_CFG = getConfig();
+    // previous single-workspace autosave becomes the guest project
+    // (not when this browser was already signed in: that autosave is the account's own work, already in the cloud)
+    const hadSession = Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token'));
+    if (!hadSession && localStorage.getItem('ioty-current') && !localStorage.getItem('ioty-current:guest')) {
+      localStorage.setItem('ioty-current:guest', localStorage.getItem('ioty-current'));
+      if (localStorage.getItem('ioty-current-ts')) localStorage.setItem('ioty-current-ts:guest', localStorage.getItem('ioty-current-ts'));
+    }
     syncSelectionsUI();
     window.addEventListener('resize', fitPosterToStage);
     fitPosterToStage();
     document.fonts.ready.then(() => drawPreviewOverlay());
-    loadVersions().catch(err => console.error(err));
-    settingGet('cmykProfile').then(p => { cmykProfile = p || null; renderCmykBox(); }).catch(() => renderCmykBox()).finally(initCloud);
+    updateProjectHeader();
+    settingGet('cmykProfile').then(p => { cmykProfile = p || null; renderCmykBox(); }).catch(() => renderCmykBox()).finally(() => {
+      initCloud();
+      if (!sb) onSignedOut(); // no cloud: guest or entry screen
+    });
   </script>
 </body>
 </html>

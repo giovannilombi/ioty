@@ -97,3 +97,39 @@ alter table public.ioty_versions add column if not exists kind text not null def
 
 -- 6-character reference code shown in the tool for every saved version / liked design.
 alter table public.ioty_versions add column if not exists code text;
+
+-- Projects ("cartelle di lavoro"): current configuration, versions, likes and taste per project.
+create table if not exists public.ioty_projects (
+  id text primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null, place text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  current jsonb, current_at timestamptz, thumb text, taste jsonb, taste_at timestamptz, deleted_at timestamptz
+);
+create index if not exists ioty_projects_user_idx on public.ioty_projects (user_id);
+alter table public.ioty_projects enable row level security;
+create policy "own projects select" on public.ioty_projects for select to authenticated using (user_id = (select auth.uid()));
+create policy "own projects insert" on public.ioty_projects for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "own projects update" on public.ioty_projects for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.ioty_projects from anon;
+grant select, insert, update on public.ioty_projects to authenticated;
+alter table public.ioty_versions add column if not exists project_id text;
+create index if not exists ioty_versions_project_idx on public.ioty_versions (project_id);
+-- (realtime publication add for ioty_projects as for the other tables)
+
+-- Admins (may create users through the ioty-admin-users Edge Function)
+create table if not exists private.admins (email text primary key);
+-- insert into private.admins values ('owner@example.com');
+create or replace function public.ioty_admin_allow_email(p_email text, p_caller text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from private.admins a where lower(a.email) = lower(p_caller)) then raise exception 'Non autorizzato'; end if;
+  insert into private.allowed_emails (email) values (lower(trim(p_email))) on conflict do nothing;
+  return true;
+end; $$;
+revoke all on function public.ioty_admin_allow_email(text, text) from public, anon, authenticated;
+grant execute on function public.ioty_admin_allow_email(text, text) to service_role;
+create or replace function public.ioty_is_admin(p_email text)
+returns boolean language sql security definer set search_path = '' as $$ select exists (select 1 from private.admins a where lower(a.email) = lower(p_email)); $$;
+revoke all on function public.ioty_is_admin(text) from public, anon, authenticated;
+grant execute on function public.ioty_is_admin(text) to service_role;
