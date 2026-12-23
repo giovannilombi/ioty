@@ -2459,7 +2459,7 @@
     }
 
     // =====================================================================
-    // FILE WRITERS: PNG and JPEG with DPI, PDF (RGB or CMYK with ICC output intent)
+    // FILE WRITERS: PNG, JPEG and TIFF with DPI, PDF (RGB or CMYK with ICC output intent)
     // =====================================================================
     const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
     function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -2478,22 +2478,136 @@
       return new Blob([buf.subarray(0, at), chunk, buf.subarray(at)], { type: 'image/png' });
     }
 
-    // JPEG at high quality with the print resolution written in the JFIF header (density in dots per inch),
-    // so print labs read the right size. sRGB, like the PNG.
-    async function jpegWithDpi(canvas, dpi, quality = 0.95) {
-      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
-      if (!blob) throw new Error('Il browser non è riuscito a creare il JPEG: prova una risoluzione più bassa.');
-      const buf = new Uint8Array(await blob.arrayBuffer());
+    // JPEG for fine-art printing. The browser's own encoder subsamples colour (4:2:0) and quantises,
+    // which softens thin coloured lines and small text. This baseline encoder uses quality 100
+    // (every quantisation step = 1) and full colour resolution (4:4:4): the decoded image differs
+    // from the original by at most a level or two out of 255, with no blocks or halos.
+    // The print resolution goes into the JFIF header.
+    const JPEG_ZZ = (() => { const o = []; for (let s = 0; s < 15; s++) { if (s % 2 === 0) { for (let y = Math.min(s, 7); y >= Math.max(0, s - 7); y--) o.push(y * 8 + (s - y)); } else { for (let y = Math.max(0, s - 7); y <= Math.min(s, 7); y++) o.push(y * 8 + (s - y)); } } return o; })();
+    const JPEG_HUFF = {
+      dcL: [[0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+      dcC: [[0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]],
+      acL: [[0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7d], [
+        0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07, 0x22, 0x71, 0x14, 0x32, 0x81, 0x91, 0xa1, 0x08,
+        0x23, 0x42, 0xb1, 0xc1, 0x15, 0x52, 0xd1, 0xf0, 0x24, 0x33, 0x62, 0x72, 0x82, 0x09, 0x0a, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x25, 0x26, 0x27, 0x28,
+        0x29, 0x2a, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59,
+        0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88, 0x89,
+        0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6,
+        0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda, 0xe1, 0xe2,
+        0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa]],
+      acC: [[0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 0x77], [
+        0x00, 0x01, 0x02, 0x03, 0x11, 0x04, 0x05, 0x21, 0x31, 0x06, 0x12, 0x41, 0x51, 0x07, 0x61, 0x71, 0x13, 0x22, 0x32, 0x81, 0x08, 0x14, 0x42, 0x91,
+        0xa1, 0xb1, 0xc1, 0x09, 0x23, 0x33, 0x52, 0xf0, 0x15, 0x62, 0x72, 0xd1, 0x0a, 0x16, 0x24, 0x34, 0xe1, 0x25, 0xf1, 0x17, 0x18, 0x19, 0x1a, 0x26,
+        0x27, 0x28, 0x29, 0x2a, 0x35, 0x36, 0x37, 0x38, 0x39, 0x3a, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58,
+        0x59, 0x5a, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6a, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7a, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87,
+        0x88, 0x89, 0x8a, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x98, 0x99, 0x9a, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xb2, 0xb3, 0xb4,
+        0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc8, 0xc9, 0xca, 0xd2, 0xd3, 0xd4, 0xd5, 0xd6, 0xd7, 0xd8, 0xd9, 0xda,
+        0xe2, 0xe3, 0xe4, 0xe5, 0xe6, 0xe7, 0xe8, 0xe9, 0xea, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xf8, 0xf9, 0xfa]]
+    };
+    function jpegHuffCodes([counts, values]) {
+      const codes = new Uint16Array(256), lens = new Uint8Array(256);
+      let code = 0, k = 0;
+      for (let l = 1; l <= 16; l++) { for (let i = 0; i < counts[l - 1]; i++) { codes[values[k]] = code++; lens[values[k]] = l; k++; } code <<= 1; }
+      return { codes, lens };
+    }
+    async function jpegWithDpi(canvas, dpi, onProgress) {
+      const W = canvas.width, H = canvas.height;
+      if (W > 65535 || H > 65535) throw new Error('Immagine troppo grande per il formato JPEG: usa TIFF o PDF.');
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      // output, in 4 MB pieces
+      const pieces = []; let buf = new Uint8Array(1 << 22), at = 0;
+      const byte = (b) => { if (at === buf.length) { pieces.push(buf); buf = new Uint8Array(1 << 22); at = 0; } buf[at++] = b; };
+      const bytes = (arr) => { for (let i = 0; i < arr.length; i++) byte(arr[i]); };
+      const word = (w) => { byte(w >> 8); byte(w & 255); };
+      // headers
       const d = Math.min(65535, Math.round(dpi));
-      const isJfif = buf[2] === 0xFF && buf[3] === 0xE0 && String.fromCharCode(...buf.subarray(6, 11)) === 'JFIF\0';
-      if (isJfif) {
-        const out = buf.slice();
-        out[13] = 1; out[14] = d >> 8; out[15] = d & 255; out[16] = d >> 8; out[17] = d & 255;
-        return new Blob([out], { type: 'image/jpeg' });
+      word(0xFFD8);
+      word(0xFFE0); word(16); bytes([0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1]); word(d); word(d); byte(0); byte(0);
+      word(0xFFDB); word(67); byte(0); for (let i = 0; i < 64; i++) byte(1);
+      word(0xFFC0); word(17); byte(8); word(H); word(W); byte(3); bytes([1, 0x11, 0, 2, 0x11, 0, 3, 0x11, 0]);
+      const dht = [[0x00, JPEG_HUFF.dcL], [0x10, JPEG_HUFF.acL], [0x01, JPEG_HUFF.dcC], [0x11, JPEG_HUFF.acC]];
+      word(0xFFC4); word(2 + dht.reduce((n, [, t]) => n + 17 + t[1].length, 0));
+      dht.forEach(([id, t]) => { byte(id); bytes(t[0]); bytes(t[1]); });
+      word(0xFFDA); word(12); byte(3); bytes([1, 0x00, 2, 0x11, 3, 0x11]); byte(0); byte(63); byte(0);
+      // entropy-coded data
+      const DCL = jpegHuffCodes(JPEG_HUFF.dcL), ACL = jpegHuffCodes(JPEG_HUFF.acL), DCC = jpegHuffCodes(JPEG_HUFF.dcC), ACC = jpegHuffCodes(JPEG_HUFF.acC);
+      let acc = 0, nbits = 0;
+      const put = (code, len) => {
+        acc = (acc << len) | code; nbits += len;
+        while (nbits >= 8) { nbits -= 8; const b = (acc >>> nbits) & 255; byte(b); if (b === 255) byte(0); }
+        acc &= (1 << nbits) - 1;
+      };
+      const bitlen = (v) => { let n = 0; while (v) { n++; v >>= 1; } return n; };
+      const AASF = [1, 1.387039845, 1.306562965, 1.175875602, 1, 0.785694958, 0.5411961, 0.275899379];
+      const scale = new Float64Array(64);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) scale[r * 8 + c] = 1 / (AASF[r] * AASF[c] * 8);
+      const blk = new Float64Array(64), q = new Int32Array(64);
+      const fdct = (p) => { // AAN float DCT, rows then columns (in place)
+        for (let o = 0; o < 64; o += 8) dct8(p, o, 1);
+        for (let o = 0; o < 8; o++) dct8(p, o, 8);
+      };
+      const dct8 = (p, o, s) => {
+        const d0 = p[o], d1 = p[o + s], d2 = p[o + 2 * s], d3 = p[o + 3 * s], d4 = p[o + 4 * s], d5 = p[o + 5 * s], d6 = p[o + 6 * s], d7 = p[o + 7 * s];
+        const t0 = d0 + d7, t7 = d0 - d7, t1 = d1 + d6, t6 = d1 - d6, t2 = d2 + d5, t5 = d2 - d5, t3 = d3 + d4, t4 = d3 - d4;
+        let t10 = t0 + t3, t13 = t0 - t3, t11 = t1 + t2, t12 = t1 - t2;
+        p[o] = t10 + t11; p[o + 4 * s] = t10 - t11;
+        const z1 = (t12 + t13) * 0.707106781;
+        p[o + 2 * s] = t13 + z1; p[o + 6 * s] = t13 - z1;
+        t10 = t4 + t5; t11 = t5 + t6; t12 = t6 + t7;
+        const z5 = (t10 - t12) * 0.382683433, z2 = 0.5411961 * t10 + z5, z4 = 1.306562965 * t12 + z5, z3 = t11 * 0.707106781;
+        const z11 = t7 + z3, z13 = t7 - z3;
+        p[o + 5 * s] = z13 + z2; p[o + 3 * s] = z13 - z2; p[o + s] = z11 + z4; p[o + 7 * s] = z11 - z4;
+      };
+      const encodeBlock = (prev, DC, AC) => {
+        fdct(blk);
+        for (let k = 0; k < 64; k++) { const n = JPEG_ZZ[k]; q[k] = Math.round(blk[n] * scale[n]); }
+        for (let k = 1; k < 64; k++) q[k] = Math.max(-1023, Math.min(1023, q[k]));
+        const diff = q[0] - prev;
+        const ad = diff < 0 ? -diff : diff, sz = bitlen(ad);
+        put(DC.codes[sz], DC.lens[sz]);
+        if (sz) put(diff < 0 ? diff + (1 << sz) - 1 : diff, sz);
+        let run = 0;
+        for (let k = 1; k < 64; k++) {
+          const v = q[k];
+          if (v === 0) { run++; continue; }
+          while (run > 15) { put(AC.codes[0xF0], AC.lens[0xF0]); run -= 16; }
+          const av = v < 0 ? -v : v, s = bitlen(av), sym = (run << 4) | s;
+          put(AC.codes[sym], AC.lens[sym]);
+          put(v < 0 ? v + (1 << s) - 1 : v, s);
+          run = 0;
+        }
+        if (run) put(AC.codes[0], AC.lens[0]);
+        return q[0];
+      };
+      let pY = 0, pCb = 0, pCr = 0;
+      const BAND = 64;
+      for (let y0 = 0; y0 < H; y0 += BAND) {
+        const bh = Math.min(BAND, H - y0);
+        const px = ctx.getImageData(0, y0, W, bh).data;
+        for (let by = 0; by < bh; by += 8) {
+          for (let bx = 0; bx < W; bx += 8) {
+            const Y = new Float64Array(64), Cb = new Float64Array(64), Cr = new Float64Array(64);
+            for (let r = 0; r < 8; r++) {
+              const yy = Math.min(by + r, bh - 1);
+              for (let c = 0; c < 8; c++) {
+                const i = (yy * W + Math.min(bx + c, W - 1)) * 4, R = px[i], G = px[i + 1], B = px[i + 2], k = r * 8 + c;
+                Y[k] = 0.299 * R + 0.587 * G + 0.114 * B - 128;
+                Cb[k] = -0.168735892 * R - 0.331264108 * G + 0.5 * B;
+                Cr[k] = 0.5 * R - 0.418687589 * G - 0.081312411 * B;
+              }
+            }
+            blk.set(Y); pY = encodeBlock(pY, DCL, ACL);
+            blk.set(Cb); pCb = encodeBlock(pCb, DCC, ACC);
+            blk.set(Cr); pCr = encodeBlock(pCr, DCC, ACC);
+          }
+        }
+        onProgress && onProgress((y0 + bh) / H);
+        await new Promise(r => setTimeout(r, 0));
       }
-      // no JFIF segment: add one right after the start-of-image marker
-      const app0 = new Uint8Array([0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, d >> 8, d & 255, d >> 8, d & 255, 0, 0]);
-      return new Blob([buf.subarray(0, 2), app0, buf.subarray(2)], { type: 'image/jpeg' });
+      if (nbits) put((1 << (8 - nbits)) - 1, 8 - nbits);
+      word(0xFFD9);
+      pieces.push(buf.subarray(0, at));
+      return new Blob(pieces, { type: 'image/jpeg' });
     }
 
     async function deflateChunks(producer) {
@@ -2535,6 +2649,48 @@
       for (let i = 1; i <= 7; i++) push(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
       push(`trailer\n<< /Size 8 /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
       return new Blob(parts, { type: 'application/pdf' });
+    }
+
+    // Baseline TIFF, one Deflate-compressed strip (the same zlib data written into the PDFs),
+    // with the print resolution; CMYK files carry their ICC profile.
+    function buildTiff({ pxW, pxH, components, imageData, dpi, icc }) {
+      const cmyk = components === 4;
+      const tags = [
+        [256, 4, 1, pxW], [257, 4, 1, pxH], [258, 3, components, null], [259, 3, 1, 8],
+        [262, 3, 1, cmyk ? 5 : 2], [273, 4, 1, null], [277, 3, 1, components], [278, 4, 1, pxH],
+        [279, 4, 1, imageData.length], [282, 5, 1, null], [283, 5, 1, null], [284, 3, 1, 1], [296, 3, 1, 2],
+        [305, 2, 5, null]
+      ];
+      if (cmyk) tags.push([332, 3, 1, 1]);
+      if (icc) tags.push([34675, 7, icc.length, null]);
+      const pad = imageData.length % 2;
+      const ifdAt = 8 + imageData.length + pad;
+      const ifdLen = 2 + tags.length * 12 + 4;
+      // out-of-line values after the IFD
+      let extraAt = ifdAt + ifdLen;
+      const extras = [];
+      const place = (bytes) => { const at = extraAt; extras.push(bytes); extraAt += bytes.length + (bytes.length % 2); if (bytes.length % 2) extras.push(new Uint8Array(1)); return at; };
+      const bps = new Uint8Array(components * 2); for (let i = 0; i < components; i++) bps[i * 2] = 8;
+      const rational = () => { const b = new Uint8Array(8); const v = new DataView(b.buffer); v.setUint32(0, Math.round(dpi), true); v.setUint32(4, 1, true); return b; };
+      const off = {
+        258: components > 2 ? place(bps) : null,
+        282: place(rational()), 283: place(rational()),
+        305: place(new Uint8Array([0x49, 0x4F, 0x54, 0x59, 0])), 34675: icc ? place(icc) : null
+      };
+      const ifd = new Uint8Array(ifdLen); const dv = new DataView(ifd.buffer);
+      dv.setUint16(0, tags.length, true);
+      tags.forEach(([tag, type, count, value], i) => {
+        const o = 2 + i * 12;
+        dv.setUint16(o, tag, true); dv.setUint16(o + 2, type, true); dv.setUint32(o + 4, count, true);
+        if (tag === 273) dv.setUint32(o + 8, 8, true);
+        else if (off[tag] != null) dv.setUint32(o + 8, off[tag], true);
+        else if (type === 3) dv.setUint16(o + 8, value, true);
+        else dv.setUint32(o + 8, value, true);
+      });
+      dv.setUint32(ifdLen - 4, 0, true);
+      const head = new Uint8Array(8); const hv = new DataView(head.buffer);
+      head.set([0x49, 0x49]); hv.setUint16(2, 42, true); hv.setUint32(4, ifdAt, true);
+      return new Blob([head, imageData, new Uint8Array(pad), ifd, ...extras], { type: 'image/tiff' });
     }
 
     async function canvasToRgbDeflate(canvas, onProgress) {
@@ -2724,7 +2880,9 @@
         <div class="export-buttons">
           <button class="btn btn-primary ex-pdf-cmyk">PDF CMYK (quadricromia)</button>
           <button class="btn ex-pdf-rgb">PDF RGB</button>
-          <button class="btn ex-jpg">JPEG RGB</button>
+          <button class="btn ex-tif-cmyk">TIFF CMYK</button>
+          <button class="btn ex-tif">TIFF RGB</button>
+          <button class="btn ex-jpg">JPEG RGB (qualità massima)</button>
           <button class="btn ex-png">PNG RGB</button>
         </div>
         <div class="export-status ex-status"></div>`;
@@ -2775,12 +2933,16 @@
         let { canvas } = await renderPoster(cfg, dpi, sheet ? 0 : bleed, (m) => { status.textContent = prefix + m; });
         let name = `${baseName()}-${fmt.w}x${fmt.h}-${dpi}dpi${bleed && !sheet ? `-abb${bleed}mm` : ''}`;
         if (sheet) { canvas = onLargerSheet(canvas, fmt, sheet, dpi); name = `${baseName()}-${fmt.w}x${fmt.h}-su-foglio-${sheet.w}x${sheet.h}-${dpi}dpi`; fmt = sheet; bleed = 0; }
-        if (kind === 'jpg') { status.textContent = prefix + 'Compressione JPEG…'; return { blob: await jpegWithDpi(canvas, dpi), name: `${name}-RGB.jpg`, canvas }; }
+        if (kind === 'jpg') { const blob = await jpegWithDpi(canvas, dpi, p => { status.textContent = `${prefix}JPEG qualità massima… ${Math.round(p * 100)}%`; }); return { blob, name: `${name}-RGB.jpg`, canvas }; }
         if (kind === 'png') { status.textContent = prefix + 'Compressione PNG…'; return { blob: await pngWithDpi(canvas, dpi), name: `${name}-RGB.png`, canvas }; }
-        const isCmyk = kind === 'cmyk';
+        const isCmyk = kind === 'cmyk' || kind === 'tif-cmyk';
         const data = isCmyk
           ? await canvasToCmykDeflate(canvas, cmykProfile.bytes, p => { status.textContent = `${prefix}Conversione CMYK (${cmykProfile.name})… ${Math.round(p * 100)}%`; })
-          : await canvasToRgbDeflate(canvas, p => { status.textContent = `${prefix}Compressione PDF… ${Math.round(p * 100)}%`; });
+          : await canvasToRgbDeflate(canvas, p => { status.textContent = `${prefix}Compressione ${kind === 'tif' ? 'TIFF' : 'PDF'}… ${Math.round(p * 100)}%`; });
+        if (kind === 'tif' || kind === 'tif-cmyk') {
+          const blob = buildTiff({ pxW: canvas.width, pxH: canvas.height, components: isCmyk ? 4 : 3, imageData: data, dpi, icc: isCmyk ? cmykProfile.bytes : null });
+          return { blob, name: `${name}-${isCmyk ? 'CMYK' : 'RGB'}.tif`, canvas };
+        }
         const blob = buildPdf({
           pageWmm: fmt.w * 10 + 2 * bleed, pageHmm: fmt.h * 10 + 2 * bleed, bleedMm: bleed, pxW: canvas.width, pxH: canvas.height,
           components: isCmyk ? 4 : 3, imageData: data, icc: isCmyk ? cmykProfile.bytes : null,
@@ -2791,7 +2953,7 @@
       const run = async (kind) => {
         const buttons = container.querySelectorAll('button');
         const { dpi, bleed } = dims();
-        if (kind === 'cmyk' && !cmykProfile) {
+        if ((kind === 'cmyk' || kind === 'tif-cmyk') && !cmykProfile) {
           status.innerHTML = 'Per il CMYK serve un profilo ICC: caricalo in <strong>Esporta › Profilo colore CMYK</strong>.';
           openTab('tab-export');
           return;
@@ -2811,7 +2973,7 @@
           if (t.length > 1) {
             status.textContent = 'Creo lo zip…';
             const zip = await makeZip(files);
-            download(zip, `${baseName()}-famiglia-${kind === 'png' ? 'PNG' : kind === 'jpg' ? 'JPEG' : kind === 'cmyk' ? 'CMYK' : 'RGB'}.zip`);
+            download(zip, `${baseName()}-famiglia-${{ png: 'PNG', jpg: 'JPEG', tif: 'TIFF-RGB', 'tif-cmyk': 'TIFF-CMYK', cmyk: 'PDF-CMYK', rgb: 'PDF-RGB' }[kind]}.zip`);
             status.textContent = `Fatto: ${files.length} file in uno zip, ${(zip.size / 1048576).toFixed(1)} MB, in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
           }
         } catch (err) {
@@ -2823,6 +2985,8 @@
       };
       q('.ex-png').addEventListener('click', () => run('png'));
       q('.ex-jpg').addEventListener('click', () => run('jpg'));
+      q('.ex-tif').addEventListener('click', () => run('tif'));
+      q('.ex-tif-cmyk').addEventListener('click', () => run('tif-cmyk'));
       q('.ex-pdf-rgb').addEventListener('click', () => run('rgb'));
       q('.ex-pdf-cmyk').addEventListener('click', () => run('cmyk'));
     }
