@@ -2459,7 +2459,7 @@
     }
 
     // =====================================================================
-    // FILE WRITERS: PNG with DPI, PDF (RGB or CMYK with ICC output intent)
+    // FILE WRITERS: PNG and JPEG with DPI, PDF (RGB or CMYK with ICC output intent)
     // =====================================================================
     const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
     function crc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -2476,6 +2476,24 @@
       dv.setUint32(17, crc32(chunk.subarray(4, 17)));
       const at = 33; // after signature (8) + IHDR (25)
       return new Blob([buf.subarray(0, at), chunk, buf.subarray(at)], { type: 'image/png' });
+    }
+
+    // JPEG at high quality with the print resolution written in the JFIF header (density in dots per inch),
+    // so print labs read the right size. sRGB, like the PNG.
+    async function jpegWithDpi(canvas, dpi, quality = 0.95) {
+      const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', quality));
+      if (!blob) throw new Error('Il browser non è riuscito a creare il JPEG: prova una risoluzione più bassa.');
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      const d = Math.min(65535, Math.round(dpi));
+      const isJfif = buf[2] === 0xFF && buf[3] === 0xE0 && String.fromCharCode(...buf.subarray(6, 11)) === 'JFIF\0';
+      if (isJfif) {
+        const out = buf.slice();
+        out[13] = 1; out[14] = d >> 8; out[15] = d & 255; out[16] = d >> 8; out[17] = d & 255;
+        return new Blob([out], { type: 'image/jpeg' });
+      }
+      // no JFIF segment: add one right after the start-of-image marker
+      const app0 = new Uint8Array([0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 1, d >> 8, d & 255, d >> 8, d & 255, 0, 0]);
+      return new Blob([buf.subarray(0, 2), app0, buf.subarray(2)], { type: 'image/jpeg' });
     }
 
     async function deflateChunks(producer) {
@@ -2647,7 +2665,7 @@
       return c;
     }
 
-    // Minimal ZIP writer (stored, no compression: PDFs and PNGs are already compressed)
+    // Minimal ZIP writer (stored, no compression: PDFs, PNGs and JPEGs are already compressed)
     async function makeZip(files) {
       const enc = new TextEncoder(); const parts = []; const central = []; let offset = 0;
       for (const f of files) {
@@ -2706,6 +2724,7 @@
         <div class="export-buttons">
           <button class="btn btn-primary ex-pdf-cmyk">PDF CMYK (quadricromia)</button>
           <button class="btn ex-pdf-rgb">PDF RGB</button>
+          <button class="btn ex-jpg">JPEG RGB</button>
           <button class="btn ex-png">PNG RGB</button>
         </div>
         <div class="export-status ex-status"></div>`;
@@ -2756,6 +2775,7 @@
         let { canvas } = await renderPoster(cfg, dpi, sheet ? 0 : bleed, (m) => { status.textContent = prefix + m; });
         let name = `${baseName()}-${fmt.w}x${fmt.h}-${dpi}dpi${bleed && !sheet ? `-abb${bleed}mm` : ''}`;
         if (sheet) { canvas = onLargerSheet(canvas, fmt, sheet, dpi); name = `${baseName()}-${fmt.w}x${fmt.h}-su-foglio-${sheet.w}x${sheet.h}-${dpi}dpi`; fmt = sheet; bleed = 0; }
+        if (kind === 'jpg') { status.textContent = prefix + 'Compressione JPEG…'; return { blob: await jpegWithDpi(canvas, dpi), name: `${name}-RGB.jpg`, canvas }; }
         if (kind === 'png') { status.textContent = prefix + 'Compressione PNG…'; return { blob: await pngWithDpi(canvas, dpi), name: `${name}-RGB.png`, canvas }; }
         const isCmyk = kind === 'cmyk';
         const data = isCmyk
@@ -2791,7 +2811,7 @@
           if (t.length > 1) {
             status.textContent = 'Creo lo zip…';
             const zip = await makeZip(files);
-            download(zip, `${baseName()}-famiglia-${kind === 'png' ? 'PNG' : kind === 'cmyk' ? 'CMYK' : 'RGB'}.zip`);
+            download(zip, `${baseName()}-famiglia-${kind === 'png' ? 'PNG' : kind === 'jpg' ? 'JPEG' : kind === 'cmyk' ? 'CMYK' : 'RGB'}.zip`);
             status.textContent = `Fatto: ${files.length} file in uno zip, ${(zip.size / 1048576).toFixed(1)} MB, in ${((performance.now() - t0) / 1000).toFixed(0)} s.`;
           }
         } catch (err) {
@@ -2802,6 +2822,7 @@
         }
       };
       q('.ex-png').addEventListener('click', () => run('png'));
+      q('.ex-jpg').addEventListener('click', () => run('jpg'));
       q('.ex-pdf-rgb').addEventListener('click', () => run('rgb'));
       q('.ex-pdf-cmyk').addEventListener('click', () => run('cmyk'));
     }
