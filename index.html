@@ -2362,13 +2362,17 @@
         const src = m.getCanvas();
         const out = document.createElement('canvas');
         out.width = Math.round(cssW * pr); out.height = Math.round(cssH * pr);
-        if (Math.abs(src.width - out.width) > 2 || Math.abs(src.height - out.height) > 2) {
+        // The box holding the map is rounded to whole CSS pixels, so the canvas can differ by a few
+        // pixels from the requested size: that is fine and gets rescaled. Only a canvas clearly
+        // smaller than requested means the browser capped the resolution.
+        if (src.width < out.width * 0.98 || src.height < out.height * 0.98) {
           throw new Error(`Il browser ha limitato la mappa a ${src.width}×${src.height} px (richiesti ${out.width}×${out.height}). Prova Chrome o una risoluzione più bassa.`);
         }
         const ctx = out.getContext('2d', { willReadFrequently: true });
         ctx.drawImage(src, 0, 0, out.width, out.height);
         const pinPt = m.project(cfg.pin.lngLat);
-        return { canvas: out, pr, g, pinPx: [pinPt.x * pr, pinPt.y * pr], extraPx: extraRef * pr };
+        const sx = out.width / src.width, sy = out.height / src.height;
+        return { canvas: out, pr, g, pinPx: [pinPt.x * pr * sx, pinPt.y * pr * sy], extraPx: extraRef * pr };
       } finally {
         m.remove();
         host.remove();
